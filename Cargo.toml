@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["contracts/market"]
+
+[profile.release]
+opt-level = 3
+overflow-checks = true
+debug = false
+strip = "symbols"
+panic = "abort"
+codegen-units = 1
+lto = true
