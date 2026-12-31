@@ -69,7 +69,7 @@ The wallet signs what you do in public. Hidden accounts sign inside the app, and
 | `contracts/vault` | Takes $10 notes, pays hidden accounts |
 | `contracts/verifier` | Checks the vault's proof on chain |
 | `contracts/faucet` | Hands out test dollars |
-| `prover` | Our circuit, and the prover from Logos Blockchain that makes its proof, natively or as WebAssembly |
+| `prover` | Makes the proof that `verifier` checks, natively or as WebAssembly |
 | `web` | The app. No server of ours: it talks to a Stellar RPC node |
 | `scripts` | The local network, and the deployment on the test network |
 | `sim` | Attack simulation of a parked design, settling disputes by staking |
@@ -83,7 +83,7 @@ stellar contract build --package market --optimize=false
 stellar contract build --package vault --optimize=false
 cargo test                                                # contracts; the first run compiles for minutes
 cargo test -- --ignored --nocapture                       # what they cost on the network
-cargo test --manifest-path prover/Cargo.toml -p prover
+cargo test --release --manifest-path prover/Cargo.toml
 cd web && npm run check && npm test && npm run e2e        # the app, on demo data
 scripts/local.sh test                                     # the app's network code, on the local network
 ```
@@ -105,9 +105,10 @@ scripts/local.sh test                                     # the app's network co
 
 ## Credits and licence
 
-The proof system in [`prover/vendor`](prover/vendor/ORIGIN.md) is the work of Logos Blockchain (thomaslavaur and
-David Rusu), under the MIT licence, and stands on [Plonky3](https://github.com/Plonky3/Plonky3). Ours are the vault's
-circuit, the verifier contract, the other contracts and the app.
+The design and the parameters of the proof system come from the post-quantum circuits of
+[Logos Blockchain](https://github.com/logos-blockchain/research/pull/31) (thomaslavaur and David Rusu), which build on
+[ePrint 2026/391](https://eprint.iacr.org/2026/391). The code of the prover is ours: it was written from our verifier
+alone, without sight of theirs. Older commits contain their prover, under the MIT licence. Nobody has reviewed
+independently that our proofs hide who made them.
 
-Everything outside `prover/vendor` is Copyright 2026-2027 Ægir, under the [GNU General Public License](LICENSE),
-version 3 or any later one: whoever passes on a changed copy has to publish its source under the same licence.
+Copyright 2026-2027 Ægir, under the [GNU General Public License](LICENSE), version 3 or any later one: whoever passes on a changed copy has to publish its source under the same licence.

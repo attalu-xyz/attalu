@@ -1,7 +1,7 @@
 //! Verifier of one fixed circuit (`prover/src/lib.rs`) and one fixed configuration:
 //! no circuit compiler, no R1CS object, no setup. `params.rs` is generated, and a
 //! test of the prover checks that it belongs to that circuit.
-//! Written by us for the proofs of Logos Blockchain's "prover C" (`prover/vendor/ORIGIN.md`). Not audited.
+//! Written by us after the design of Logos Blockchain's "prover C" (README, credits). Not audited.
 //!
 //! Field elements are kept centred, |x| ≤ (p−1)/2, so eight products fit an
 //! i64 and a reduction is one 64-bit remainder.

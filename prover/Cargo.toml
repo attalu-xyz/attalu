@@ -5,64 +5,9 @@ edition = "2024"
 publish = false
 
 [dependencies]
-p3-field.workspace = true
-pq-circuit.workspace = true
-pq-primitives.workspace = true
-pq-prover.workspace = true
-pq-prover-b.workspace = true
-pq-prover-c.workspace = true
+getrandom = "0.4"
+sha2 = "0.11"
+verifier = { path = "../contracts/verifier" }
 
-# Randomness from the browser.
-[target.'cfg(target_arch = "wasm32")'.dependencies]
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 getrandom = { version = "0.4", features = ["wasm_js"] }
-
-[workspace]
-resolver = "3"
-members = ["vendor/*", "web"]
-
-# What the vendored crates inherit; see vendor/ORIGIN.md.
-[workspace.package]
-version = "0.1.0"
-edition = "2024"
-license = "MIT OR Apache-2.0"
-publish = false
-
-[workspace.dependencies]
-p3-air = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-batch-stark = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-challenger = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-commit = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-dft = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-field = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-fri = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-goldilocks = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-koala-bear = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-lookup = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-maybe-rayon = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-matrix = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-merkle-tree = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-poseidon2 = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-rescue = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-symmetric = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-p3-uni-stark = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
-chacha20 = { version = "0.10.2", default-features = false, features = ["rng"] }
-num-bigint = "0.5.1"
-postcard = { version = "1.1.3", default-features = false, features = ["alloc"] }
-rand = { version = "0.10.1", default-features = false }
-rayon = "1.12.0"
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-sha2 = { version = "0.11.0", default-features = false }
-shake = { version = "0.1.0", default-features = false }
-pq-air = { path = "vendor/air" }
-pq-circuit = { path = "vendor/circuit" }
-pq-field = { path = "vendor/field" }
-pq-primitives = { path = "vendor/primitives" }
-pq-prover = { path = "vendor/prover" }
-pq-prover-b = { path = "vendor/prover-b" }
-pq-prover-c = { path = "vendor/prover-c" }
-pq-statements = { path = "vendor/statements" }
-
-[profile.dev]
-opt-level = 3
-debug = false
