@@ -93,6 +93,12 @@
 .footer p {
   max-width: 40rem;
 }
+.docs {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  font-weight: 600;
+}
 
 /* Phones: the nav sits under the thumb. */
 @media (max-width: 56rem) {

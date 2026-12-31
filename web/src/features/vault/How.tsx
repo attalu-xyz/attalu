@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { Picture } from "../../ui/Picture/Picture";
 import styles from "./Vault.module.css";
 
@@ -12,6 +13,7 @@ export function How() {
         <li>Inside, every note looks the same.</li>
         <li>Take them out under a new name, and bet with that.</li>
       </ol>
+      <Link to="/docs/private-mode">What private mode hides, and what it does not</Link>
     </section>
   );
 }

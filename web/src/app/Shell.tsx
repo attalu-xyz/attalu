@@ -66,6 +66,9 @@ export function Shell() {
       <footer className={styles.footer}>
         <div className="wrap">
           <p>{BRAND} is a yes-or-no prediction market on Stellar.</p>
+          <Link to="/docs" className={styles.docs}>
+            Docs
+          </Link>
         </div>
       </footer>
       <Toaster />
