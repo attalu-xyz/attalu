@@ -15,6 +15,8 @@ use soroban_sdk::{
 use verifier::params::DEPTH;
 
 #[cfg(test)]
+mod story;
+#[cfg(test)]
 mod test;
 
 /// Ten dollars.

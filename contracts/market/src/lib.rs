@@ -76,9 +76,6 @@ pub struct Market {
     pub opens: u64,
     /// Length of the shortest dispute round.
     pub window: u64,
-    /// Most pairs that betting may create. Pairs cost nothing to make and merge again, and
-    /// the first stake is a share of them, so this bounds it. Stakes are not limited.
-    pub cap: i128,
     pub pairs: i128,
     /// Non-empty price levels of each side, one bit per cent.
     pub yes_levels: u128,
@@ -105,6 +102,8 @@ pub enum Key {
     Markets,
     Orders,
     Market(u32),
+    /// The rules of a market. Apart from it, as a market is written again on every bet.
+    Rules(u32),
     Order(u32),
     Claim(u32),
     /// Order numbers at one price, oldest first.
@@ -126,7 +125,6 @@ pub enum Error {
     TooEarly = 5,
     TooLate = 6,
     NotEnough = 7,
-    CapReached = 8,
     LevelFull = 9,
     NoSuchOrder = 10,
     WrongAnswer = 11,
@@ -233,17 +231,17 @@ impl Contract {
         env: Env,
         creator: Address,
         question: String,
+        rules: String,
         source: String,
         opens: u64,
         window: u64,
-        cap: i128,
     ) -> u32 {
         creator.require_auth();
         let now = env.ledger().timestamp();
         let sized = (8..=200).contains(&question.len()) && (4..=200).contains(&source.len());
         ensure(&env, sized && opens > now && opens - now <= 366 * DAY, Error::BadInput);
         ensure(&env, (300..=7 * DAY).contains(&window), Error::BadInput);
-        ensure(&env, (20..=1000).contains(&cap), Error::BadInput);
+        ensure(&env, (20..=2000).contains(&rules.len()), Error::BadInput);
         let id = number(&env, Key::Markets);
         let m = Market {
             creator: creator.clone(),
@@ -251,12 +249,12 @@ impl Contract {
             source,
             opens,
             window,
-            cap,
             pairs: 0,
             yes_levels: 0,
             no_levels: 0,
             result: None,
         };
+        save(&env, &Key::Rules(id), &rules);
         save(&env, &Key::Market(id), &m);
         Opened { market: id, creator }.publish(&env);
         id
@@ -327,6 +325,10 @@ impl Contract {
 
     pub fn get_market(env: Env, id: u32) -> Market {
         market(&env, id)
+    }
+    /// When YES wins. In every other case NO wins; they never change.
+    pub fn get_rules(env: Env, id: u32) -> String {
+        env.storage().persistent().get(&Key::Rules(id)).unwrap_or_else(|| fail(&env, Error::NoSuchMarket))
     }
     /// The dispute of a market, once somebody has answered.
     pub fn get_claim(env: Env, id: u32) -> Option<Claim> {

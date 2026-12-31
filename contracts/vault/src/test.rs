@@ -7,15 +7,15 @@ use std::{format, println, vec::Vec as V};
 const MONEY: i128 = 1000 * NOTE;
 type Proof = ([u8; 116], V<u8>);
 
-struct T {
-    env: Env,
-    market: market::ContractClient<'static>,
+pub struct T {
+    pub env: Env,
+    pub market: market::ContractClient<'static>,
     vault: ContractClient<'static>,
-    usdc: token::Client<'static>,
-    a: Address,
-    b: Address,
+    pub usdc: token::Client<'static>,
+    pub a: Address,
+    pub b: Address,
 }
-fn setup(wasm: Option<[&[u8]; 2]>) -> T {
+pub fn setup(wasm: Option<[&[u8]; 2]>) -> T {
     let mut env = Env::default();
     env.set_config(EnvTestConfig { capture_snapshot_at_drop: false });
     env.mock_all_auths();
@@ -49,12 +49,12 @@ impl T {
     fn words(&self, leaves: &[W]) -> Vec<BytesN<36>> {
         Vec::from_iter(&self.env, leaves.iter().map(|l| BytesN::from_array(&self.env, l)))
     }
-    fn deposit(&self, secrets: &[u32]) -> u32 {
+    pub fn deposit(&self, secrets: &[u32]) -> u32 {
         let leaves: V<W> = secrets.iter().map(|&n| prover::leaf(&sk(n))).collect();
         self.vault.deposit(&self.a, &self.words(&leaves))
     }
     /// Proves note `index` for `to` as a client does: from the leaves the contract gives.
-    fn prove(&self, secret: u32, index: u32, to: &Address) -> Proof {
+    pub fn prove(&self, secret: u32, index: u32, to: &Address) -> Proof {
         let mut leaves = V::<W>::new();
         while leaves.len() < self.vault.count() as usize {
             leaves.extend(self.vault.leaves(&(leaves.len() as u32), &u32::MAX).iter().map(|l| l.to_array()));
@@ -63,7 +63,7 @@ impl T {
         assert_eq!(root, self.vault.root().to_array());
         prover::prove(&sk(secret), index, &siblings, &self.vault.context(to).to_array()).unwrap()
     }
-    fn spend(&self, to: &Address, (publics, proof): &Proof) -> Result<(), Error> {
+    pub fn spend(&self, to: &Address, (publics, proof): &Proof) -> Result<(), Error> {
         let (p, q) = (BytesN::from_array(&self.env, publics), Bytes::from_slice(&self.env, proof));
         match self.vault.try_spend(to, &p, &q) {
             Ok(r) => Ok(r.unwrap()),
@@ -134,7 +134,7 @@ fn a_note_pays_for_a_bet() {
     assert_eq!((t.bets(&t.b), t.usdc.balance(&t.vault.address)), (NOTE, 2 * NOTE));
     // `b` never held a token and still bids.
     let text = |s| soroban_sdk::String::from_str(&t.env, s);
-    let id = t.market.open(&t.a, &text("Will it rain?"), &text("weather.example"), &2_000_000, &3600, &100);
+    let id = t.market.open(&t.a, &text("Will it rain?"), &text("YES if any rain is reported."), &text("weather.example"), &2_000_000, &3600);
     let order = t.market.bid(&t.b, &id, &market::Side::Yes, &40, &25, &false);
     assert_eq!((t.market.get_order(&order).unwrap().owner, t.bets(&t.b)), (t.b.clone(), 0));
 

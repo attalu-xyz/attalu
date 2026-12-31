@@ -16,10 +16,10 @@ struct T {
     id: u32,
 }
 /// One market that opens in ten days, and `n` people with money.
-fn setup(n: usize, cap: i128) -> T {
-    setup_with(n, cap, None)
+fn setup(n: usize) -> T {
+    setup_with(n, None)
 }
-fn setup_with(n: usize, cap: i128, wasm: Option<&[u8]>) -> T {
+fn setup_with(n: usize, wasm: Option<&[u8]>) -> T {
     let mut env = Env::default();
     env.set_config(EnvTestConfig { capture_snapshot_at_drop: false });
     env.mock_all_auths();
@@ -35,7 +35,7 @@ fn setup_with(n: usize, cap: i128, wasm: Option<&[u8]>) -> T {
     }
     let mut t =
         T { c: ContractClient::new(&env, &at), usdc: token::Client::new(&env, &asset), env, p, id: 0 };
-    t.id = t.open(cap);
+    t.id = t.open();
     t
 }
 impl T {
@@ -52,9 +52,10 @@ impl T {
     fn text(&self, s: &str) -> String {
         String::from_str(&self.env, s)
     }
-    fn open(&self, cap: i128) -> u32 {
+    fn open(&self) -> u32 {
         let (q, s) = (self.text("Will it rain?"), self.text("weather.example"));
-        self.c.open(&self.p[0], &q, &s, &(self.now() + 10 * DAY), &WINDOW, &cap)
+        let rules = self.text("YES if the station reports any rain.");
+        self.c.open(&self.p[0], &q, &rules, &s, &(self.now() + 10 * DAY), &WINDOW)
     }
     fn bid(&self, who: usize, side: Side, price: u32, qty: i128) -> u32 {
         self.c.bid(&self.p[who], &self.id, &side, &price, &qty, &false)
@@ -114,7 +115,7 @@ const fn cents(n: i128) -> i128 {
 
 #[test]
 fn cash_meets_cash_and_mints() {
-    let t = setup(3, 1000);
+    let t = setup(3);
     let a = t.bid(0, YES, 60, 100);
     assert_eq!((a, t.pairs(), t.spent(0)), (1, 0, cents(6000)));
     // Bids 45, pays 40, and gets the difference back.
@@ -134,7 +135,7 @@ fn cash_meets_cash_and_mints() {
 
 #[test]
 fn best_price_then_oldest_first() {
-    let t = setup(5, 1000);
+    let t = setup(5);
     t.bid(0, YES, 50, 10);
     t.bid(1, YES, 55, 10);
     t.bid(2, YES, 55, 10);
@@ -146,7 +147,7 @@ fn best_price_then_oldest_first() {
 
 #[test]
 fn cash_meets_ticket_and_moves_it() {
-    let t = setup(4, 1000);
+    let t = setup(4);
     t.bid(0, YES, 60, 50);
     t.bid(1, NO, 40, 50);
     // A resting seller, then a cash buyer who offers more than asked.
@@ -163,7 +164,7 @@ fn cash_meets_ticket_and_moves_it() {
 
 #[test]
 fn ticket_meets_ticket_and_burns() {
-    let t = setup(2, 1000);
+    let t = setup(2);
     t.bid(0, YES, 60, 50);
     t.bid(1, NO, 40, 50);
     t.sell(0, YES, 70, 20);
@@ -176,7 +177,7 @@ fn ticket_meets_ticket_and_burns() {
 
 #[test]
 fn trading_with_yourself_changes_nothing() {
-    let t = setup(1, 1000);
+    let t = setup(1);
     t.bid(0, YES, 60, 10);
     t.bid(0, NO, 40, 10);
     assert_eq!((t.has(0), t.spent(0)), ((10, 10), 10 * ONE));
@@ -187,7 +188,7 @@ fn trading_with_yourself_changes_nothing() {
 
 #[test]
 fn cancel_gives_back_what_the_order_holds() {
-    let t = setup(3, 1000);
+    let t = setup(3);
     let a = t.bid(0, YES, 60, 50);
     t.bid(1, NO, 40, 20);
     t.c.cancel(&a);
@@ -205,7 +206,7 @@ fn cancel_gives_back_what_the_order_holds() {
 
 #[test]
 fn only_the_owner_cancels_before_the_end() {
-    let t = setup(2, 1000);
+    let t = setup(2);
     let a = t.bid(0, YES, 60, 50);
     t.env.set_auths(&[]);
     assert!(t.c.try_cancel(&a).is_err());
@@ -220,7 +221,7 @@ fn only_the_owner_cancels_before_the_end() {
 
 #[test]
 fn every_payment_needs_its_owner() {
-    let t = setup(2, 1000);
+    let t = setup(2);
     t.bid(0, YES, 60, 50);
     t.bid(1, NO, 40, 50);
     t.c.deposit(&t.p[0], &t.p[0], &ONE);
@@ -237,7 +238,7 @@ fn every_payment_needs_its_owner() {
 
 #[test]
 fn merge_deposit_and_withdraw() {
-    let t = setup(2, 1000);
+    let t = setup(2);
     t.bid(0, YES, 60, 10);
     t.bid(0, NO, 40, 10);
     fails!(t.c.try_merge(&t.p[0], &t.id, &11), Error::NotEnough);
@@ -258,22 +259,25 @@ fn merge_deposit_and_withdraw() {
 
 #[test]
 fn bad_input_is_refused() {
-    let t = setup(1, 1000);
-    let (q, s) = (t.text("Will it rain?"), t.text("weather.example"));
-    let open = |q: &String, s: &String, at: u64, w: u64, cap: i128| {
-        fails!(t.c.try_open(&t.p[0], q, s, &at, &w, &cap), Error::BadInput)
+    let t = setup(1);
+    let (q, r, s) = (t.text("Will it rain?"), t.text(&"r".repeat(2000)), t.text("weather.example"));
+    let open = |q: &String, r: &String, s: &String, at: u64, w: u64| {
+        fails!(t.c.try_open(&t.p[0], q, r, s, &at, &w), Error::BadInput)
     };
     let at = t.now() + 1;
-    open(&t.text("short"), &s, at, 300, 20);
-    open(&t.text(&"x".repeat(201)), &s, at, 300, 20);
-    open(&q, &t.text("abc"), at, 300, 20);
-    open(&q, &s, at - 1, 300, 20);
-    open(&q, &s, at + 366 * DAY, 300, 20);
-    open(&q, &s, at, 299, 20);
-    open(&q, &s, at, 7 * DAY + 1, 20);
-    open(&q, &s, at, 300, 19);
-    open(&q, &s, at, 300, 1001);
-    assert_eq!(t.c.open(&t.p[0], &q, &s, &at, &300, &20), 2);
+    open(&t.text("short"), &r, &s, at, 300);
+    open(&t.text(&"x".repeat(201)), &r, &s, at, 300);
+    for rules in ["", "YES if I say so.", &"r".repeat(2001)] {
+        open(&q, &t.text(rules), &s, at, 300);
+    }
+    open(&q, &r, &t.text("abc"), at, 300);
+    open(&q, &r, &s, at - 1, 300);
+    open(&q, &r, &s, at + 366 * DAY, 300);
+    open(&q, &r, &s, at, 299);
+    open(&q, &r, &s, at, 7 * DAY + 1);
+    assert_eq!(t.c.open(&t.p[0], &q, &r, &s, &at, &300), 2);
+    assert_eq!(t.c.get_rules(&2), r);
+    fails!(t.c.try_get_rules(&3), Error::NoSuchMarket);
     for (price, qty) in [(0, 1), (100, 1), (u32::MAX, 1), (50, 0), (50, -1), (50, 1_000_001), (50, i128::MAX)] {
         fails!(t.c.try_bid(&t.p[0], &t.id, &YES, &price, &qty, &false), Error::BadInput);
     }
@@ -287,29 +291,8 @@ fn bad_input_is_refused() {
 }
 
 #[test]
-fn the_cap_stops_new_pairs_only() {
-    let t = setup(3, 100);
-    t.bid(0, YES, 50, 100);
-    t.bid(2, YES, 50, 1);
-    fails!(t.c.try_bid(&t.p[1], &t.id, &NO, &50, &101, &false), Error::CapReached);
-    t.bid(1, NO, 50, 100);
-    assert_eq!(t.pairs(), 100);
-    fails!(t.c.try_bid(&t.p[1], &t.id, &NO, &50, &1, &false), Error::CapReached);
-    // Stakes go above it; tickets still change hands and burn, but no new pair is made.
-    t.to_opening();
-    let n = t.back(2, NO, 1000);
-    assert_eq!(t.pairs(), 100 + n);
-    fails!(t.c.try_bid(&t.p[1], &t.id, &NO, &50, &1, &false), Error::CapReached);
-    t.sell(0, YES, 50, 1);
-    assert_eq!((t.has(2), t.pairs()), ((1, n), 100 + n));
-    t.sell(0, YES, 50, 10);
-    t.sell(1, NO, 50, 10);
-    assert_eq!(t.pairs(), 90 + n);
-}
-
-#[test]
 fn a_bid_meets_ten_orders_at_most() {
-    let t = setup(2, 1000);
+    let t = setup(2);
     for _ in 0..11 {
         t.bid(0, YES, 50, 1);
     }
@@ -320,7 +303,7 @@ fn a_bid_meets_ten_orders_at_most() {
 
 #[test]
 fn a_price_holds_fifty_orders() {
-    let t = setup(1, 1000);
+    let t = setup(1);
     for _ in 0..50 {
         t.bid(0, YES, 50, 1);
     }
@@ -330,7 +313,7 @@ fn a_price_holds_fifty_orders() {
 
 #[test]
 fn first_answer() {
-    let t = setup(3, 1000);
+    let t = setup(3);
     t.bid(0, YES, 60, 900);
     t.bid(1, NO, 40, 900);
     fails!(t.c.try_back(&t.p[0], &t.id, &YES, &1000, &true), Error::TooEarly);
@@ -361,7 +344,7 @@ fn first_answer() {
 
 #[test]
 fn a_round_is_filled_by_a_crowd() {
-    let t = setup(6, 1000);
+    let t = setup(6);
     t.to_opening();
     let first = t.back(0, YES, 1000);
     assert_eq!((t.has(0), t.pairs()), ((first, 0), first));
@@ -389,7 +372,7 @@ fn a_round_is_filled_by_a_crowd() {
 
 #[test]
 fn too_late_and_settled() {
-    let t = setup(2, 1000);
+    let t = setup(2);
     t.to_opening();
     t.back(0, YES, 1000);
     t.until(t.dispute().deadline);
@@ -402,7 +385,7 @@ fn too_late_and_settled() {
 
 #[test]
 fn an_unfinished_round_is_refunded() {
-    let t = setup(4, 1000);
+    let t = setup(4);
     t.bid(2, YES, 50, 5);
     t.bid(3, NO, 50, 5);
     t.to_opening();
@@ -417,7 +400,7 @@ fn an_unfinished_round_is_refunded() {
 
 #[test]
 fn claims_pay_once_and_again_for_late_orders() {
-    let t = setup(3, 1000);
+    let t = setup(3);
     t.bid(0, YES, 50, 100);
     t.bid(1, NO, 50, 100);
     let sale = t.sell(0, YES, 90, 40);
@@ -433,7 +416,7 @@ fn claims_pay_once_and_again_for_late_orders() {
 
 #[test]
 fn merge_still_works_after_the_end() {
-    let t = setup(2, 1000);
+    let t = setup(2);
     t.bid(0, YES, 50, 10);
     t.bid(0, NO, 50, 10);
     t.to_opening();
@@ -454,7 +437,7 @@ fn ladder(t: &T, rounds: u32) -> V<i128> {
 #[test]
 fn a_long_ladder_pays_out() {
     for rounds in [2, 3, 12, 13] {
-        let t = setup(2, 1000);
+        let t = setup(2);
         let n = ladder(&t, rounds);
         assert!(n.windows(2).all(|w| w[1] >= w[0]) && n.windows(3).all(|w| w[2] > w[0]));
         let (yes, no): (i128, i128) = (n.iter().step_by(2).sum(), n[1..].iter().step_by(2).sum());
@@ -474,7 +457,7 @@ fn a_long_ladder_pays_out() {
 #[test]
 fn stakes_and_deadlines_depend_on_the_round_alone() {
     for believed in [None, Some(YES), Some(NO)] {
-        let t = setup(3, 1000);
+        let t = setup(3);
         if let Some(side) = believed {
             // The book holds one side near 90 cents for ten days.
             t.bid(2, side, 88, 10);
@@ -492,38 +475,19 @@ fn stakes_and_deadlines_depend_on_the_round_alone() {
 }
 
 #[test]
-fn the_cap_bounds_the_first_stake() {
-    // One person makes all the pairs there can be, before and after the opening.
-    let cap = 1000;
-    let most = dispute::first(cap);
-    let t = setup(3, cap);
-    for too_soon in [Error::TooEarly, Error::NotEnough] {
-        t.bid(0, YES, 50, cap);
-        t.bid(0, NO, 50, cap);
-        let more = t.bid(0, YES, 50, 1);
-        fails!(t.c.try_bid(&t.p[0], &t.id, &NO, &50, &1, &false), Error::CapReached);
-        t.c.cancel(&more);
-        // Stakes cannot come first: no pair is minted before the first answer is complete.
-        fails!(t.c.try_back(&t.p[0], &t.id, &NO, &(most - 1), &true), too_soon);
-        assert_eq!(t.pairs(), cap);
-        // All of it comes back at once and for nothing.
-        t.c.merge(&t.p[0], &t.id, &cap);
-        assert_eq!((t.pairs(), t.spent(0)), (0, 0));
-        t.to_opening();
+fn nobody_can_raise_the_first_stake() {
+    let t = setup(2);
+    for side in [YES, NO] {
+        t.bid(0, side, 50, 1_000_000);
     }
-    t.bid(0, YES, 50, cap);
-    t.bid(0, NO, 50, cap);
-    assert_eq!(t.back(1, YES, i128::MAX), most);
-    // From here on the pairs do not matter.
-    let need = t.dispute().need;
-    t.back(2, NO, 1);
-    t.c.merge(&t.p[0], &t.id, &cap);
-    assert_eq!(t.dispute().need, need);
+    t.to_opening();
+    fails!(t.c.try_back(&t.p[1], &t.id, &NO, &19, &true), Error::NotEnough);
+    assert_eq!((t.pairs(), t.back(1, NO, 1000)), (1_000_000, 20));
 }
 
 #[test]
 fn money_outlives_its_rent() {
-    let t = setup(2, 1000);
+    let t = setup(2);
     let a = t.bid(0, YES, 50, 10);
     t.env.as_contract(&t.c.address, || {
         for k in [Key::Order(a), Key::Market(t.id), Key::Level(t.id, YES, 50)] {
@@ -629,7 +593,7 @@ impl Model {
 
 fn random_run(seed: u64) -> (u32, u32) {
     let people = 5;
-    let t = setup(people, 1000);
+    let t = setup(people);
     let mut r = Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
     let mut m = Model { orders: BTreeMap::new(), stakes: V::new() };
     let mut done = 0;
@@ -759,7 +723,7 @@ fn costs() {
             r.contract_events_size_bytes
         );
     };
-    let t = setup_with(12, 1000, Some(&wasm));
+    let t = setup_with(12, Some(&wasm));
     show(&t, "open");
     for i in 0..10 {
         for _ in 0..if i == 9 { 50 } else { 1 } {
@@ -775,7 +739,7 @@ fn costs() {
     t.bid(10, NO, 40, 11);
     show(&t, "bid with 10 fills at 10 prices, and a rest");
     for rounds in [2, 24] {
-        let t = setup_with(2, 1000, Some(&wasm));
+        let t = setup_with(2, Some(&wasm));
         ladder(&t, rounds);
         show(&t, "back");
         t.finish();

@@ -38,7 +38,7 @@ pub fn bid(env: &Env, who: Address, id: u32, side: Side, price: u32, qty: i128, 
     let mut m = market(env, id);
     ensure(env, m.result.is_none(), Error::Settled);
     ensure(env, (1..=99).contains(&price) && (1..=1_000_000).contains(&qty), Error::BadInput);
-    let (other, before, mut left, mut fills) = (side.other(), m.pairs, qty, 0);
+    let (other, mut left, mut fills) = (side.other(), qty, 0);
     if by_ticket {
         give(env, id, &who, other, -qty);
     } else {
@@ -82,8 +82,6 @@ pub fn bid(env: &Env, who: Address, id: u32, side: Side, price: u32, qty: i128, 
         }
         set_level(env, &mut m, id, other, p, &l);
     }
-    // Stakes may have taken the market above its cap; then only new pairs are refused.
-    ensure(env, m.pairs <= m.cap || m.pairs <= before, Error::CapReached);
     credit(env, &who, spare);
     let mut no = 0;
     if left > 0 {

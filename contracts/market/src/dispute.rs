@@ -9,10 +9,9 @@ use crate::*;
 // The ladder. All its numbers are in these three; only one test repeats them
 // (`stakes_and_deadlines_depend_on_the_round_alone`).
 
-/// Tickets the first answer needs, from one person: 5% of the pairs, at least 20.
-pub fn first(pairs: i128) -> i128 {
-    ((pairs + 19) / 20).max(20)
-}
+/// Tickets the first answer needs, from one person. Not a share of the pairs: anyone can
+/// make pairs and merge them again for nothing, and so raise the stakes for everybody.
+const FIRST: i128 = 20;
 /// Tickets needed to answer a round of `last`, the same for both answers: the market
 /// price says nothing about the truth. It must keep growing by a factor, or a ladder
 /// could get so long that `claim` no longer fits a transaction.
@@ -41,7 +40,7 @@ pub fn back(env: &Env, who: Address, id: u32, answer: Side, qty: i128, mint: boo
             c
         }
         None => {
-            let need = first(m.pairs);
+            let need = FIRST;
             ensure(env, qty >= need, Error::NotEnough);
             Claim { answer: answer.other(), round: 0, need, got: 0, deadline: 0, staked: Pair::default() }
         }
