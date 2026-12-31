@@ -99,6 +99,7 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
     }
   }
 
+  /** Null when an earlier transaction of `who` is still on its way, from another tab or before a reload. */
   async function submit(who: Signer, tx: Transaction) {
     let signed: string;
     try {
@@ -108,8 +109,11 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
     }
     const sent = await ask(server.sendTransaction(TransactionBuilder.fromXDR(signed, passphrase)));
     if (sent.status !== "PENDING" && sent.status !== "DUPLICATE") {
-      const poor = sent.errorResult?.result.type === "txInsufficientBalance";
-      throw new ExchangeError(poor ? "not-enough-money" : "unknown", { cause: sent });
+      const why = sent.errorResult?.result.type;
+      if (sent.status === "TRY_AGAIN_LATER" || why === "txBadSeq") return null;
+      throw new ExchangeError(why === "txInsufficientBalance" ? "not-enough-money" : "unknown", {
+        cause: sent,
+      });
     }
     return ask(server.pollTransaction(sent.hash, { attempts: 120, sleepStrategy: () => 500 }));
   }
@@ -133,7 +137,7 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
         .setSorobanData(transactionData.build())
         .addOperation(Operation.restoreFootprint({}))
         .build();
-      if ((await submit(who, restore)).status !== "SUCCESS") throw new ExchangeError("unknown");
+      if ((await submit(who, restore))?.status !== "SUCCESS") throw new ExchangeError("unknown");
       return send(who, contract, method, args, refusals, again);
     }
     // Somebody else would have to sign too: this is not theirs to do.
@@ -142,9 +146,11 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
     }
 
     const done = await submit(who, rpc.assembleTransaction(tx, simulation).build());
-    if (done.status === "SUCCESS") return done.returnValue && scValToNative(done.returnValue);
-    if (done.status === "NOT_FOUND") throw new ExchangeError("offline");
-    // It passed when simulated, so somebody else got in first: order and market numbers are
+    if (done?.status === "SUCCESS") return done.returnValue && scValToNative(done.returnValue);
+    if (done?.status === "NOT_FOUND") throw new ExchangeError("offline");
+    // Give the earlier one the time of a ledger to land.
+    if (!done) await new Promise((go) => setTimeout(go, 6000));
+    // Else it passed when simulated, so somebody else got in first: order and market numbers are
     // shared by all, and the footprint names the next one. Nothing happened, so try afresh, which
     // also says what stands in the way if something now does.
     // shortcut: a wallet asks its owner again; name a few numbers ahead in the footprint if that annoys.

@@ -85,6 +85,24 @@ if (!process.env.CHAIN_TEST) {
     expect((await x.book(id, "yes")).bids).toEqual([{ price: 30, qty: 2 }]);
   });
 
+  // Each tab picks the next sequence number of the wallet by itself, so one has to wait for the other.
+  it("places an order from each of two tabs of one person", async () => {
+    const [x, tab] = [exchange(), exchange()];
+    const a = await person();
+    const closesAt = Math.floor(Date.now() / 1000) + 3600;
+    const id = await x.open(a, {
+      question: "Will it rain?",
+      rules: "r".repeat(20),
+      source: "a.example",
+      closesAt,
+    });
+    const at = (price: number) => ({ action: "buy", side: "yes", price, qty: 1 }) as const;
+    await Promise.all([x.place(a, id, at(30)), tab.place(a, id, at(31))]);
+    expect((await x.book(id, "yes")).bids).toEqual(
+      [at(31), at(30)].map(({ price, qty }) => ({ price, qty })),
+    );
+  });
+
   describeExchange("chain exchange", async () => {
     const test = expect.getState().currentTestName ?? "";
     // Ledger time cannot be moved, so the tests' clock runs behind and "in an hour" is soon.
