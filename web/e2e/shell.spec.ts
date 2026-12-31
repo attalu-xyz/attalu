@@ -176,3 +176,14 @@ test("no sideways scroll at 360px", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360);
   }
 });
+
+test("the tab is named after the screen, on a direct load and after a click", async ({ page }) => {
+  await page.goto("/markets?demo");
+  await expect(page).toHaveTitle("Markets · Totality");
+  const link = page.getByRole("main").getByRole("heading", { level: 2 }).first().getByRole("link");
+  const question = await link.innerText();
+  await link.click();
+  await expect(page).toHaveTitle(`${question} · Totality`);
+  await page.reload();
+  await expect(page).toHaveTitle(`${question} · Totality`);
+});

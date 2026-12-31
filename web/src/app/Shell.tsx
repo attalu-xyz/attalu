@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { ModeSwitch } from "../mode/ModeSwitch";
+import { BRAND } from "../ui/brand";
 import { Toaster } from "../ui/Toaster/Toaster";
 import { Account } from "./Account";
-import { BRAND } from "./brand";
 import { Mark } from "./Mark";
 import { NetworkBar } from "./NetworkBar";
 import styles from "./Shell.module.css";
@@ -26,8 +26,8 @@ export function Shell() {
     shown.current = pathname;
     const heading = main.current?.querySelector("h1");
     (heading ?? main.current)?.focus({ preventScroll: true });
-    // The landing headline is a slogan, not a page name.
-    document.title = heading && pathname !== "/" ? `${heading.textContent} · ${BRAND}` : BRAND;
+    // Every other screen's PageHeader names the tab; the landing headline is a slogan, not a page name.
+    if (pathname === "/") document.title = BRAND;
   }, [pathname]);
 
   return (
