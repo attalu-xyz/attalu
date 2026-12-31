@@ -77,13 +77,31 @@ for (const width of [390, 1280]) {
 
       await deposit.click();
       const saved = page.waitForEvent("download");
-      await keep.getByRole("button", { name: "Download the key and deposit $30" }).click();
+      await keep.getByRole("button", { name: "Download the key" }).click();
       const file = await (await saved).path();
       expect((await saved).suggestedFilename()).toBe("vault-key.txt");
       const key = readFileSync(file, "utf8").trim().split("\n").at(-1) as string;
       expect(key.split(" ")).toHaveLength(16);
       // Nothing about the key reaches the address or the title.
       expect(`${page.url()} ${await page.title()}`).not.toContain(key.split(" ").slice(0, 3).join(" "));
+
+      // A download proves nothing: no deposit until the person says the file is there.
+      const have = keep.getByRole("button", { name: "I have the file, deposit $30" });
+      await expect(keep.getByText("Check that vault-key.txt is in your downloads.")).toBeFocused();
+      await expect(page.getByText("Waiting for the network")).toBeHidden();
+      await clean(page, "keep downloaded");
+      await shot(page, "vault/keep-downloaded");
+      await page.keyboard.press("Escape");
+      await expect(keep).toBeHidden();
+      await expect(page.getByText("0 notes left, $0.00")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Copy the key" })).toHaveCount(0);
+
+      await deposit.click();
+      await keep.getByRole("button", { name: "Download the key" }).click();
+      const again = page.waitForEvent("download");
+      await keep.getByRole("button", { name: "Download it again" }).click();
+      expect((await again).suggestedFilename()).toBe("vault-key.txt");
+      await have.click();
 
       await expect(page.getByText("Waiting for the network")).toBeVisible();
       await expect(page.getByText("Could not reach the network")).toBeVisible();

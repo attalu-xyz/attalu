@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAction } from "../../session/queries";
 import { Button } from "../../ui/Button/Button";
 import { Notice } from "../../ui/Notice/Notice";
@@ -19,11 +19,18 @@ export function KeepKey({ open, onClose, then, onKept }: Props) {
   const reveal = useAction("revealPhrase");
   const confirm = useAction("confirmSaved");
   const [words, setWords] = useState<string[]>();
-  const and = then ? ` and ${then}` : "";
+  /** The file was handed to the browser, which does not say whether it arrived. */
+  const [downloaded, setDownloaded] = useState(false);
+  const check = useRef<HTMLParagraphElement>(null);
+  // The focused button is replaced. The question takes focus, so a second Enter confirms nothing.
+  useEffect(() => {
+    if (downloaded) check.current?.focus();
+  }, [downloaded]);
   const error = reveal.error ?? confirm.error;
 
   function close() {
     setWords(undefined);
+    setDownloaded(false);
     onClose();
   }
   async function kept() {
@@ -35,7 +42,7 @@ export function KeepKey({ open, onClose, then, onKept }: Props) {
     const key = await reveal.run();
     if (!key.ok) return;
     download("vault-key.txt", keyFile(key.value, location.host));
-    await kept();
+    setDownloaded(true);
   }
   async function show() {
     const key = await reveal.run();
@@ -66,9 +73,24 @@ export function KeepKey({ open, onClose, then, onKept }: Props) {
         </>
       ) : (
         <>
-          <Button busy={reveal.busy || confirm.busy} onClick={save}>
-            Download the key{and}
-          </Button>
+          {downloaded ? (
+            <>
+              <p ref={check} tabIndex={-1}>
+                Check that <strong>vault-key.txt</strong> is in your downloads. This app cannot see whether it
+                arrived.
+              </p>
+              <Button busy={confirm.busy} onClick={kept}>
+                I have the file{then && `, ${then}`}
+              </Button>
+              <Button variant="quiet" busy={reveal.busy} onClick={save}>
+                Download it again
+              </Button>
+            </>
+          ) : (
+            <Button busy={reveal.busy} onClick={save}>
+              Download the key
+            </Button>
+          )}
           <Button variant="quiet" onClick={show}>
             Write it down as words instead
           </Button>

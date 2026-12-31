@@ -17,7 +17,7 @@ The vault is one pot that everybody deposits into, in notes of $10.
 
 The vault does not record whose notes are whose. Only your vault key opens yours. Your first deposit makes the key on your device, and you must keep a copy before the money moves:
 
-- **As a file**: the app downloads `vault-key.txt`.
+- **As a file**: the app downloads `vault-key.txt`. Check that it is in your downloads, then press **I have the file**. Nothing is deposited before that.
 - **As words**: write down the 12 words in order. They are not your wallet's phrase.
 
 **If you lose the key, you lose your notes and everything in your hidden accounts.** Clearing this browser's data deletes it, and your wallet cannot bring it back. Anyone who gets the key can take the money and see your private bets. The browser stores it as plain text.
