@@ -97,7 +97,7 @@ test("private: move notes, a failed step is retried, then the bet is placed", as
   await flip(page);
   const order = page.getByRole("complementary", { name: "Your order" });
   await expect(order.getByRole("link", { name: "Go to your vault" })).toBeVisible();
-  await expect(order.getByText(/hidden among 143 deposits/)).toBeVisible();
+  await expect(order.getByText(/yours and spent ones included: 143/)).toBeVisible();
   await fillVault(page);
   await page.goBack();
   await order.getByRole("button", { name: /^Move \$10\.00 and buy \d+ YES/ }).click();

@@ -10,7 +10,7 @@ export function Crowd({ deposits }: { deposits: number }) {
       <h2 id="crowd">The crowd</h2>
       <p>
         <strong className={styles.figure}>{deposits.toLocaleString("en-US")}</strong>{" "}
-        {deposits === 1 ? "deposit" : "deposits"} to hide among
+        {deposits === 1 ? "deposit" : "deposits"} ever made, yours and spent ones included
       </p>
       <Notice kind={reading.weak ? "warning" : "info"} title={reading.title}>
         {reading.words}

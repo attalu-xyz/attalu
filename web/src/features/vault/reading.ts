@@ -16,7 +16,7 @@ export function crowdReading(deposits: number): { weak: boolean; title: string; 
   return {
     weak: false,
     title: "Only as good as the crowd",
-    words: `At best a note could come from any of ${deposits.toLocaleString("en-US")} deposits. Spent ones and recent ones narrow that down.`,
+    words: "The real crowd is smaller: your own deposits do not hide you, and timing narrows it further.",
   };
 }
 
