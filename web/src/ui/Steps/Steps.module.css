@@ -1,0 +1,70 @@
+.steps {
+  display: grid;
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  gap: var(--s3);
+}
+.mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--s5);
+  height: var(--s5);
+  border: 2px solid var(--ink-soft);
+  border-radius: 50%;
+}
+.done .mark {
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--on-action);
+}
+.failed .mark {
+  border-color: var(--no);
+  background: var(--no);
+  color: var(--on-side);
+}
+.now .mark {
+  border-color: var(--ink);
+}
+/* The disc fills and empties while we wait. */
+.now .mark::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--ink);
+  animation: wait 0.9s ease-in-out infinite alternate;
+}
+@keyframes wait {
+  from {
+    transform: scale(0.35);
+  }
+}
+.body {
+  display: grid;
+  justify-items: start;
+  gap: var(--s1);
+}
+.label {
+  font-weight: 600;
+}
+.todo .label {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.detail {
+  font-size: var(--text-s);
+  color: var(--ink-soft);
+}
+.failed .detail {
+  color: var(--no);
+}
+.retry {
+  margin-top: var(--s2);
+}

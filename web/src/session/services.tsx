@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { type Exchange, ExchangeError, type Signer } from "../exchange/exchange";
 import { demoWorld } from "../exchange/seed";
+import { Notice } from "../ui/Notice/Notice";
 import { localRecovery, memoryVault, type VaultStep } from "../vault/memory";
 import type { Recovery, Vault } from "../vault/vault";
 
@@ -36,7 +37,10 @@ async function demoServices(query: URLSearchParams): Promise<Services> {
 let chosen: Promise<Services> | undefined;
 async function choose(): Promise<Services> {
   const query = new URLSearchParams(location.search);
-  if (query.has("demo") || import.meta.env.VITE_DEMO) return demoServices(query);
+  // Links inside the app drop the query, and a reload must not end the demo.
+  if (query.has("demo")) sessionStorage.setItem("demo", query.get("demo") ?? "");
+  else query.set("demo", sessionStorage.getItem("demo") ?? "");
+  if (sessionStorage.getItem("demo") !== null || import.meta.env.VITE_DEMO) return demoServices(query);
   // The chain adapters plug in here, with `connectFreighter` from ./freighter as `connectWallet`.
   throw new Error(
     "This app is not configured for a network yet. Add ?demo to the address to try it with pretend money.",
@@ -73,7 +77,15 @@ export function ServicesProvider({ children, services }: { children: ReactNode; 
     chosen ??= choose();
     chosen.then(setReady, (error: Error) => setFailure(error.message));
   }, [services]);
-  if (failure) return <p role="alert">{failure}</p>;
+  if (failure) {
+    return (
+      <main className="wrap" style={{ paddingBlock: "var(--s7)" }}>
+        <Notice kind="problem" title="Nothing to connect to">
+          {failure}
+        </Notice>
+      </main>
+    );
+  }
   if (!ready) return null;
   return (
     <Context value={ready}>

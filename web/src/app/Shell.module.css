@@ -1,0 +1,136 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.skip {
+  position: absolute;
+  z-index: 5;
+  left: var(--s3);
+  top: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip:focus {
+  transform: none;
+}
+.header {
+  background: var(--field);
+  color: var(--on-field);
+}
+.header :focus-visible {
+  outline-color: var(--on-field);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s6);
+  padding-block: var(--s3);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--target);
+  font-size: var(--text-l);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.nav {
+  display: flex;
+  gap: var(--s5);
+  margin-right: auto;
+}
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  border-block: 3px solid transparent;
+  font-weight: 600;
+  text-decoration: none;
+}
+.nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.nav a[aria-current="page"] {
+  border-bottom-color: currentColor;
+  font-weight: 800;
+}
+.demo {
+  margin: 0;
+  padding: var(--s1) var(--gutter);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--text-s);
+  font-weight: 600;
+  text-align: center;
+}
+.main {
+  flex: 1;
+  padding-bottom: var(--s7);
+}
+.main:focus {
+  outline: none;
+}
+.footer {
+  padding-block: var(--s5) var(--s6);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-s);
+  color: var(--ink-soft);
+}
+.footer p {
+  max-width: 40rem;
+}
+
+/* Phones: the switch gets its own line and the nav sits under the thumb. */
+@media (max-width: 56rem) {
+  :root {
+    --nav-height: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+  .shell {
+    padding-bottom: var(--nav-height);
+  }
+  .bar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s2) var(--s4);
+  }
+  .mode {
+    order: 1;
+    width: 100%;
+  }
+  .nav {
+    position: fixed;
+    z-index: 2;
+    inset: auto 0 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 0;
+    height: var(--nav-height);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--line);
+    background: var(--ground);
+    color: var(--ink);
+  }
+  .nav :focus-visible {
+    outline-color: var(--focus);
+    outline-offset: -6px;
+  }
+  .nav a {
+    border-bottom: 0;
+    border-top-color: transparent;
+    color: var(--ink-soft);
+  }
+  .nav a[aria-current="page"] {
+    border-top-color: var(--ink);
+    color: var(--ink);
+  }
+}

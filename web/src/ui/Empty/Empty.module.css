@@ -1,0 +1,21 @@
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--s3);
+  padding: var(--s7) var(--s4);
+  text-align: center;
+}
+/* A crescent: the one picture this app has, small. */
+.moon {
+  width: var(--s6);
+  height: var(--s6);
+  border-radius: 50%;
+  box-shadow: inset calc(-1 * var(--s2)) var(--s1) 0 0 var(--ink-soft);
+}
+.title {
+  font-size: var(--text-l);
+}
+.text {
+  max-width: 28rem;
+  color: var(--ink-soft);
+}

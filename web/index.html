@@ -4,6 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Totality</title>
+    <link rel="icon" href="/icon.svg" />
+    <script>
+      // Before the first paint, or private mode would flash white. The key is in src/mode/ModeProvider.tsx.
+      try {
+        if (localStorage.getItem("mode") === "private") document.documentElement.dataset.mode = "private";
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

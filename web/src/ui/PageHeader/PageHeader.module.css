@@ -1,0 +1,64 @@
+.field {
+  position: relative;
+  overflow: hidden;
+  background: var(--field);
+  color: var(--on-field);
+}
+.inner {
+  position: relative;
+  display: grid;
+  gap: var(--s3);
+  min-height: clamp(10rem, 22vw, 16rem);
+  align-content: end;
+  padding-block: var(--s6) var(--s6);
+}
+.inner h1 {
+  max-width: 20ch;
+  overflow-wrap: anywhere;
+}
+.inner h1:focus {
+  outline: none;
+}
+.inner h1:focus-visible {
+  outline: 3px solid var(--focus);
+}
+.lead {
+  max-width: 36rem;
+  font-size: var(--text-l);
+  font-weight: 500;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-top: var(--s2);
+}
+/* Noon: the sun itself. Totality: the moon in front of it, only the corona left. */
+.disc {
+  position: absolute;
+  top: 50%;
+  right: calc(max(0px, (100% - var(--page)) / 2) + var(--gutter));
+  height: min(19rem, 24vw, 100% - 2 * var(--s6));
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: var(--ground);
+}
+:global([data-mode="private"]) .disc {
+  background: var(--moon);
+  box-shadow:
+    0 0 0 1.5px var(--corona),
+    0 0 14px 2px color-mix(in srgb, var(--corona) 45%, transparent),
+    0 0 40px 4px color-mix(in srgb, var(--corona) 14%, transparent);
+}
+/* Phones: the sun gets its own sky above the title. */
+@media (max-width: 40rem) {
+  .inner {
+    padding-top: calc(var(--s7) + var(--s5));
+  }
+  .disc {
+    top: var(--s4);
+    height: var(--s7);
+    translate: none;
+  }
+}

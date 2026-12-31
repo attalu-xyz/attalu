@@ -1,0 +1,45 @@
+/* Clicks go to the page underneath, so a second flip can interrupt the first. */
+::view-transition {
+  pointer-events: none;
+}
+html[data-eclipse]::view-transition-old(root),
+html[data-eclipse]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+/* Going back to day the dark page is on top and shrinks away. */
+html[data-eclipse="public"]::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-group(corona) {
+  z-index: 2;
+  animation: none;
+}
+::view-transition-new(corona) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.corona {
+  position: fixed;
+  z-index: 4;
+  width: 480px; /* SIZE in eclipse.ts */
+  height: 480px;
+  margin: -240px 0 0 -240px;
+  pointer-events: none;
+  view-transition-name: corona;
+  background: radial-gradient(
+    closest-side,
+    transparent 88.6%,
+    color-mix(in srgb, var(--corona) 35%, transparent) 89.6%,
+    var(--corona) 89.9%,
+    var(--corona) 90.1%,
+    color-mix(in srgb, var(--corona) 40%, transparent) 90.5%,
+    transparent 95%
+  );
+}
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}

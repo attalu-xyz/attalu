@@ -1,0 +1,41 @@
+.box {
+  display: flex;
+  align-items: stretch;
+  border: 2px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--ground);
+}
+.box:has([aria-invalid]) {
+  border-color: var(--no);
+}
+.step {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius);
+}
+.step:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+.value {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-l);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.input {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: inherit;
+  text-align: center;
+}

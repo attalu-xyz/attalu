@@ -1,0 +1,29 @@
+.notice {
+  display: flex;
+  gap: var(--s3);
+  padding: var(--s4);
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+.notice > svg {
+  flex: none;
+  margin-top: var(--s1);
+}
+.warning {
+  background: color-mix(in srgb, var(--sun) 28%, var(--ground));
+}
+/* The corona is nearly white, so at the same strength it would glare in the dark. */
+:global([data-mode="private"]) .warning {
+  background: color-mix(in srgb, var(--sun) 12%, var(--ground));
+}
+.problem {
+  background: var(--no-wash);
+}
+.body {
+  display: grid;
+  gap: var(--s1);
+  min-width: 0;
+}
+.action {
+  margin-top: var(--s2);
+}

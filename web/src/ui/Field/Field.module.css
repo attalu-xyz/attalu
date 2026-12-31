@@ -1,0 +1,28 @@
+.field {
+  display: grid;
+  gap: var(--s1);
+  justify-items: stretch;
+}
+.label {
+  font-weight: 600;
+}
+.control {
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--s2) var(--s3);
+  border: 2px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--ground);
+}
+.control[aria-invalid] {
+  border-color: var(--no);
+}
+.hint {
+  font-size: var(--text-s);
+  color: var(--ink-soft);
+}
+.error {
+  font-size: var(--text-s);
+  font-weight: 600;
+  color: var(--no);
+}

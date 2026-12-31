@@ -24,6 +24,8 @@
   --slow: 360ms;
   --eclipse: 1100ms;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-sweep: cubic-bezier(0.6, 0, 0.3, 1);
+  --corona: #fff3c4;
 }
 
 :root,
@@ -38,9 +40,9 @@
   --ink-soft: #5d594f;
   --action: #1b1a17;
   --on-action: #ffffff;
-  --yes: #1f6fd1;
+  --yes: #1a62bd;
   --yes-wash: #e6effa;
-  --no: #d63a5e;
+  --no: #b92a4c;
   --no-wash: #fbe8ec;
   --on-side: #ffffff;
   --focus: #1f6fd1;
@@ -61,7 +63,7 @@
   --on-action: #0e1518;
   --yes: #4a90e2;
   --yes-wash: #14283d;
-  --no: #e0587a;
+  --no: #ea6f8e;
   --no-wash: #3a1a24;
   --on-side: #05090a;
   --focus: #e9f0ee;

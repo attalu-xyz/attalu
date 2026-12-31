@@ -1,0 +1,52 @@
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.address {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+.bar,
+.address::after {
+  height: 1.1em;
+  background: var(--ink);
+}
+.bar {
+  width: 4.5em;
+  margin-right: var(--s1);
+}
+.copy {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  margin-block: calc(-1 * var(--s2));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+/* While the eclipse crosses the page, names go dark. */
+:global(html[data-eclipse]) .address::after {
+  content: "";
+  position: absolute;
+  inset: 0 -0.15em;
+  height: auto;
+  transform-origin: left;
+  animation: redact var(--eclipse) var(--ease-sweep) both;
+}
+@keyframes redact {
+  0% {
+    transform: scaleX(0);
+  }
+  30%,
+  75% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}

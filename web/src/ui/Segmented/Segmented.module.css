@@ -1,0 +1,30 @@
+.group {
+  display: inline-flex;
+  justify-self: start;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  margin: 0;
+  padding: var(--s1);
+  border: 0;
+  border-radius: var(--radius-l);
+  background: var(--raised);
+}
+.option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  padding: 0 var(--s4);
+  border-radius: var(--radius);
+  font-weight: 600;
+  cursor: pointer;
+}
+.option:has(:checked) {
+  background: var(--action);
+  color: var(--on-action);
+}
+.option:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}

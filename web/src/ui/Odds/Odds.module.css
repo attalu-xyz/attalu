@@ -1,0 +1,50 @@
+.odds {
+  display: grid;
+  gap: var(--s1);
+  min-width: 9rem;
+}
+.sides {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s3);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+.sides strong {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.l .sides strong {
+  font-size: var(--text-xxl);
+  letter-spacing: -0.03em;
+}
+.yes {
+  color: var(--yes);
+}
+.no {
+  color: var(--no);
+}
+.bar {
+  display: flex;
+  gap: 2px;
+  height: var(--s2);
+  border-radius: var(--s1);
+  overflow: hidden;
+}
+.l .bar {
+  height: var(--s3);
+}
+.bar > :first-child {
+  flex-basis: 0;
+  background: var(--yes);
+}
+.bar > :last-child {
+  flex-basis: 0;
+  background: var(--no);
+}
+.none {
+  color: var(--ink-soft);
+  font-weight: 600;
+}

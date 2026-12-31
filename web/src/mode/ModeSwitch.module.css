@@ -1,0 +1,60 @@
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  text-align: left;
+  line-height: 1.25;
+}
+.track {
+  --disc: 1.75rem;
+  position: relative;
+  flex: none;
+  width: 4.25rem;
+  height: 2.25rem;
+  border: 2px solid var(--on-field);
+  border-radius: 2rem;
+}
+.sun,
+.moon {
+  position: absolute;
+  top: calc(50% - var(--disc) / 2);
+  width: var(--disc);
+  height: var(--disc);
+  border-radius: 50%;
+}
+.sun {
+  right: 0.125rem;
+  background: var(--ground);
+}
+.moon {
+  left: 0.125rem;
+  background: var(--on-field);
+  transition:
+    transform var(--slow) var(--ease),
+    box-shadow var(--slow) var(--ease);
+}
+[aria-checked="true"] .sun {
+  background: var(--corona);
+}
+/* Over the sun, a hair smaller than it, so the corona shows all around. */
+[aria-checked="true"] .moon {
+  background: var(--moon);
+  transform: translateX(2rem) scale(0.9);
+  box-shadow: 0 0 10px 3px color-mix(in srgb, var(--corona) 40%, transparent);
+}
+.words {
+  display: grid;
+}
+.name {
+  font-weight: 800;
+}
+/* Two sentences of different length must not move the header when flipped. */
+.means {
+  min-width: 11.5rem;
+  font-size: var(--text-s);
+}

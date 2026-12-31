@@ -1,0 +1,60 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: var(--target);
+  padding: var(--s2) var(--s5);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: transform var(--fast) var(--ease);
+}
+.primary {
+  background: var(--action);
+  color: var(--on-action);
+}
+.quiet {
+  background: transparent;
+  border-color: currentColor;
+}
+.yes {
+  background: var(--yes);
+  color: var(--on-side);
+}
+.no {
+  background: var(--no);
+  color: var(--on-side);
+}
+.button:active:not(:disabled, [aria-disabled]) {
+  transform: translateY(1px);
+}
+.button:hover:not(:disabled, [aria-disabled]) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.button:disabled {
+  cursor: not-allowed;
+  background: var(--raised);
+  border-color: var(--line);
+  color: var(--ink-soft);
+}
+.button[aria-busy] {
+  cursor: progress;
+}
+.spinner {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

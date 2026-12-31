@@ -1,0 +1,18 @@
+.skeleton {
+  display: grid;
+  gap: var(--s3);
+}
+.line {
+  height: var(--s5);
+  border-radius: var(--radius);
+  background: var(--raised);
+  animation: breathe 1.2s ease-in-out infinite alternate;
+}
+.line:last-child {
+  width: 60%;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}

@@ -1,0 +1,47 @@
+.toaster {
+  position: fixed;
+  z-index: 3;
+  right: var(--gutter);
+  bottom: calc(var(--nav-height, 0px) + var(--s4));
+  left: var(--gutter);
+  display: grid;
+  justify-items: end;
+  gap: var(--s2);
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  max-width: 26rem;
+  padding: var(--s1) var(--s1) var(--s1) var(--s4);
+  border-radius: var(--radius);
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 600;
+  pointer-events: auto;
+  animation: arrive var(--slow) var(--ease);
+}
+.toast > svg {
+  flex: none;
+}
+.close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.close:focus-visible {
+  outline-color: var(--on-action);
+  outline-offset: -4px;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(var(--s4));
+  }
+}
