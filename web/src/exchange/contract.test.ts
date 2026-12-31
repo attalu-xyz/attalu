@@ -211,8 +211,14 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
       }
       await refused(x.place(a, id, sell("yes", 50, 1)), "not-enough-tickets");
       await refused(x.place(a, id, buy("yes", 99, 2000)), "not-enough-money");
-      for (const call of [x.market(99), x.book(99, "yes"), x.trades(99), x.place(a, 99, buy("yes", 5, 1))]) {
-        await refused(call, "not-found");
+      // Each call starts when its refusal is awaited: over a network a later one could fail unheard.
+      for (const call of [
+        () => x.market(99),
+        () => x.book(99, "yes"),
+        () => x.trades(99),
+        () => x.place(a, 99, buy("yes", 5, 1)),
+      ]) {
+        await refused(call(), "not-found");
       }
     });
 
