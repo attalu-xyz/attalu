@@ -1,0 +1,105 @@
+# How it works
+
+There is no backend: the web app talks only to a Stellar RPC node. Prices, books and accounts come from contract views, trades from contract events, so the trade history reaches back only as far as the node keeps events, about a week.
+
+## Contracts
+
+Each function also takes the Soroban environment, left out here. Money is in units of one ten-millionth of a dollar, prices in whole cents, and `Side` is `Yes` or `No`. No contract has an upgrade function.
+
+### Market
+
+Holds the markets, one order book each, and the balances.
+
+| Function | Who may call | What it does |
+|---|---|---|
+| `__constructor(token: Address, admin: Address)` | Runs once, at deployment | Fixes the dollar token and the admin. |
+| `open(creator: Address, question: String, rules: String, source: String, opens: u64) -> u32` | Anyone, signing as `creator` | Opens a market that closes at `opens` and returns its number. |
+| `bid(who: Address, id: u32, side: Side, price: u32, qty: i128, by_ticket: bool) -> u32` | `who` | Matches the order and returns the number of what waits in the book, or 0. `by_ticket` pays with tickets of the other side, which is how selling works. |
+| `cancel(order: u32)` | The owner; anyone once the market is resolved | Removes a waiting order and gives its owner what it held. |
+| `merge(who: Address, id: u32, qty: i128)` | `who` | Turns pairs back into dollars in the balance. |
+| `resolve(id: u32, result: Side)` | The admin, once, from the closing time on | Sets the result. |
+| `claim(who: Address, id: u32) -> i128` | Anyone, for anyone | Pays $1 per winning ticket of `who` into their balance. |
+| `deposit(from: Address, to: Address, amount: i128)` | `from` | Adds to the balance of `to` from the wallet of `from`. |
+| `withdraw(who: Address, to: Address) -> i128` | `who` | Sends the whole balance of `who` to `to`. |
+| `admin() -> Address` | Anyone (read) | The admin. |
+| `get_market(id: u32) -> Market` | Anyone (read) | One market. |
+| `get_rules(id: u32) -> String` | Anyone (read) | Its rules. They never change. |
+| `count() -> u32` | Anyone (read) | How many markets there are. |
+| `get_order(order: u32) -> Option<Order>` | Anyone (read) | One waiting order. |
+| `book(id: u32) -> (Vec<Row>, Vec<Row>)` | Anyone (read) | Bids for YES and for NO, best first. |
+| `orders(who: Address, id: u32) -> Vec<(u32, Order)>` | Anyone (read) | Waiting orders of `who` in a market. |
+| `holdings(who: Address, id: u32) -> (Pair, i128)` | Anyone (read) | Tickets of `who` in a market, and their balance. |
+
+It publishes the events `Opened`, `Traded` and `Resolved`.
+
+### Vault
+
+Sells $10 notes and pays for a note once, on proof.
+
+| Function | Who may call | What it does |
+|---|---|---|
+| `__constructor(token: Address, market: Address)` | Runs once, at deployment | Fixes the dollar token and the market contract. |
+| `deposit(from: Address, leaves: Vec<BytesN<36>>) -> u32` | `from` | Buys one note per leaf and returns the number of the first. |
+| `spend(to: Address, publics: BytesN<116>, proof: Bytes)` | Anyone; the proof works only for `to` | Checks the proof and moves $10 into the market balance of `to`. |
+| `count() -> u32` | Anyone (read) | How many notes were ever deposited. |
+| `leaves(from: u32, limit: u32) -> Vec<BytesN<36>>` | Anyone (read) | Up to 100 leaves, to rebuild the tree. |
+| `root() -> BytesN<36>` | Anyone (read) | The current root of the tree. |
+| `spent(nullifier: BytesN<36>) -> bool` | Anyone (read) | Whether a note is spent. |
+| `context(to: Address) -> BytesN<36>` | Anyone (read) | The value a proof for `to` must carry. |
+
+The proof checker in `contracts/verifier` is a library compiled into the vault, not a contract of its own.
+
+### Faucet
+
+Test networks only. `__constructor(token: Address)` runs at deployment. `drip(who: Address)`, signed by `who`, opens their trustline for the test dollar and mints them $1,000.
+
+## A private bet, step by step
+
+1. The browser derives note secrets and hidden accounts from the vault key.
+2. A deposit puts one leaf per note, a hash of its secret, into a Merkle tree in the vault.
+3. To bet, the browser rebuilds the tree from `leaves` and proves that one leaf in it is its own.
+4. The hidden account sends `spend` with the proof. The vault records the note's nullifier, a second hash of the secret, so the note cannot be spent again, and pays $10 into that account's market balance.
+5. The hidden account sends `bid`.
+
+## The proof
+
+The proof says: I know the secret of a leaf under this root, and this is its nullifier. It is bound to one network, one vault and one receiver, so a copied proof is useless to anybody else.
+
+It uses only hash functions and needs no trusted setup. It is about 41 KB, takes a few seconds or less to make in the browser, and costs about 161M of the 400M CPU instructions a Stellar transaction may use to check. The prover is from Logos Blockchain; the circuit and the checker are this project's.
+
+## Limits
+
+| What | Limit |
+|---|---|
+| Question, and source | 8 to 200 bytes, and 4 to 200 bytes. A letter with accents can take more than one byte. |
+| Rules | 20 to 2,000 bytes. |
+| Closing time | At most 366 days ahead. |
+| One order | 1 to 1,000,000 tickets, and it can meet at most 10 waiting orders. |
+| Waiting orders | 50 per person in a market, and 50 of one kind at one price. |
+| One deposit in the app | 90 notes. |
+| Notes in the vault | The tree has 32 levels. |
+
+## The test network today
+
+> **Everything in this section is true only before mainnet.**
+
+The contracts run on Stellar's public test network. The money is test money, the code is not audited, and an admin resolves every market. The project opened the first markets and placed the first orders itself.
+
+| Contract | Address |
+|---|---|
+| Market | `CBULIMW3HINPGWQBCJSF3YA4DAZOEMATNZ7AVZHFSCUHAD3PQV6RXCPR` |
+| Vault | `CCD57BLKIHNDDH2DIXEWCKLYZ6JK3LX7TJ52FJV4C4PHOQFQEXIMSSJS` |
+| Test dollar | `CCNSHIC2LFNOI5X3SYVOHORD4DDZ6H3JSXBKSY7KMFBVD35R3LM6LV3V` |
+| Faucet | `CCJUXVW5IJQYNR75YXF7ME3HSAXXA3HWDQ54YPZVW27R6QQDF32GIZPW` |
+
+To try it:
+
+1. Set your wallet to the test network.
+2. Press **Connect**, then press your address at the top.
+3. Press **Get $1,000 of test dollars**. It also funds a new wallet with test XLM.
+
+A hidden account needs a little XLM for fees, which comes from Stellar's test faucet (friendbot). Friendbot sees your IP address and the hidden address. **Paying those fees on mainnet is not built yet.**
+
+## Run it yourself
+
+The [README](../../README.md) has the commands for the demo, a local network and the tests. The words used here are defined in the [glossary](../../GLOSSARY.md).

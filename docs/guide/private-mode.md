@@ -1,0 +1,61 @@
+# Private mode
+
+Press the sun at the top of the page to switch to private mode. The page goes dark, and your bets are paid from the vault instead of your wallet.
+
+**Private mode hides who paid for a bet. It hides nothing else, and a small crowd hides little.**
+
+## How the vault works
+
+The vault is one pot that everybody deposits into, in notes of $10.
+
+1. **Deposit.** Your wallet buys notes. Everybody can see that you did, and how many. One deposit takes up to 90 notes.
+2. **Prove.** When you bet, your browser proves that you own an unspent note, without saying which one.
+3. **Move.** The vault pays $10 for that note to a hidden account.
+4. **Bet.** The hidden account bets.
+
+## Your vault key
+
+The vault does not record whose notes are whose. Only your vault key opens yours. Your first deposit makes the key on your device, and you must keep a copy before the money moves:
+
+- **As a file**: the app downloads `vault-key.txt`.
+- **As words**: write down the 12 words in order. They are not your wallet's phrase.
+
+**If you lose the key, you lose your notes and everything in your hidden accounts.** Clearing this browser's data deletes it, and your wallet cannot bring it back. Anyone who gets the key can take the money and see your private bets. The browser stores it as plain text.
+
+To use your vault on another device, open **Vault**, press **I already have a key**, then choose the file or type the words. If a device already holds a key, the new one replaces it, so keep a copy of the old one first.
+
+## One hidden account per market
+
+A hidden account is a fresh key that your browser derives from the vault key, one for each market. It signs your bets in that market, so your bets in different markets share no account.
+
+## Place a private bet
+
+1. In **Vault**, deposit at least as much as you want to bet.
+2. Switch to private mode and open a market.
+3. Fill in your order. The ticket says how many $10 notes to move. You can move more.
+4. Press the button. For each note your browser makes a proof and sends it, then the bet goes out. Keep the page open. If a step fails, you can try it again.
+
+What you do not spend stays in that market's hidden account, ready for your next bet there. In the app, notes leave the vault only when you bet.
+
+## Get your money out
+
+In private mode, **Portfolio** lists what your hidden accounts hold. Claim winnings, then withdraw to any address that can already hold the dollar. Money in one hidden account cannot be used in another market; to move it, withdraw it and deposit again.
+
+**The address you withdraw to can give you away.** A fresh address keeps the bet private. Your known wallet tells everybody that the bet was yours, and several hidden accounts paying one address ties those bets together.
+
+## What still leaks
+
+**Visible to everybody on chain:**
+
+- Each bet: market, side, size, price and time. Claims and payouts too.
+- Your deposits: your wallet, how many notes, when.
+- Each move from the vault: which hidden account got $10, and when. It also shows that the note was deposited before that moment.
+
+**What makes you easier to guess:**
+
+- **A small crowd.** You hide among the deposits of others. The number on the **Vault** page counts every deposit ever made, including yours and notes already spent. With few deposits, guessing is easy.
+- **Timing and amounts.** If you deposit seven notes and one hidden account soon receives seven, anyone can guess. Deposit early, and do not move everything at once.
+
+**The RPC node.** The app has no server of its own, but it asks an RPC node, and that node can learn more than the chain shows. It sees your IP address, so it can tie your wallet's deposit to your hidden accounts. It is asked about your unspent notes and about all your hidden accounts together. A VPN or Tor hides your address but not the timing of the requests. Your own node closes these leaks.
+
+The full list, including what your wallet learns, is in [the privacy notes](../privacy.md).

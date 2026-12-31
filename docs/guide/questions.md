@@ -1,0 +1,41 @@
+# Questions
+
+## What does it cost?
+
+The contracts take no fee. You pay Stellar's network fee on what you sign.
+
+## Can I get out before the result?
+
+Yes, if somebody buys your tickets, or if you hold both sides and [merge the pair](markets.md#merge-a-pair).
+
+## The event was cancelled. Do I get my money back?
+
+No. Unless the rules say otherwise, NO wins.
+
+## The admin got it wrong. What now?
+
+Nothing. The result is final. See [who resolves a market](markets.md#who-resolves-a-market).
+
+## Where did my bet go after I switched mode?
+
+Public and private mode use different accounts. **Portfolio** shows your wallet's in public mode and your hidden accounts' in private mode.
+
+## Can I get my notes back without betting?
+
+Not in the app. A note leaves the vault when you bet, into that market's hidden account. See [get your money out](private-mode.md#get-your-money-out).
+
+## Why can the address not receive my money?
+
+It must already exist on Stellar and be able to hold the dollar (it needs a trustline). A brand new address has neither.
+
+## I lost my vault key. Can you restore it?
+
+No. Nobody has a copy. See [your vault key](private-mode.md#your-vault-key).
+
+## Do I need a wallet for private mode?
+
+Yes, to deposit. Your private bets are then signed by hidden accounts, and your wallet never hears of them.
+
+## Why was my order refused for meeting too many others?
+
+One order can meet at most 10 waiting orders. Try a smaller one.

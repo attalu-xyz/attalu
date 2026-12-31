@@ -74,6 +74,9 @@ The wallet signs what you do in public. Hidden accounts sign inside the app, and
 | `scripts` | The local network, and the deployment on the test network |
 | `sim` | Attack simulation of a parked design, settling disputes by staking |
 
+The docs for users are in [docs/guide](docs/guide/start.md), and the app shows them at `/docs`. A change in behaviour
+updates them in the same commit.
+
 Words we use: [GLOSSARY.md](GLOSSARY.md). Why things are the way they are: [docs/adr](docs/adr).
 
 ## Test
