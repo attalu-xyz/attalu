@@ -1,0 +1,48 @@
+# Privacy
+
+## Private mode: what leaks
+
+Private mode hides which depositor paid for a bet. It hides nothing else. The code is not audited.
+
+**Public on chain, for everybody**
+
+- The bet itself: market, side, size, price and time. The claim and the payout too.
+- Your deposit: your wallet, how many $10 notes, when.
+- Each move from the vault: which hidden account got $10, when, and a tree root. The root shows that the note
+  was deposited before that moment.
+
+**What narrows the crowd**
+
+- You hide among the deposits of others. The number on screen counts every deposit ever made, also yours and
+  notes already spent. With few deposits, guessing is easy.
+- Timing and amounts. If your wallet deposits seven notes and soon after one hidden account receives seven, or
+  you move a note right after depositing it, anybody can guess. Deposit early, and do not move all at once.
+
+**The RPC node**
+
+The app has no server, but it asks an RPC node, and that node can learn much more than the chain shows.
+
+- It sees your IP address. It gets your deposit, signed by your wallet, and the moves signed by your hidden
+  accounts from the same place, so it can tie them together.
+- It is asked whether each of your unspent notes is spent. When one of them is spent later, it knows that the
+  note was yours.
+- It is asked about your hidden accounts, the portfolio about all of them together.
+- While your wallet is connected, the app also asks for its balance, in private mode too.
+
+A VPN or Tor hides your IP address, not the timing of these requests. Your own node closes these leaks.
+
+**Fees**
+
+A new hidden account needs a little XLM. On local and test networks it comes from friendbot, never from your
+wallet. Friendbot sees your IP address and the hidden address, and the chain shows the account being created
+just before its first move. **Paying these fees on mainnet is not solved.**
+
+**Paying out**
+
+Money sent from a hidden account to an address people know as yours tells them the bet was yours. Sending
+several hidden accounts to one address ties those bets to each other.
+
+**This device**
+
+The recovery phrase is stored in this browser as plain text, with a note of moves not yet finished. Anyone who
+can read it can take the money and see every private bet.

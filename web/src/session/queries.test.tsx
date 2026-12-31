@@ -1,6 +1,6 @@
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DOLLAR, type Signer } from "../exchange/exchange";
 import { memoryExchange } from "../exchange/memory";
 import { localRecovery, memoryVault } from "../vault/memory";
@@ -137,6 +137,8 @@ describe("session and hooks", () => {
   });
 
   it("says so when no network is configured", async () => {
+    // Whatever `.env.local` on this machine says.
+    vi.stubEnv("VITE_RPC_URL", "");
     render(<ServicesProvider>app</ServicesProvider>);
     expect((await screen.findByRole("alert")).textContent).toContain("not configured");
   });
