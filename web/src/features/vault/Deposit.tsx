@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { DOLLAR, type Usd } from "../../exchange/exchange";
 import { useAction } from "../../session/queries";
 import { TestDollars } from "../../session/TestDollars";
@@ -11,15 +11,23 @@ import { KeepKey } from "./KeepKey";
 import { mostDollars } from "./reading";
 import styles from "./Vault.module.css";
 
-/** `wallet` is null when none is connected. */
-export function Deposit({ wallet, saved }: { wallet: Usd | null; saved: boolean }) {
+interface Props {
+  /** Null when no wallet is connected; undefined while its balance is not read. */
+  wallet: Usd | null | undefined;
+  saved: boolean;
+  asking: boolean;
+  onAsk: () => void;
+}
+
+export function Deposit({ wallet, saved, asking, onAsk }: Props) {
+  const heading = useRef<HTMLHeadingElement>(null);
   const deposit = useAction("deposit");
   const connect = useAction("connect");
   const [chosen, setChosen] = useState(30);
   /** Dollars of the deposit under way or just failed. */
   const [sent, setSent] = useState(0);
   const [keeping, setKeeping] = useState(false);
-  const most = wallet === null ? 0 : mostDollars(wallet);
+  const most = wallet ? mostDollars(wallet) : 0;
   const amount = Math.max(10, Math.min(chosen, most));
 
   async function send(value: number) {
@@ -30,8 +38,27 @@ export function Deposit({ wallet, saved }: { wallet: Usd | null; saved: boolean 
 
   return (
     <section className={styles.block} aria-labelledby="deposit">
-      <h2 id="deposit">Deposit</h2>
-      {wallet === null ? (
+      <h2 id="deposit" ref={heading} tabIndex={-1}>
+        Deposit
+      </h2>
+      {wallet === undefined ? (
+        <>
+          <p>
+            To deposit, the app asks the RPC node for your wallet's balance. The node can tie that to your
+            private bets.
+          </p>
+          <Button
+            busy={asking}
+            onClick={() => {
+              // The form takes this button's place; focus stays in the section.
+              heading.current?.focus();
+              onAsk();
+            }}
+          >
+            Check my wallet's balance
+          </Button>
+        </>
+      ) : wallet === null ? (
         <>
           <p>Your wallet pays for notes. Connect it first.</p>
           <Button busy={connect.busy} onClick={() => connect.run()}>

@@ -18,7 +18,7 @@ import { DOLLAR } from "../src/exchange/exchange";
 import { keySigner } from "../src/vault/chain";
 import { keysOf } from "../src/vault/recovery";
 import { network, shortOf, standInWallet } from "./network";
-import { firstDeposit } from "./vault-key";
+import { firstDeposit, showBalance } from "./vault-key";
 
 const { passphrase: NET, rpcUrl, friendbot, vaultId, marketId, tokenId } = network;
 /** How long the market stays open, long enough for three bets. */
@@ -145,7 +145,8 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
     const connect = page.getByRole("button", { name: "Connect wallet" });
     const amount = page.getByRole("textbox", { name: "Amount" });
     // Only the first time: a reload comes back to the same wallet.
-    await expect(connect.or(amount)).toBeVisible();
+    const ask = page.getByRole("button", { name: "Check my wallet's balance" });
+    await expect(connect.or(amount).or(ask)).toBeVisible();
     if (await connect.isVisible()) {
       await connect.click();
       await page.getByRole("button", { name: "xBull" }).click();
@@ -153,6 +154,7 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
     // Private mode keeps the address off the screen.
     const connected = (await toggle(page).isChecked()) ? "Wallet" : shortOf(wallet);
     await expect(page.getByRole("button", { name: connected, exact: true })).toBeVisible();
+    await showBalance(page, amount);
     await amount.fill(String(dollars));
     await amount.blur();
     await time(`deposit $${dollars}`, async () => {

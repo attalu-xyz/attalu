@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -137,6 +138,27 @@ describe("session and hooks", () => {
       value: 8n * DOLLAR,
     });
     expect((await services.exchange.account("GFRESH")).wallet).toBe(8n * DOLLAR);
+  });
+
+  it("reads the wallet's balance in private mode only when asked", async () => {
+    mode = "private";
+    const account = vi.spyOn(services.exchange, "account");
+    const hook = renderHook(
+      (asked: boolean) => ({ dollars: useWalletDollars(asked), client: useQueryClient() }),
+      { wrapper, initialProps: false },
+    );
+    await act(async () => {
+      await hook.result.current.client.invalidateQueries();
+      await hook.result.current.dollars.refetch();
+    });
+    expect(account).not.toHaveBeenCalled();
+    hook.rerender(true);
+    await waitFor(() => expect(hook.result.current.dollars.data).toBe(100n * DOLLAR));
+    expect(account).toHaveBeenCalledWith("GME");
+
+    // What was read is not shown once held again.
+    hook.rerender(false);
+    expect(hook.result.current.dollars.data).toBeUndefined();
   });
 
   it("explains a wrong vault key", async () => {

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useVault, useWalletDollars } from "../../session/queries";
 import { Button } from "../../ui/Button/Button";
 import { Notice } from "../../ui/Notice/Notice";
@@ -12,7 +13,9 @@ import { VaultKey } from "./VaultKey";
 
 export function VaultScreen() {
   const vault = useVault();
-  const wallet = useWalletDollars();
+  /** Private mode: the person asked to deposit, for as long as this screen is open. */
+  const [asked, setAsked] = useState(false);
+  const wallet = useWalletDollars(asked);
   const data = vault.data;
   const failed = vault.isError || wallet.isError;
 
@@ -37,7 +40,14 @@ export function VaultScreen() {
           <div className={styles.columns}>
             <div className={styles.column}>
               <Notes notes={data.notes} />
-              {wallet.data !== undefined && <Deposit wallet={wallet.data} saved={data.saved} />}
+              {(wallet.held || wallet.data !== undefined) && (
+                <Deposit
+                  wallet={wallet.data}
+                  saved={data.saved}
+                  asking={wallet.isFetching}
+                  onAsk={() => (asked ? wallet.refetch() : setAsked(true))}
+                />
+              )}
               <VaultKey saved={data.saved} notes={data.notes} />
             </div>
             <Crowd deposits={data.crowd} />

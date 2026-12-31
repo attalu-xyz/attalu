@@ -77,15 +77,30 @@ export function useVault() {
 
 /**
  * Dollars in the connected wallet, which deposits are paid from; null without one. Only for the
- * deposit form: read beside a private bet, it would show the network whose bet that is.
+ * deposit form: read beside a private bet, it would show the network whose bet that is. So in
+ * private mode it is `held`, with no `data`, until `asked`.
  */
-export function useWalletDollars() {
+export function useWalletDollars(asked = false) {
   const { exchange } = useServices();
-  const { wallet } = useSession();
-  return useQuery({
+  const { mode, wallet } = useSession();
+  const held = mode === "private" && wallet !== null;
+  const enabled = !held || asked;
+  const query = useQuery({
     queryKey: ["wallet", wallet?.address],
     queryFn: async () => (wallet ? (await exchange.account(wallet.address)).wallet : null),
+    enabled,
   });
+  return {
+    held,
+    // What public mode left in the cache is not the balance while held.
+    data: enabled ? query.data : undefined,
+    isError: enabled && query.isError,
+    isFetching: query.isFetching,
+    // `refetch` reads even a disabled query.
+    refetch: async () => {
+      if (enabled) await query.refetch();
+    },
+  };
 }
 
 export function useIsAdmin(): boolean {
