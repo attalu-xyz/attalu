@@ -2,11 +2,11 @@ import { useId, useRef } from "react";
 import { useMode } from "./ModeProvider";
 import styles from "./ModeSwitch.module.css";
 
-/** The moon is the thumb: it slides over the sun. */
+/** The thumb is the sun by day, the black sun by night; the track is its opposite. */
 export function ModeSwitch() {
   const { mode, flip } = useMode();
   const id = useId();
-  const sun = useRef<HTMLSpanElement>(null);
+  const track = useRef<HTMLSpanElement>(null);
   const hidden = mode === "private";
   return (
     <button
@@ -17,14 +17,14 @@ export function ModeSwitch() {
       aria-describedby={`${id}-means`}
       className={styles.switch}
       onClick={() => {
-        const box = sun.current?.getBoundingClientRect();
+        const box = track.current?.getBoundingClientRect();
         if (!box) return;
-        flip({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+        // The eclipse starts where the thumb comes to rest.
+        flip({ x: box.right - box.height / 2, y: box.y + box.height / 2 });
       }}
     >
-      <span className={styles.track} aria-hidden="true">
-        <span className={styles.sun} ref={sun} />
-        <span className={styles.moon} />
+      <span className={styles.track} ref={track} aria-hidden="true">
+        <span className={styles.sun} />
       </span>
       <span className={styles.words}>
         <span className={styles.name}>
