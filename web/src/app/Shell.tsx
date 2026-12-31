@@ -73,7 +73,8 @@ export function Shell() {
         </div>
       </footer>
       <Toaster />
-      <ScrollRestoration />
+      {/* Every fresh load has the key "default": without the address, one page's position beats the next one's #link. */}
+      <ScrollRestoration getKey={({ key, pathname, hash }) => (key === "default" ? pathname + hash : key)} />
     </div>
   );
 }
