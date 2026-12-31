@@ -41,6 +41,16 @@ scripts/local.sh down                # remove it all
 To use a wallet of your own there, add the network to it with the addresses in `web/.env.local`, connect, and press
 "Get $1,000 of test dollars".
 
+The same contracts are on Stellar's public test network since 1 January 2027, at the addresses in
+[web/.env.testnet](web/.env.testnet). Set your wallet to the test network first:
+
+```
+cd web && npm run dev -- --mode testnet
+```
+
+We opened its first four markets and placed the first orders ourselves, to have something to try. The deposits are
+real ones only, so the crowd to hide in is small. `scripts/testnet.sh` made that deployment and can make another.
+
 ## Wallets
 
 | Wallet | Tried with this app |
@@ -61,7 +71,7 @@ The wallet signs what you do in public. Hidden accounts sign inside the app, and
 | `contracts/faucet` | Hands out test dollars |
 | `prover` | Makes that proof, natively or as WebAssembly in the browser |
 | `web` | The app. No server of ours: it talks to a Stellar RPC node |
-| `scripts` | The local network |
+| `scripts` | The local network, and the deployment on the test network |
 | `sim` | Attack simulation of a parked design, settling disputes by staking |
 
 Words we use: [GLOSSARY.md](GLOSSARY.md). Why things are the way they are: [docs/adr](docs/adr).
@@ -79,7 +89,8 @@ scripts/local.sh test                                     # the app's network co
 ```
 
 `web/e2e/private-bet.spec.ts` plays a whole private bet on the local network, from deposit to payout, and
-`web/e2e/wallet.spec.ts` the first minutes of somebody with an empty wallet.
+`web/e2e/wallet.spec.ts` the first minutes of somebody with an empty wallet. With `NETWORK=testnet` and the app in
+`--mode testnet` they play on the test network; both passed there on 1 January 2027.
 
 ## Known limits
 

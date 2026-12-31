@@ -1,9 +1,7 @@
 /**
- * One private bet from deposit to payout, in the real app against the local network only.
- * Needs `scripts/local.sh up`, CHAIN_ADMIN_SECRET and CHAIN_ISSUER_SECRET of that network, and
- * VITE_DEV_WALLET_SECRET and VITE_FRIENDBOT_URL for the app (in `.env.local` or the environment).
+ * One private bet from deposit to payout, in the real app: on the local network of `scripts/local.sh`,
+ * or with NETWORK=testnet on the test network. Needs CHAIN_ADMIN_SECRET and CHAIN_ISSUER_SECRET of it.
  */
-import { existsSync, readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import {
   Asset,
@@ -19,20 +17,11 @@ import { chainExchange } from "../src/exchange/chain";
 import { DOLLAR } from "../src/exchange/exchange";
 import { keySigner } from "../src/vault/chain";
 import { keysOf } from "../src/vault/recovery";
+import { network, shortOf, standInWallet } from "./network";
 
-const file = new URL("../.env.local", import.meta.url);
-const env: Record<string, string | undefined> = {
-  ...Object.fromEntries(
-    (existsSync(file) ? readFileSync(file, "utf8") : "")
-      .split("\n")
-      .filter((line) => line.startsWith("VITE_"))
-      .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
-  ),
-  ...process.env,
-};
-const LOCAL = "Standalone Network ; February 2017";
+const { passphrase: NET, rpcUrl, friendbot, vaultId, marketId, tokenId } = network;
 /** How long the market stays open, long enough for three bets. */
-const OPEN_SECONDS = 150;
+const OPEN_SECONDS = network.testnet ? 480 : 150;
 
 test.use({ viewport: { width: 1280, height: 900 }, contextOptions: { reducedMotion: "reduce" } });
 
@@ -50,21 +39,15 @@ const mentions = (parts: Buffer[], address: string) =>
   parts.some((p) => p.includes(address) || p.includes(StrKey.decodeEd25519PublicKey(address)));
 
 test("a private bet from deposit to payout", async ({ browser, page }) => {
-  test.skip(!env.CHAIN_ADMIN_SECRET || !env.CHAIN_ISSUER_SECRET, "no local network keys");
-  test.setTimeout(600_000);
-  expect(env.VITE_NETWORK_PASSPHRASE).toBe(LOCAL);
-  expect(new URL(env.VITE_RPC_URL as string).hostname).toMatch(/^(127\.0\.0\.1|localhost)$/);
+  const { CHAIN_ADMIN_SECRET, CHAIN_ISSUER_SECRET } = process.env;
+  test.skip(!network.ready || !CHAIN_ADMIN_SECRET || !CHAIN_ISSUER_SECRET, "no network keys");
+  test.setTimeout(1_200_000);
 
-  const rpcUrl = env.VITE_RPC_URL as string;
-  const friendbot = env.VITE_FRIENDBOT_URL as string;
-  const vaultId = env.VITE_VAULT_ID as string;
-  const marketId = env.VITE_MARKET_ID as string;
-  const tokenId = env.VITE_TOKEN_ID as string;
   const server = new rpc.Server(rpcUrl, { allowHttp: true });
-  const exchange = chainExchange({ rpcUrl, passphrase: LOCAL, marketId, tokenId });
-  const admin = Keypair.fromSecret(env.CHAIN_ADMIN_SECRET as string);
-  const issuer = Keypair.fromSecret(env.CHAIN_ISSUER_SECRET as string);
-  const wallet = Keypair.fromSecret(env.VITE_DEV_WALLET_SECRET as string);
+  const exchange = chainExchange({ rpcUrl, passphrase: NET, marketId, tokenId });
+  const admin = Keypair.fromSecret(CHAIN_ADMIN_SECRET as string);
+  const issuer = Keypair.fromSecret(CHAIN_ISSUER_SECRET as string);
+  const wallet = Keypair.random();
   const maker = Keypair.random();
   const payout = Keypair.random();
   const usdc = new Asset("USDC", issuer.publicKey());
@@ -72,21 +55,17 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
 
   async function classic(source: Keypair, operation: xdr.Operation) {
     const account = await server.getAccount(source.publicKey());
-    const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: LOCAL })
+    const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NET })
       .addOperation(operation)
       .setTimeout(60)
       .build();
     tx.sign(source);
     const sent = await server.sendTransaction(tx);
-    expect((await server.pollTransaction(sent.hash, { attempts: 60 })).status).toBe("SUCCESS");
+    expect((await server.pollTransaction(sent.hash, { attempts: 120 })).status).toBe("SUCCESS");
   }
   /** XLM, a trustline and `dollars` for a key of this test. */
   async function person(key: Keypair, dollars: number) {
-    const known = await server.getAccount(key.publicKey()).then(
-      () => true,
-      () => false,
-    );
-    if (!known) expect((await fetch(`${friendbot}?addr=${key.publicKey()}`)).ok).toBe(true);
+    expect((await fetch(`${friendbot}?addr=${key.publicKey()}`)).ok).toBe(true);
     await classic(key, Operation.changeTrust({ asset: usdc }));
     if (dollars) {
       const payment = { destination: key.publicKey(), asset: usdc, amount: String(dollars) };
@@ -98,14 +77,14 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   await person(payout, 0);
 
   const closesAt = Math.floor(Date.now() / 1000) + OPEN_SECONDS;
-  const market = await exchange.open(keySigner(admin, LOCAL), {
+  const market = await exchange.open(keySigner(admin, NET), {
     question: "Does a private bet go through?",
     rules: "YES if this test reaches the payout. Every other case is NO.",
     source: "e2e/private-bet.spec.ts",
     closesAt,
   });
   // Somebody to buy from: NO at 40, so YES costs 60.
-  await exchange.place(keySigner(maker, LOCAL), market, { action: "buy", side: "no", price: 40, qty: 200 });
+  await exchange.place(keySigner(maker, NET), market, { action: "buy", side: "no", price: 40, qty: 200 });
 
   const requests: unknown[] = [];
   const timed: string[] = [];
@@ -140,7 +119,7 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   /** "spend", "deposit", "bid", … for a transaction sent, else the RPC method. */
   function kind(body: { method?: string; params?: { transaction?: string } } | null) {
     if (body?.method !== "sendTransaction") return body?.method ?? "friendbot";
-    const tx = TransactionBuilder.fromXDR(body.params?.transaction as string, LOCAL);
+    const tx = TransactionBuilder.fromXDR(body.params?.transaction as string, NET);
     const [op] = "operations" in tx ? tx.operations : [];
     return op?.type === "invokeHostFunction" && op.func.type === "hostFunctionTypeInvokeContract"
       ? op.func.invokeContract.functionName.toString()
@@ -166,11 +145,10 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
     await expect(connect.or(amount)).toBeVisible();
     if (await connect.isVisible()) {
       await connect.click();
-      await page.getByRole("button", { name: "Test person" }).click();
+      await page.getByRole("button", { name: "xBull" }).click();
     }
-    const short = `${wallet.publicKey().slice(0, 4)}…${wallet.publicKey().slice(-4)}`;
     // Private mode keeps the address off the screen.
-    const connected = (await toggle(page).isChecked()) ? "Wallet" : short;
+    const connected = (await toggle(page).isChecked()) ? "Wallet" : shortOf(wallet);
     await expect(page.getByRole("button", { name: connected, exact: true })).toBeVisible();
     await amount.fill(String(dollars));
     await amount.blur();
@@ -182,6 +160,7 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
 
   // Deposit, after saving the phrase.
   watch(page);
+  await standInWallet(page, wallet);
   await page.goto("/vault");
   await page.getByRole("button", { name: "Show recovery phrase" }).click();
   const listed = page.getByRole("list", { name: "Your recovery phrase" }).locator("li");
@@ -196,7 +175,7 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   await page.getByRole("button", { name: "Confirm the words" }).click();
   await expect(page.getByText("Saved. These words")).toBeVisible();
   const phrase = words.join(" ");
-  const keys = keysOf(phrase, LOCAL, vaultId);
+  const keys = keysOf(phrase, NET, vaultId);
   const hidden = Keypair.fromRawEd25519Seed(keys.accountSeed(market) as Buffer).publicKey();
   const of = (who: string) => exchange.account(who);
   const tickets = async (who: string) =>
@@ -231,8 +210,10 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   await order(20);
   await expect(go()).toHaveText("Move $20.00 and buy 33 YES for $19.80");
   let spends = 0;
-  await page.route("**/rpc", (route) =>
-    kind(route.request().postDataJSON()) === "spend" && ++spends === 2 ? route.abort() : route.fallback(),
+  await page.route(
+    (url) => url.href.startsWith(rpcUrl),
+    (route) =>
+      kind(route.request().postDataJSON()) === "spend" && ++spends === 2 ? route.abort() : route.fallback(),
   );
   await go().click();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible({ timeout: 90_000 });
@@ -284,7 +265,7 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   // Resolve, claim, pay out to an address that has never been near any of this.
   await again.waitForTimeout(Math.max(0, closesAt * 1000 - Date.now()));
   // The ledger's clock decides, and it may trail ours.
-  await expect(() => exchange.resolve(keySigner(admin, LOCAL), market, "yes")).toPass({ timeout: 90_000 });
+  await expect(() => exchange.resolve(keySigner(admin, NET), market, "yes")).toPass({ timeout: 90_000 });
   console.log(`resolved ${Math.round(Date.now() / 1000) - closesAt}s after closing`);
   await again.reload();
   await again.getByRole("button", { name: "Claim $74.00" }).click({ timeout: 90_000 });
@@ -334,9 +315,10 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
     expect(h && w).toBe(false);
     own.hidden += h ? 1 : 0;
     own.wallet += w ? 1 : 0;
+    if (!h) continue;
     const envelope = xdr.TransactionEnvelope.fromXDR(t.envelopeXdr as string, "base64");
     expect(envelope.type).toBe("envelopeTypeTx");
-    const tx = TransactionBuilder.fromXDR(t.envelopeXdr as string, LOCAL);
+    const tx = TransactionBuilder.fromXDR(t.envelopeXdr as string, NET);
     if (!("source" in tx) || tx.source !== hidden) continue;
     // Its own fee, its own single signature, and nobody else asked to authorize anything.
     const hint = Buffer.from(Keypair.fromPublicKey(hidden).signatureHint()).toString("hex");
