@@ -49,6 +49,7 @@ export function Ticket({ marketId, draft, change, bet }: Props) {
     : buying
       ? draft.tickets
       : Math.min(draft.tickets, owned);
+  const priced = own !== null || facing(book, action).length > 0;
   const q = quote(book, action, qty, own);
   const order: Order | null = q && { side, action, qty, price: q.limit };
 
@@ -108,7 +109,13 @@ export function Ticket({ marketId, draft, change, bet }: Props) {
               onChange={(dollars) => change({ dollars })}
               min={1}
               max={100_000}
-              hint={qty ? `Buys ${tickets(qty)}, whole tickets only.` : "Not enough for one ticket."}
+              hint={
+                priced
+                  ? qty
+                    ? `Buys ${tickets(qty)}, whole tickets only.`
+                    : "Not enough for one ticket."
+                  : undefined
+              }
             />
           ) : (
             <StepInput
