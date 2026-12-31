@@ -88,4 +88,6 @@ scripts/local.sh test                                     # the app's network co
   learning who is asking; that is not built.
 - **Order book spam.** Someone can fill a price level with small orders and block others there, at the price of the
   money those orders hold.
+- **The portfolio slows down with every market.** It asks the node twice per market: 1.8 seconds with 81 markets on
+  a local node, and more on a distant one.
 - **A small crowd hides little.** With few deposits, guessing who paid is easy.

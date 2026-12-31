@@ -255,11 +255,13 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
       let done = 0;
 
       const check = async () => {
-        const market = await x.market(id);
+        const [market, accounts] = await Promise.all([
+          x.market(id),
+          Promise.all(people.map((who) => x.account(who.address, id))),
+        ]);
         let money = 0n;
         const tickets = { yes: 0, no: 0 };
-        for (const who of people) {
-          const { wallet, balance, orders, positions } = await account(who);
+        for (const { wallet, balance, orders, positions } of accounts) {
           money += wallet + balance;
           for (const o of orders) {
             if (o.action === "buy") money += cents(o.price * o.qty);
@@ -281,7 +283,7 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
         const who = people[below(people.length)] as Signer;
         const side: Side = below(2) ? "yes" : "no";
         const qty = 1 + below(40);
-        const resting = (await account(who)).orders[0];
+        const resting = (await x.account(who.address, id)).orders[0];
         const operation = [
           () => x.place(who, id, buy(side, 35 + below(31), qty)),
           () => x.place(who, id, sell(side, 35 + below(31), qty)),

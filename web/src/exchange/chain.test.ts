@@ -89,7 +89,7 @@ if (!process.env.CHAIN_TEST) {
     const test = expect.getState().currentTestName ?? "";
     // Ledger time cannot be moved, so the tests' clock runs behind and "in an hour" is soon.
     const soon = /random operations/.test(test)
-      ? 420
+      ? 240
       : /closing time|resolved once|pays winners/.test(test)
         ? 45
         : 3600;
