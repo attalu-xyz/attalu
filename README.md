@@ -1,22 +1,76 @@
-# Stellar prediction market
+# Totality
 
-Working notes; the full README comes with the first release.
+**The market sees every future. It doesn't see you.**
 
-- `contracts/market`: markets and order book; an admin resolves for now (Soroban)
-- `contracts/vault`: the private vault, funds a bet without showing who pays
-- `contracts/verifier`: checks the vault's zero-knowledge proof on chain
-- `prover`: makes that proof, to run in the browser later
-- `web`: the app
-- `sim`: attack simulation of a parked design, disputes by staking
+A yes-or-no prediction market on Stellar. Anyone can open a question with written rules, and a winning ticket
+pays $1. Bet from your own wallet, or switch to private: the page goes dark, and your bet is paid out of a
+shared vault, so the chain shows the bet but not whose it is.
 
-Build and test (the first test run compiles for about two minutes):
+> Test money only. Nothing here has been audited, and an admin sets every result for now.
+
+## How a private bet works
+
+1. **Deposit** $10 notes into the vault from your wallet. Everybody can see that you did.
+2. **Prove**, in your browser, that you own one unspent note, without saying which one.
+3. **The vault pays** $10 to a hidden account, a fresh key made for this one market.
+4. **Bet** with the hidden account. Later, withdraw to any address.
+
+The proof uses only hash functions and needs no trusted setup. It is about 41 KB, takes a few seconds or less to
+make in the browser, and costs about 161M of the 400M CPU instructions a Stellar transaction may use to check.
+
+It hides who paid, not the bet's size, price or time, and it hides you only among the other depositors.
+[What leaks](docs/privacy.md) lists the rest, including what the RPC node can learn.
+
+## Try it
+
+The demo needs no wallet and no network; its money and markets are made up:
+
+```
+cd web && npm ci && npm run dev      # then open the address it prints with /?demo at the end
+```
+
+The real contracts, on a Stellar network inside Docker on your own machine (needs Docker, Rust and Stellar CLI 30):
+
+```
+scripts/local.sh up                  # start the network, deploy
+scripts/local.sh seed                # people, markets, trades, deposits: 2 to 3 minutes
+cd web && npm run dev                # signs as a seeded test person, no wallet extension needed
+scripts/local.sh down                # remove it all
+```
+
+## What is where
+
+| Folder | What it does |
+|---|---|
+| `contracts/market` | Markets, order book, payouts |
+| `contracts/vault` | Takes $10 notes, pays hidden accounts |
+| `contracts/verifier` | Checks the vault's proof on chain |
+| `prover` | Makes that proof, natively or as WebAssembly in the browser |
+| `web` | The app. No server of ours: it talks to a Stellar RPC node |
+| `scripts` | The local network |
+| `sim` | Attack simulation of a parked design, settling disputes by staking |
+
+Words we use: [GLOSSARY.md](GLOSSARY.md). Why things are the way they are: [docs/adr](docs/adr).
+
+## Test
 
 ```
 stellar contract build --package market --optimize=false
 stellar contract build --package vault --optimize=false
-cargo test                                            # all contracts
-cargo test -- --ignored --nocapture                   # what the wasm costs on the network
+cargo test                                                # contracts; the first run compiles for minutes
+cargo test -- --ignored --nocapture                       # what they cost on the network
 cargo test --manifest-path prover/Cargo.toml -p prover
+cd web && npm run check && npm test && npm run e2e        # the app, on demo data
+scripts/local.sh test                                     # the app's network code, on the local network
 ```
 
-Nothing here has been audited.
+`web/e2e/private-bet.spec.ts` plays a whole private bet on the local network, from deposit to payout.
+
+## Known limits
+
+- **The admin is trusted.** A wrong result cannot be undone, and a lost admin key freezes unsettled markets.
+- **Fees of hidden accounts** come from the test network's faucet. On mainnet somebody has to pay them without
+  learning who is asking; that is not built.
+- **Order book spam.** Someone can fill a price level with small orders and block others there, at the price of the
+  money those orders hold.
+- **A small crowd hides little.** With few deposits, guessing who paid is easy.
