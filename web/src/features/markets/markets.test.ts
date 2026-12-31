@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Market } from "../../exchange/exchange";
-import { buyPrice, chance, search, showOf, statusOf } from "./markets";
+import { chance, type Market } from "../../exchange/exchange";
+import { buyPrice, search, showOf, statusOf } from "./markets";
 
 const market = (over: Partial<Market> = {}): Market => ({
   id: 1,

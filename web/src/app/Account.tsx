@@ -7,7 +7,7 @@ import { toast } from "../ui/Toaster/toast";
 import { Who } from "../ui/Who/Who";
 
 export function Account() {
-  const { wallet, connect, disconnect } = useSession();
+  const { mode, wallet, connect, disconnect } = useSession();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -30,7 +30,8 @@ export function Account() {
   return (
     <>
       <Button variant="quiet" onClick={() => setOpen(true)}>
-        {wallet.address.slice(0, 4)}…{wallet.address.slice(-4)}
+        {/* Private mode keeps the address off the screen, and out of screenshots. */}
+        {mode === "private" ? "Wallet" : `${wallet.address.slice(0, 4)}…${wallet.address.slice(-4)}`}
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Your wallet">
         <Who address={wallet.address} />

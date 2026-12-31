@@ -27,11 +27,12 @@ export function ModeSwitch() {
         <span className={styles.moon} />
       </span>
       <span className={styles.words}>
-        <span id={`${id}-name`} className={styles.name}>
-          Private
+        <span className={styles.name}>
+          <span id={`${id}-name`}>Private</span>
+          <span aria-hidden="true">{hidden ? " is on" : " is off"}</span>
         </span>
         <span id={`${id}-means`} className={styles.means}>
-          {hidden ? "Nobody sees who bets" : "Everyone sees who bets"}
+          {hidden ? "Bets hide your wallet" : "Bets show your wallet"}
         </span>
       </span>
     </button>

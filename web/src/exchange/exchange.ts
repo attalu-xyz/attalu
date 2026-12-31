@@ -101,6 +101,13 @@ export class ExchangeError extends Error {
   }
 }
 
+/** Chance of YES from the prices somebody offers: the middle of the two, or the only one. */
+export function chance({ yes, no }: Market["bestBid"]): number | null {
+  if (yes !== null && no !== null) return (yes + 100 - no) / 2;
+  if (yes !== null) return yes;
+  return no === null ? null : 100 - no;
+}
+
 /** All methods reject with ExchangeError. Writes resolve once the change can be read back. */
 export interface Exchange {
   admin(): Promise<string>;

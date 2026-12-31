@@ -1,9 +1,9 @@
 import { Link } from "react-router";
-import type { Market } from "../../exchange/exchange";
+import { chance, type Market } from "../../exchange/exchange";
 import { absoluteDate, relativeDate } from "../../ui/format";
 import { Odds } from "../../ui/Odds/Odds";
 import styles from "./MarketRow.module.css";
-import { buyPrice, chance, type Show } from "./markets";
+import { buyPrice, type Show } from "./markets";
 import { PriceLink } from "./PriceLink";
 
 const WHEN: Record<Show, string> = { open: "Closes", waiting: "Closed", resolved: "Closed" };

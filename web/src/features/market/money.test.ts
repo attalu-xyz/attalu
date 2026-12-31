@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { type Account, type Book, DOLLAR } from "../../exchange/exchange";
 import { demoWorld } from "../../exchange/seed";
-import { chance, claimable, funding, payout, quote, setAside, ticketsFor } from "./money";
+import { claimable, funding, payout, quote, setAside, ticketsFor } from "./money";
 
 const book: Book = {
   asks: [
@@ -106,12 +106,6 @@ test("after closing the price to buy comes from the book, not from the best bid"
   const asks = (await exchange.book(closed.id, "yes")).asks;
   expect(closed.bestBid.no).not.toBeNull();
   expect(asks[0]?.price).toBeGreaterThan(100 - (closed.bestBid.no as number));
-});
-
-test("the chance sits between the offers, or takes the only one", () => {
-  expect(chance({ yes: 60, no: 36 })).toBe(62);
-  expect(chance({ yes: null, no: 36 })).toBe(64);
-  expect(chance({ yes: null, no: null })).toBeNull();
 });
 
 test("the last trade is not what a buyer pays now", async () => {

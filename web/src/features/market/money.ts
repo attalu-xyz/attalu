@@ -138,10 +138,3 @@ export function claimable(account: Account, marketId: number, result: Side) {
     anything: tickets.yes + tickets.no + orders.length > 0,
   };
 }
-
-/** The same figure the list of markets shows: between the two sides' offers, or the only one. */
-export function chance({ yes, no }: Record<Side, number | null>): number | null {
-  if (yes !== null && no !== null) return (yes + 100 - no) / 2;
-  if (yes !== null) return yes;
-  return no === null ? null : 100 - no;
-}

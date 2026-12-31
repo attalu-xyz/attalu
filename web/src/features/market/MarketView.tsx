@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import type { Market, Side } from "../../exchange/exchange";
+import { chance, type Market, other, type Side } from "../../exchange/exchange";
 import { useBook, useIsAdmin, useTrades } from "../../session/queries";
 import { absoluteDate, relativeDate } from "../../ui/format";
 import { Notice } from "../../ui/Notice/Notice";
@@ -9,7 +9,7 @@ import { Book } from "./Book";
 import { Chance } from "./Chance";
 import { useDraft } from "./draft";
 import { History } from "./History";
-import { type Action, chance } from "./money";
+import type { Action } from "./money";
 import { PhoneTicket } from "./PhoneTicket";
 import { Resolve } from "./Resolve";
 import { Rules } from "./Rules";
@@ -63,10 +63,11 @@ export function MarketView({ market, at }: { market: Market; at: number }) {
         <div className={styles.column}>
           {result && (
             <Notice title={`${SIDE[result]} won`}>
-              Each {SIDE[result]} ticket paid $1. {SIDE[result === "yes" ? "no" : "yes"]} tickets paid
-              nothing.
+              Each {SIDE[result]} ticket pays $1. {SIDE[other(result)]} tickets pay nothing.
             </Notice>
           )}
+          {/* Once there is a result, claiming is what people come for. */}
+          {result && <Yours market={market} />}
           {!result && closed && (
             <Notice title="Closed, waiting for the admin">
               No new pairs are made now. Only tickets that already exist can be bought and sold.
@@ -86,7 +87,7 @@ export function MarketView({ market, at }: { market: Market; at: number }) {
           {!result && (
             <Book marketId={id} side={draft.side} onSide={(side) => change({ side })} onPick={pick} />
           )}
-          <Yours market={market} />
+          {!result && <Yours market={market} />}
         </div>
         {!result && !phone && (
           <aside id="ticket" tabIndex={-1} className={styles.aside} aria-labelledby="ticket-title">

@@ -18,13 +18,6 @@ export function buyPrice(bestBid: Market["bestBid"], side: Side): number | null 
   return against === null ? null : 100 - against;
 }
 
-/** Chance of YES from the prices somebody offers: the middle of the two, or the only one. */
-export function chance({ yes, no }: Market["bestBid"]): number | null {
-  if (yes !== null && no !== null) return (yes + 100 - no) / 2;
-  if (yes !== null) return yes;
-  return no === null ? null : 100 - no;
-}
-
 // So that "ha noi" finds "Hà Nội".
 const plain = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("đ", "d");
