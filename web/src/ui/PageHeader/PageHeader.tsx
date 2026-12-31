@@ -8,7 +8,7 @@ interface Props {
   children?: ReactNode;
 }
 
-/** The top of every screen: the sun-yellow field, which private mode turns into the moon's shadow. */
+/** The top of every screen: the dusty noon sky, which private mode turns into the moon's shadow. */
 export function PageHeader({ title, lead, children }: Props) {
   return (
     <div className={styles.field}>

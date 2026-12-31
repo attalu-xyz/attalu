@@ -43,11 +43,11 @@ export function MarketsScreen() {
   return (
     <>
       <PageHeader
-        title="Bet yes or no"
-        lead={`Questions anyone can open. A winning ticket pays $1. ${
+        title={`The market sees every future. ${mode === "private" ? "It doesn't see you." : "It sees you too."}`}
+        lead={`Bet yes or no on what anyone asks. A winning ticket pays $1. ${
           mode === "private"
-            ? "You are private: nobody sees it was you."
-            : "Switch to Private and nobody sees it was you."
+            ? "Your bets do not show your wallet."
+            : "Switch to Private to keep your wallet out of it."
         }`}
       >
         <Link to="/new" className={buttonClass()}>

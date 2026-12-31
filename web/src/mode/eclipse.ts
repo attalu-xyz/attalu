@@ -60,6 +60,19 @@ export function eclipse(to: Mode, from: { x: number; y: number }, apply: () => v
         { clipPath: [circle(start), circle(end)] },
         { ...timing, pseudoElement: `::view-transition-${night ? "new" : "old"}(root)` },
       );
+      // The day page loses its colour before the shadow has crossed it, and gets it back last.
+      root.animate(
+        {
+          filter: ["none", "grayscale(1) contrast(1.15)", "grayscale(1) contrast(1.15)"],
+          offset: [0, 0.45, 1],
+        },
+        {
+          duration: timing.duration,
+          fill: "both",
+          direction: night ? "normal" : "reverse",
+          pseudoElement: `::view-transition-${night ? "old" : "new"}(root)`,
+        },
+      );
       root.animate(
         { transform: [ring(start), ring(end)] },
         { ...timing, pseudoElement: "::view-transition-new(corona)" },
