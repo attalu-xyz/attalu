@@ -11,4 +11,4 @@
 - **Note**: $10 in the vault, spendable once with a zero-knowledge proof. _Avoid_: coin, UTXO.
 - **Public mode**: bets are signed by the user's own wallet; anyone can see who bet.
 - **Private mode**: bets are signed by a **hidden account**, a fresh key made in the browser for one market and paid from the vault. The bet, its size and its price are still public; who is behind it is not.
-- **Recovery phrase**: the secret all notes and hidden accounts are derived from. Losing it loses the money.
+- **Vault key**: the secret, kept as a file or as twelve words, that all notes and hidden accounts are derived from. Losing it loses the money.

@@ -69,7 +69,7 @@ export function useVault() {
     queryFn: async () => ({
       crowd: await vault.crowd(),
       notes: await vault.notes(),
-      /** Whether the recovery phrase was saved: no deposit before that. */
+      /** Whether a copy of the vault key was kept: no deposit before that. */
       saved: recovery.isSaved(),
     }),
   });
@@ -107,7 +107,7 @@ function actions({ exchange, vault, recovery, testDollars }: Services, session: 
     return hidden;
   };
   const saved = () => {
-    if (!recovery.isSaved()) throw new NotReady("Save your recovery phrase first.");
+    if (!recovery.isSaved()) throw new NotReady("Keep a copy of your vault key first.");
   };
 
   return {

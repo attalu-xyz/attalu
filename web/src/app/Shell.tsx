@@ -12,6 +12,7 @@ const NAV = [
   ["/markets", "Markets"],
   ["/portfolio", "Portfolio"],
   ["/vault", "Vault"],
+  ["/docs", "Docs"],
 ] as const;
 
 export function Shell() {
@@ -43,7 +44,7 @@ export function Shell() {
           </Link>
           <nav className={styles.nav} aria-label="Main">
             {NAV.map(([to, label]) => (
-              <NavLink key={to} to={to} end>
+              <NavLink key={to} to={to} end={to !== "/docs"}>
                 {label}
               </NavLink>
             ))}

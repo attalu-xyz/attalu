@@ -43,8 +43,8 @@ export function SendOut({ marketId, amount, onDone }: Props) {
       <Sheet open={open} onClose={() => setOpen(false)} title="Send to which address?">
         <form className={styles.send} onSubmit={send}>
           <p>
-            A fresh address keeps the bet private. Sending to your known wallet shows everybody that the bet
-            was yours.
+            An address nobody ties to you keeps the bet private; your known wallet shows everybody that the
+            bet was yours. It must already hold these dollars, or be set up to.
           </p>
           <p>
             Do not use an exchange's deposit address that needs a memo: none is sent, so the money is lost.

@@ -118,7 +118,7 @@ describe("session and hooks", () => {
     expect((await act(() => result.current.open.run({} as never))).ok).toBe(false);
     expect((await act(() => result.current.withdraw.run(null))).ok).toBe(false);
     expect(await act(() => result.current.deposit.run(1))).toMatchObject({
-      words: "Save your recovery phrase first.",
+      words: "Keep a copy of your vault key first.",
     });
 
     services.recovery.phrase();

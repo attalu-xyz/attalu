@@ -134,6 +134,10 @@
     background: var(--ground);
     color: var(--ink);
   }
+  /* Three fit under the thumb; the footer has this one too. */
+  .nav a[href="/docs"] {
+    display: none;
+  }
   .nav :focus-visible {
     outline-color: var(--focus);
     outline-offset: -6px;
