@@ -69,7 +69,7 @@ The wallet signs what you do in public. Hidden accounts sign inside the app, and
 | `contracts/vault` | Takes $10 notes, pays hidden accounts |
 | `contracts/verifier` | Checks the vault's proof on chain |
 | `contracts/faucet` | Hands out test dollars |
-| `prover` | Makes that proof, natively or as WebAssembly in the browser |
+| `prover` | Our circuit, and the prover from Logos Blockchain that makes its proof, natively or as WebAssembly |
 | `web` | The app. No server of ours: it talks to a Stellar RPC node |
 | `scripts` | The local network, and the deployment on the test network |
 | `sim` | Attack simulation of a parked design, settling disputes by staking |
@@ -102,3 +102,13 @@ scripts/local.sh test                                     # the app's network co
 - **The portfolio slows down with every market.** It asks the node twice per market: 1.8 seconds with 81 markets on
   a local node, and more on a distant one.
 - **A small crowd hides little.** With few deposits, guessing who paid is easy.
+
+## Credits and licence
+
+The proof system in [`prover/vendor`](prover/vendor/ORIGIN.md) is the work of Logos Blockchain (thomaslavaur and
+David Rusu), under the MIT licence, and stands on [Plonky3](https://github.com/Plonky3/Plonky3). Ours are the vault's
+circuit, the verifier contract, the other contracts and the app.
+
+Everything outside `prover/vendor` is Copyright 2026-2027 Ægir, under the
+[PolyForm Strict License 1.0.0](LICENSE.md): you may read, run and test it for noncommercial purposes. You may not
+redistribute it, change it or build on it. Ask us for anything else.
