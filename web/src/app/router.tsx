@@ -28,6 +28,11 @@ const screens: RouteObject[] = [
     path: "vault",
     lazy: () => import("../features/vault/VaultScreen").then((m) => ({ Component: m.VaultScreen })),
   },
+  {
+    path: "docs/:page?",
+    lazy: () =>
+      import("../features/docs/DocsScreen").then((m) => ({ Component: m.DocsScreen, loader: m.docsLoader })),
+  },
   ...(import.meta.env.DEV
     ? [{ path: "kit", lazy: () => import("./Kit").then((m) => ({ Component: m.Kit })) }]
     : []),
