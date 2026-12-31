@@ -1,0 +1,106 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
+const toggle = (page: Page) => page.getByRole("switch", { name: "Private" });
+const html = (page: Page) => page.locator("html");
+const settled = (page: Page) => expect(page.locator(".corona, .veil, html[data-eclipse]")).toHaveCount(0);
+const cover = (page: Page) => page.getByRole("button", { name: "Cover the sun" });
+const uncover = (page: Page) => page.getByRole("button", { name: "Bring back the day" });
+const headline = (page: Page, end: string) =>
+  page.getByRole("heading", { level: 1, name: `The market sees every future. ${end}` });
+const example = (page: Page) => page.getByRole("figure");
+
+async function problems(page: Page) {
+  return (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
+}
+const loaded = (page: Page) =>
+  expect(page.getByRole("region", { name: "Open now" }).getByRole("listitem")).toHaveCount(3);
+
+for (const width of [390, 1280]) {
+  test(`axe finds nothing at ${width}px in either mode`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width < 500 ? 844 : 800 });
+    await page.goto("/?demo");
+    await loaded(page);
+    expect(await problems(page), "public").toEqual([]);
+    await cover(page).click();
+    await settled(page);
+    expect(await problems(page), "private").toEqual([]);
+  });
+}
+
+test("the sun flips the mode by mouse and by keyboard, and the story follows without a jump", async ({
+  page,
+}) => {
+  await page.goto("/?demo");
+  await loaded(page);
+  await expect(headline(page, "It sees you too.")).toBeVisible();
+  await expect(example(page)).toContainText("your wallet");
+  await expect(example(page).getByText("GBXQ…F3KD")).toBeVisible();
+  const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const before = await tall();
+
+  await cover(page).click();
+  await expect(html(page)).toHaveAttribute("data-mode", "private");
+  await settled(page);
+  await expect(toggle(page)).toBeChecked();
+  await expect(headline(page, "It doesn't see you.")).toBeVisible();
+  await expect(example(page).getByText("GBXQ…F3KD")).toBeHidden();
+  await expect(example(page).getByText("GC7R…4KQM")).toBeVisible();
+  expect(await tall()).toBe(before);
+
+  await uncover(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(html(page)).toHaveAttribute("data-mode", "public");
+  await settled(page);
+  await expect(cover(page)).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(html(page)).toHaveAttribute("data-mode", "private");
+});
+
+test("links lead to the markets, a market and the vault, and the brand back", async ({ page }) => {
+  await page.goto("/?demo");
+  await loaded(page);
+  await page.getByRole("link", { name: "See the markets" }).click();
+  await expect(page).toHaveURL(/\/markets$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Markets" })).toBeFocused();
+  await page.getByRole("link", { name: "Totality" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveTitle("Totality");
+  await page.getByRole("link", { name: "See all markets" }).click();
+  await expect(page).toHaveURL(/\/markets$/);
+  await page.goBack();
+  await page
+    .getByRole("region", { name: "Open now" })
+    .getByRole("listitem")
+    .first()
+    .getByRole("link")
+    .click();
+  await expect(page).toHaveURL(/\/m\/\d+$/);
+  await page.goBack();
+  await page.getByRole("link", { name: "Count the deposits in the vault" }).click();
+  await expect(page).toHaveURL(/\/vault$/);
+});
+
+for (const [width, height] of [
+  [1280, 800],
+  [390, 844],
+] as const) {
+  test(`the next section peeks into the first ${width}x${height} screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/?demo");
+    const next = page.getByRole("heading", { name: "The same bet, seen by everybody." });
+    await expect(next).toBeInViewport();
+    await expect(cover(page)).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("no sideways scroll at 360px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/?demo");
+  await loaded(page);
+  for (const mode of ["public", "private"]) {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), mode).toBeLessThanOrEqual(360);
+    await toggle(page).click();
+    await settled(page);
+  }
+});

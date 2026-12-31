@@ -3,7 +3,7 @@ import { toast } from "../Toaster/toast";
 import styles from "./Who.module.css";
 
 /** An account: its short address with a copy button, or "Hidden" when there is none to show. */
-export function Who({ address }: { address: string | null }) {
+export function Who({ address, copyable = true }: { address: string | null; copyable?: boolean }) {
   if (address === null)
     return (
       <span className={styles.who}>
@@ -21,9 +21,11 @@ export function Who({ address }: { address: string | null }) {
       <span className={styles.address} title={address}>
         {address.slice(0, 4)}…{address.slice(-4)}
       </span>
-      <button type="button" className={styles.copy} aria-label={`Copy address ${address}`} onClick={copy}>
-        <CopyIcon />
-      </button>
+      {copyable && (
+        <button type="button" className={styles.copy} aria-label={`Copy address ${address}`} onClick={copy}>
+          <CopyIcon />
+        </button>
+      )}
     </span>
   );
 }

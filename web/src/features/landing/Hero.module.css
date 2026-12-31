@@ -1,0 +1,121 @@
+/* One screen less the header, so the next section shows at the bottom. */
+.field {
+  display: grid;
+  min-height: calc(100svh - 12rem);
+  overflow: hidden;
+  background: var(--field);
+  color: var(--on-field);
+}
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s6);
+  padding-block: var(--s6);
+}
+.words {
+  display: grid;
+  justify-items: start;
+  gap: var(--s5);
+}
+.words h1 {
+  max-width: 14ch;
+  font-size: var(--text-hero);
+}
+.words h1:focus {
+  outline: none;
+}
+.words h1:focus-visible {
+  outline: 3px solid var(--focus);
+}
+.what {
+  max-width: 30rem;
+  font-size: var(--text-l);
+  font-weight: 500;
+}
+.sun {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s1);
+  width: min(24rem, 34vw);
+  aspect-ratio: 1;
+  padding: var(--s4);
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ground);
+  color: var(--ink);
+  text-align: center;
+  line-height: 1.15;
+  box-shadow: 0 0 var(--s7) var(--s2) color-mix(in srgb, var(--ground) 65%, transparent);
+}
+.sun:focus-visible {
+  outline-color: var(--on-field);
+  outline-offset: var(--s2);
+}
+.label {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.means {
+  font-weight: 600;
+}
+:global([data-mode="private"]) .sun {
+  background: var(--moon);
+  color: var(--on-field);
+  box-shadow:
+    0 0 0 2px var(--corona),
+    0 0 var(--s5) var(--s1) color-mix(in srgb, var(--corona) 45%, transparent),
+    0 0 var(--s7) var(--s2) color-mix(in srgb, var(--corona) 18%, transparent);
+}
+/* The moon waits just off the sun and takes a bite when one reaches for it. */
+.sun::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--moon);
+  translate: 105% -35%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sun::after {
+    transition: translate var(--slow) var(--ease);
+  }
+  .sun:hover::after,
+  .sun:focus-visible::after {
+    translate: 80% -28%;
+  }
+  :global([data-mode="private"]) .sun::after {
+    display: none;
+  }
+}
+@media (max-width: 64rem) {
+  .label {
+    font-size: var(--text-l);
+  }
+}
+/* Phones: one column, and the sun low in the sky above the next section. */
+@media (max-width: 48rem) {
+  .field {
+    min-height: calc(100svh - var(--nav-height) - 14rem);
+  }
+  .inner {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
+    padding-block: var(--s5);
+  }
+  .words {
+    gap: var(--s4);
+  }
+  .sun {
+    justify-self: center;
+    width: 13.5rem;
+    padding: var(--s1);
+  }
+}

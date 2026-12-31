@@ -18,7 +18,7 @@ async function fill(page: Page) {
 for (const width of [390, 1280]) {
   test(`axe finds nothing at ${width}px in either mode`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ["/?demo", "/?demo&show=resolved", "/new?demo"]) {
+    for (const path of ["/markets?demo", "/markets?demo&show=resolved", "/new?demo"]) {
       await page.goto(path);
       await expect(page.getByRole("main").getByRole("heading", { level: 2 }).first()).toBeVisible();
       expect(await problems(page), `${path} public`).toEqual([]);
@@ -32,7 +32,7 @@ for (const width of [390, 1280]) {
 }
 
 test("browse, search, filter, and go to a market with the side chosen", async ({ page }) => {
-  await page.goto("/?demo");
+  await page.goto("/markets?demo");
   await expect(rows(page).first()).toBeVisible();
   const open = await rows(page).count();
   await expect(page.getByRole("radio", { name: `Open ${open}` })).toBeChecked();
@@ -67,7 +67,7 @@ test("browse, search, filter, and go to a market with the side chosen", async ({
 });
 
 test("opens a market by keyboard alone", async ({ page }) => {
-  await page.goto("/?demo");
+  await page.goto("/markets?demo");
   await page.getByRole("link", { name: "Open a market" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Open a market" })).toBeFocused();
@@ -116,7 +116,7 @@ test("says up front why private mode and a missing wallet cannot open", async ({
 
 test("no sideways scroll at 360px", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ["/?demo", "/new?demo"]) {
+  for (const path of ["/markets?demo", "/new?demo"]) {
     await page.goto(path);
     await expect(page.getByRole("main").getByRole("heading", { level: 2 }).first()).toBeVisible();
     await page.getByRole("main").locator("h1").waitFor();

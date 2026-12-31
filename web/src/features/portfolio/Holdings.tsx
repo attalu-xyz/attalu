@@ -29,7 +29,7 @@ export function Holdings({ items, inWallet }: { items: Holding[]; inWallet?: Usd
       ) : (
         <div className={styles.none}>
           <p>You hold no tickets and have no open orders here.</p>
-          <Link to="/" className={buttonClass()}>
+          <Link to="/markets" className={buttonClass()}>
             See the markets
           </Link>
         </div>

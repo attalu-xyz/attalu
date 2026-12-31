@@ -9,7 +9,7 @@ import { Mark } from "./Mark";
 import styles from "./Shell.module.css";
 
 const NAV = [
-  ["/", "Markets"],
+  ["/markets", "Markets"],
   ["/portfolio", "Portfolio"],
   ["/vault", "Vault"],
 ] as const;
@@ -26,7 +26,8 @@ export function Shell() {
     shown.current = pathname;
     const heading = main.current?.querySelector("h1");
     (heading ?? main.current)?.focus({ preventScroll: true });
-    document.title = heading ? `${heading.textContent} · ${BRAND}` : BRAND;
+    // The landing headline is a slogan, not a page name.
+    document.title = heading && pathname !== "/" ? `${heading.textContent} · ${BRAND}` : BRAND;
   }, [pathname]);
 
   return (

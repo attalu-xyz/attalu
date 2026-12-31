@@ -5,6 +5,10 @@ import { Shell } from "./Shell";
 const screens: RouteObject[] = [
   {
     index: true,
+    lazy: () => import("../features/landing/LandingScreen").then((m) => ({ Component: m.LandingScreen })),
+  },
+  {
+    path: "markets",
     lazy: () => import("../features/markets/MarketsScreen").then((m) => ({ Component: m.MarketsScreen })),
   },
   {

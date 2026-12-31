@@ -1,0 +1,9 @@
+.either {
+  display: grid;
+}
+.either > * {
+  grid-area: 1 / 1;
+}
+.away {
+  visibility: hidden;
+}

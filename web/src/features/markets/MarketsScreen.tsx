@@ -1,7 +1,6 @@
 import { Link, useSearchParams } from "react-router";
 import { useMarkets } from "../../session/queries";
 import { explain } from "../../session/refusals";
-import { useSession } from "../../session/useSession";
 import { Button, buttonClass } from "../../ui/Button/Button";
 import { Notice } from "../../ui/Notice/Notice";
 import { PageHeader } from "../../ui/PageHeader/PageHeader";
@@ -13,7 +12,6 @@ import { type Show, search, showOf, statusOf } from "./markets";
 
 export function MarketsScreen() {
   const { data, error, dataUpdatedAt, refetch } = useMarkets();
-  const { mode } = useSession();
   const [params, setParams] = useSearchParams();
   const words = params.get("q") ?? "";
   const show = showOf(params.get("show"));
@@ -42,14 +40,7 @@ export function MarketsScreen() {
 
   return (
     <>
-      <PageHeader
-        title={`The market sees every future. ${mode === "private" ? "It doesn't see you." : "It sees you too."}`}
-        lead={`Bet yes or no on what anyone asks. A winning ticket pays $1. ${
-          mode === "private"
-            ? "Your bets do not show your wallet."
-            : "Switch to Private to keep your wallet out of it."
-        }`}
-      >
+      <PageHeader title="Markets" lead="Yes or no questions. A winning ticket pays $1.">
         <Link to="/new" className={buttonClass()}>
           Open a market
         </Link>

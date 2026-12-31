@@ -1,15 +1,14 @@
 /** What the list says about a market, worked out from what the exchange reports. */
-import { type Market, other, type Side } from "../../exchange/exchange";
+import { isOpen, type Market, other, type Side } from "../../exchange/exchange";
 
 export const SHOWS = ["open", "waiting", "resolved"] as const;
 export type Show = (typeof SHOWS)[number];
 
 export const showOf = (value: string | null): Show => SHOWS.find((s) => s === value) ?? "open";
 
-/** `now` in Unix seconds. From the closing time on a market takes no new bets. */
 export function statusOf(market: Market, now: number): Show {
   if (market.result !== null) return "resolved";
-  return now >= market.closesAt ? "waiting" : "open";
+  return isOpen(market, now) ? "open" : "waiting";
 }
 
 /** Cents to buy one ticket of `side` now: the rest of the dollar over the other side's best bid. */

@@ -1,4 +1,4 @@
-import { Picture } from "./Picture";
+import { Picture } from "../../ui/Picture/Picture";
 import styles from "./Vault.module.css";
 
 /** The mechanism: one picture, three lines. */

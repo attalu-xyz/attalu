@@ -14,7 +14,7 @@ for (const width of [390, 1280]) {
     test.use({ viewport: { width, height: 800 } });
 
     test("axe finds nothing in either mode", async ({ page }) => {
-      for (const path of ["/?demo", "/kit?demo", "/nowhere?demo"]) {
+      for (const path of ["/markets?demo", "/kit?demo", "/nowhere?demo"]) {
         await page.goto(path);
         await expect(page.locator("h1")).toBeVisible();
         expect(await problems(page), `${path} public`).toEqual([]);
@@ -36,7 +36,7 @@ test("the eclipse does not run on load, ends clean and leaves the page clickable
   await expect(html(page)).toHaveAttribute("data-eclipse", "private");
   await expect(page.locator(".corona")).toHaveCount(1);
   await expect(leftovers(page)).toHaveCount(0);
-  await page.getByRole("link", { name: "Vault" }).click();
+  await page.getByRole("link", { name: "Vault", exact: true }).click();
   await expect(page).toHaveURL(/vault/);
   await page.goto("/vault?demo");
   await expect(html(page)).toHaveAttribute("data-mode", "private");
@@ -115,7 +115,7 @@ test("keyboard alone: skip, move, flip, and the dialog gives focus back", async 
 
 test("no sideways scroll at 360px", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ["/?demo", "/kit?demo", "/nowhere?demo"]) {
+  for (const path of ["/markets?demo", "/kit?demo", "/nowhere?demo"]) {
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360);

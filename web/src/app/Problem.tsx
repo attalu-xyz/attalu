@@ -5,7 +5,7 @@ import { PageHeader } from "../ui/PageHeader/PageHeader";
 export function NotFound() {
   return (
     <PageHeader title="Nothing here" lead="The page you asked for does not exist.">
-      <Link to="/" className={buttonClass()}>
+      <Link to="/markets" className={buttonClass()}>
         See the markets
       </Link>
     </PageHeader>

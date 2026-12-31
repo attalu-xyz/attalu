@@ -14,7 +14,7 @@ export function MarketScreen() {
   if (error instanceof ExchangeError && error.refusal === "not-found") {
     return (
       <PageHeader title="No such market" lead="The address may be wrong.">
-        <Link to="/" className={buttonClass()}>
+        <Link to="/markets" className={buttonClass()}>
           See the markets
         </Link>
       </PageHeader>
