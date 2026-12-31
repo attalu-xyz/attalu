@@ -1,0 +1,70 @@
+/* Public is noon, private is totality. Components use these names only. */
+:root {
+  --font: "Be Vietnam Pro", system-ui, sans-serif;
+  --text-s: 0.875rem;
+  --text-m: 1rem;
+  --text-l: 1.25rem;
+  --text-xl: clamp(1.5rem, 1.2rem + 1.4vw, 2rem);
+  --text-xxl: clamp(2.25rem, 1.6rem + 3vw, 3.75rem);
+
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2.5rem;
+  --s7: 4rem;
+  --gutter: max(1rem, 4vw);
+  --page: 76rem;
+  --target: 2.75rem;
+  --radius: 0.5rem;
+  --radius-l: 1rem;
+
+  --fast: 140ms;
+  --slow: 360ms;
+  --eclipse: 1100ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:root,
+[data-mode="public"] {
+  color-scheme: light;
+  --ground: #ffffff;
+  --field: #ffd84d; /* the noon sky: page tops, never behind long text */
+  --on-field: #1b1a17;
+  --raised: #f6f4ee;
+  --line: #dedad0;
+  --ink: #1b1a17;
+  --ink-soft: #5d594f;
+  --action: #1b1a17;
+  --on-action: #ffffff;
+  --yes: #1f6fd1;
+  --yes-wash: #e6effa;
+  --no: #d63a5e;
+  --no-wash: #fbe8ec;
+  --on-side: #ffffff;
+  --focus: #1f6fd1;
+  --sun: #ffd84d;
+  --moon: #1b1a17;
+}
+
+[data-mode="private"] {
+  color-scheme: dark;
+  --ground: #0e1518;
+  --field: #05090a; /* the moon's shadow */
+  --on-field: #e9f0ee;
+  --raised: #17211f;
+  --line: #2c3a38;
+  --ink: #e9f0ee;
+  --ink-soft: #9fb0ac;
+  --action: #e9f0ee;
+  --on-action: #0e1518;
+  --yes: #4a90e2;
+  --yes-wash: #14283d;
+  --no: #e0587a;
+  --no-wash: #3a1a24;
+  --on-side: #05090a;
+  --focus: #e9f0ee;
+  --sun: #fff3c4; /* only the corona is left of it */
+  --moon: #05090a;
+}

@@ -1,0 +1,34 @@
+import type { Signer, Usd } from "../exchange/exchange";
+import { DOLLAR } from "../exchange/exchange";
+
+export const NOTE: Usd = 10n * DOLLAR;
+
+export type FundStep = "proving" | "sending";
+
+/** The user's side of the vault: notes and hidden accounts, all derived from one recovery secret. */
+export interface Vault {
+  /** Deposits ever made by anybody: the crowd one hides in. */
+  crowd(): Promise<number>;
+  /** Own notes not spent yet, found again from the recovery secret alone. */
+  notes(): Promise<number>;
+  /** Buys `count` notes with money from the wallet of `from`. */
+  deposit(from: Signer, count: number): Promise<void>;
+  /** The key that bets for the user in one market, the same every time. */
+  account(marketId: number): Promise<Signer>;
+  /**
+   * Moves `count` notes into the balance of that market's hidden account. Can be called again after a
+   * failure: notes already moved are not moved twice. Never signed by, or paid from, a known wallet.
+   */
+  fund(marketId: number, count: number, onStep: (step: FundStep, note: number) => void): Promise<void>;
+}
+
+/** Where the recovery secret lives on this device. */
+export interface Recovery {
+  exists(): boolean;
+  /** Twelve or more plain words; makes the secret on first use. */
+  phrase(): string;
+  confirmSaved(): void;
+  isSaved(): boolean;
+  /** Throws if the words are not a valid phrase. Replaces what is there. */
+  restore(phrase: string): void;
+}

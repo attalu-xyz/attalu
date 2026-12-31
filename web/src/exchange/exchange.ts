@@ -1,0 +1,121 @@
+/** The market, as the app sees it. Dollars are bigint units of 1e-7, prices whole cents. */
+export type Side = "yes" | "no";
+export type Usd = bigint;
+export const DOLLAR: Usd = 10_000_000n;
+export const CENT: Usd = 100_000n;
+
+export const other = (side: Side): Side => (side === "yes" ? "no" : "yes");
+
+export interface Market {
+  id: number;
+  creator: string;
+  question: string;
+  rules: string;
+  source: string;
+  /** Unix seconds. No new pairs from then on, and the admin may resolve. */
+  closesAt: number;
+  result: Side | null;
+  /** Pairs in existence; each holds $1. */
+  pairs: number;
+  /** Cents the best buyer of each side offers, resting orders only. */
+  bestBid: Record<Side, number | null>;
+}
+
+export interface Level {
+  price: number;
+  qty: number;
+}
+/** Seen from one side: `asks` is what buyers of it pay, `bids` what sellers get. Best first. */
+export interface Book {
+  bids: Level[];
+  asks: Level[];
+}
+
+export interface Trade {
+  at: number;
+  yesPrice: number;
+  qty: number;
+}
+
+export interface Order {
+  action: "buy" | "sell";
+  side: Side;
+  /** Cents: the most a buyer pays, the least a seller takes. */
+  price: number;
+  qty: number;
+}
+export interface RestingOrder extends Order {
+  id: number;
+  marketId: number;
+}
+
+export interface Position {
+  marketId: number;
+  yes: number;
+  no: number;
+}
+export interface Account {
+  balance: Usd;
+  /** Dollars in the wallet, outside the market. */
+  wallet: Usd;
+  positions: Position[];
+  orders: RestingOrder[];
+}
+
+export interface NewMarket {
+  question: string;
+  rules: string;
+  source: string;
+  closesAt: number;
+}
+
+/** Somebody who can sign: a wallet extension or a key held by the app. */
+export interface Signer {
+  address: string;
+  sign(transactionXdr: string): Promise<string>;
+}
+
+/** Every refusal the app must be able to explain. Adapters map their own errors to these. */
+export type Refusal =
+  | "not-enough-money"
+  | "not-enough-tickets"
+  | "closed"
+  | "already-resolved"
+  | "too-early"
+  | "too-many-matches"
+  | "price-full"
+  | "bad-input"
+  | "not-found"
+  | "not-admin"
+  | "declined"
+  | "offline"
+  | "unknown";
+export class ExchangeError extends Error {
+  constructor(
+    readonly refusal: Refusal,
+    options?: ErrorOptions,
+  ) {
+    super(refusal, options);
+  }
+}
+
+/** All methods reject with ExchangeError. Writes resolve once the change can be read back. */
+export interface Exchange {
+  admin(): Promise<string>;
+  /** Newest first. */
+  markets(): Promise<Market[]>;
+  market(id: number): Promise<Market>;
+  book(id: number, side: Side): Promise<Book>;
+  /** Oldest first, as far back as the network remembers. */
+  trades(id: number): Promise<Trade[]>;
+  account(address: string): Promise<Account>;
+
+  open(who: Signer, market: NewMarket): Promise<number>;
+  /** Pays from the balance first, then from the wallet. Returns the resting order, if any is left. */
+  place(who: Signer, marketId: number, order: Order): Promise<number | null>;
+  cancel(who: Signer, orderId: number): Promise<void>;
+  merge(who: Signer, marketId: number, qty: number): Promise<void>;
+  claim(who: Signer, marketId: number): Promise<Usd>;
+  withdraw(who: Signer): Promise<Usd>;
+  resolve(admin: Signer, marketId: number, result: Side): Promise<void>;
+}
