@@ -71,6 +71,8 @@ export function useVault() {
       notes: await vault.notes(),
       /** Whether a copy of the vault key was kept: no deposit before that. */
       saved: recovery.isSaved(),
+      /** Address of the hidden account notes are taken out through: another key has another one. */
+      exit: recovery.exists() ? (await vault.account(EXIT)).address : null,
     }),
   });
 }

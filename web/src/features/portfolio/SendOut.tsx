@@ -3,6 +3,7 @@ import { AddressField, cleanAddress, isAddress } from "../../session/AddressFiel
 import { useAction } from "../../session/queries";
 import { useSession } from "../../session/useSession";
 import { Button } from "../../ui/Button/Button";
+import { dollars } from "../../ui/format";
 import { Notice } from "../../ui/Notice/Notice";
 import { Sheet } from "../../ui/Sheet/Sheet";
 import { toast } from "../../ui/Toaster/toast";
@@ -27,9 +28,13 @@ export function SendOut({ marketId, amount, onDone }: Props) {
   async function send(event: FormEvent) {
     event.preventDefault();
     setMalformed(!isAddress(to));
-    if (!isAddress(to) || !(await withdraw.run(marketId, to)).ok) return;
+    if (!isAddress(to)) return;
+    const sent = await withdraw.run(marketId, to);
+    if (!sent.ok) return;
     setOpen(false);
-    toast(`${amount} sent to ${to.slice(0, 4)}…${to.slice(-4)}.`);
+    // Nothing left to send: the answer to an earlier try was lost, not the money.
+    if (sent.value) toast(`${dollars(sent.value)} sent to ${to.slice(0, 4)}…${to.slice(-4)}.`);
+    else toast("Nothing was left to send. An earlier try went through after all.", "problem");
     onDone();
   }
 

@@ -49,7 +49,8 @@ export function VaultScreen() {
                   onAsk={() => (asked ? wallet.refetch() : setAsked(true))}
                 />
               )}
-              <TakeOut notes={data.notes} />
+              {/* A run stopped with one key must not go on with another key's notes. */}
+              <TakeOut key={data.exit} notes={data.notes} />
               <VaultKey saved={data.saved} notes={data.notes} />
             </div>
             <Crowd deposits={data.crowd} />

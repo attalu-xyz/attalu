@@ -52,7 +52,9 @@ export function TakeOut({ notes }: { notes: number }) {
     if (!sent.ok) return show({ error: sent.words });
     setRun(null);
     setTyped("");
-    toast(`${dollars(sent.value)} sent to ${at.to.slice(0, 4)}…${at.to.slice(-4)}.`);
+    // Nothing left to send: the answer to an earlier try was lost, not the money.
+    if (sent.value) toast(`${dollars(sent.value)} sent to ${at.to.slice(0, 4)}…${at.to.slice(-4)}.`);
+    else toast("Nothing was left to send. An earlier try went through after all.", "problem");
   }
 
   function type(address: string) {

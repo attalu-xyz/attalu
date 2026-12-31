@@ -61,6 +61,8 @@ Test networks only. `__constructor(token: Address)` runs at deployment. `drip(wh
 4. The hidden account sends `spend` with the proof. The vault records the note's nullifier, a second hash of the secret, so the note cannot be spent again, and pays $10 into that account's market balance.
 5. The hidden account sends `bid`.
 
+Notes taken out without a bet go the same way into the hidden account of market number 0, which does not exist, and that account sends `withdraw`.
+
 ## The proof
 
 The proof says: I know the secret of a leaf under this root, and this is its nullifier. It is bound to one network, one vault and one receiver, so a copied proof is useless to anybody else.
