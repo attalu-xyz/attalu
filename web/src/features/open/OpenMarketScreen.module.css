@@ -1,0 +1,17 @@
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s6) var(--s7);
+  padding-top: var(--s6);
+}
+.gate {
+  grid-column: 1 / -1;
+}
+.gate:empty {
+  display: none;
+}
+@media (max-width: 56rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

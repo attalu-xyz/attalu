@@ -54,11 +54,12 @@
 /* Phones: the sun gets its own sky above the title. */
 @media (max-width: 40rem) {
   .inner {
-    padding-top: calc(var(--s7) + var(--s5));
+    min-height: 0;
+    padding-block: var(--s7) var(--s5);
   }
   .disc {
     top: var(--s4);
-    height: var(--s7);
+    height: var(--s6);
     translate: none;
   }
 }

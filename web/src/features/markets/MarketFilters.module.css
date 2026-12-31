@@ -1,0 +1,16 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding-block: var(--s5) var(--s2);
+}
+.filters > div {
+  flex: 0 1 26rem;
+}
+@media (max-width: 40rem) {
+  .filters > div {
+    flex-basis: 100%;
+  }
+}

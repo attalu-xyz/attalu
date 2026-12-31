@@ -1,0 +1,18 @@
+.form {
+  display: grid;
+  align-content: start;
+  gap: var(--s5);
+  min-width: 0;
+}
+.fixed {
+  display: grid;
+  gap: var(--s1);
+}
+.fixed h2 {
+  font-size: var(--text-m);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.form > button {
+  justify-self: start;
+}

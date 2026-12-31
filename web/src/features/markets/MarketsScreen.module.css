@@ -1,0 +1,5 @@
+.loading {
+  display: grid;
+  gap: var(--s7);
+  padding-block: var(--s6);
+}
