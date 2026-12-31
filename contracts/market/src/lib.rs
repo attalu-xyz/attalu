@@ -310,13 +310,14 @@ impl Contract {
         credit(&env, &to, amount);
     }
 
-    /// Sends the balance held here to the wallet.
-    pub fn withdraw(env: Env, who: Address) -> i128 {
+    /// Sends the balance of `who` held here to `to`, which may be another address: a
+    /// hidden account needs no trustline of its own that way.
+    pub fn withdraw(env: Env, who: Address, to: Address) -> i128 {
         who.require_auth();
         let amount = cash(&env, &who);
         if amount > 0 {
-            env.storage().persistent().remove(&Key::Cash(who.clone()));
-            usdc(&env).transfer(&env.current_contract_address(), &who, &amount);
+            env.storage().persistent().remove(&Key::Cash(who));
+            usdc(&env).transfer(&env.current_contract_address(), &to, &amount);
         }
         amount
     }

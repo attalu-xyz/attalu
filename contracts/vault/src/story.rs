@@ -76,7 +76,7 @@ fn story() {
     let gain = |wallets: &[&Address], start: i128| {
         for w in wallets {
             m.claim(w, &id);
-            m.withdraw(w);
+            m.withdraw(w, w);
         }
         dollars(wallets.iter().map(|w| t.usdc.balance(w)).sum::<i128>() - start)
     };

@@ -233,7 +233,7 @@ fn every_payment_needs_its_owner() {
     assert!(t.c.try_bid(a, id, &NO, &10, &1, &false).is_err());
     assert!(t.c.try_bid(a, id, &NO, &10, &1, &true).is_err());
     assert!(t.c.try_merge(a, id, &1).is_err());
-    assert!(t.c.try_withdraw(a).is_err());
+    assert!(t.c.try_withdraw(a, a).is_err());
     assert!(t.c.try_deposit(a, &t.p[1], &1).is_err());
 }
 
@@ -254,8 +254,13 @@ fn merge_deposit_and_withdraw() {
     fails!(t.c.try_deposit(&t.p[0], &t.p[1], &-5), Error::BadInput);
     t.bid(1, YES, 50, 1);
     assert_eq!((t.cash(1), t.usdc.balance(&t.p[1])), (0, RICH - cents(20)));
-    assert_eq!((t.c.withdraw(&t.p[0]), t.c.withdraw(&t.p[0]), t.c.withdraw(&t.p[1])), (4 * ONE, 0, 0));
+    assert_eq!((t.c.withdraw(&t.p[0], &t.p[0]), t.c.withdraw(&t.p[0], &t.p[0]), t.c.withdraw(&t.p[1], &t.p[1])), (4 * ONE, 0, 0));
     assert_eq!(t.usdc.balance(&t.p[0]), RICH - 6 * ONE - cents(30));
+    // To somebody else, and only what is theirs.
+    t.c.merge(&t.p[0], &t.id, &2);
+    let before = t.usdc.balance(&t.p[1]);
+    assert_eq!((t.c.withdraw(&t.p[0], &t.p[1]), t.cash(0)), (2 * ONE, 0));
+    assert_eq!(t.usdc.balance(&t.p[1]), before + 2 * ONE);
 }
 
 #[test]
@@ -580,7 +585,7 @@ fn random_run(seed: u64) -> u32 {
             }
             12 => t.c.try_merge(&t.p[i], &t.id, &qty).is_ok(),
             13 => t.c.try_deposit(&t.p[i], &t.p[r.below(5) as usize], &(qty * 12_345)).is_ok(),
-            14 => t.c.withdraw(&t.p[i]) > 0,
+            14 => t.c.withdraw(&t.p[i], &t.p[i]) > 0,
             _ => false,
         };
         done += ok as u32;
@@ -610,12 +615,12 @@ fn random_run(seed: u64) -> u32 {
             t.c.cancel(&order);
         } else {
             t.claim(i);
-            t.c.withdraw(&t.p[i]);
+            t.c.withdraw(&t.p[i], &t.p[i]);
         }
     }
     for i in 0..people {
         t.claim(i);
-        t.c.withdraw(&t.p[i]);
+        t.c.withdraw(&t.p[i], &t.p[i]);
         assert_eq!(t.usdc.balance(&t.p[i]), owed[i], "seed {seed}: person {i}");
     }
     assert_eq!(t.usdc.balance(&t.c.address), 0, "seed {seed}");

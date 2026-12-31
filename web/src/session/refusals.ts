@@ -11,6 +11,7 @@ const WORDS: Record<Refusal, string> = {
   "price-full": "No more orders fit at this price. Try another price.",
   "too-many-orders": "You have too many open orders in this market. Cancel one first.",
   "bad-input": "Something in the form is not allowed. Check the values and try again.",
+  "cannot-receive": "That address cannot receive these dollars. Check it, or use a wallet that holds them.",
   "not-found": "That market or order is no longer there. Refresh and try again.",
   "not-admin": "Only the admin can do this.",
   declined: "The signature was declined, so nothing changed.",

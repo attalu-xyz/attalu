@@ -109,11 +109,17 @@ function actions({ exchange, vault, recovery }: Services, session: Session) {
     cancel: async (marketId: number, orderId: number) => exchange.cancel(await signer(marketId), orderId),
     merge: async (marketId: number, qty: number) => exchange.merge(await signer(marketId), marketId, qty),
     claim: async (marketId: number) => exchange.claim(await signer(marketId), marketId),
-    /** `marketId` as `useAccounts` gives it. */
-    withdraw: async (marketId: number | null) => {
-      if (marketId !== null) return exchange.withdraw(await signer(marketId));
-      if (session.mode === "private") throw new NotReady("Pick the hidden account to withdraw from.");
-      return exchange.withdraw(wallet());
+    /**
+     * `marketId` as `useAccounts` gives it. A hidden account needs an address to pay to: choosing
+     * the wallet for the person would tie the two together for all to see.
+     */
+    withdraw: async (marketId: number | null, to?: string) => {
+      if (marketId === null) {
+        if (session.mode === "private") throw new NotReady("Pick the hidden account to withdraw from.");
+        return exchange.withdraw(wallet(), wallet().address);
+      }
+      if (!to) throw new NotReady("Say which address should get the money.");
+      return exchange.withdraw(await signer(marketId), to);
     },
     resolve: async (marketId: number, result: Side) => exchange.resolve(wallet(), marketId, result),
     deposit: async (count: number) => {
@@ -124,6 +130,8 @@ function actions({ exchange, vault, recovery }: Services, session: Session) {
       saved();
       await vault.fund(marketId, count, onStep);
     },
+    /** Makes the secret on first use. Show it only when asked, and keep it out of URLs, logs and titles. */
+    revealPhrase: async () => recovery.phrase(),
     confirmSaved: async () => recovery.confirmSaved(),
     restore: async (phrase: string) => {
       try {

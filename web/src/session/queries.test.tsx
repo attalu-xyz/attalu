@@ -121,7 +121,12 @@ describe("session and hooks", () => {
     expect(result.current.accounts.data?.[0]).toMatchObject({ address: hidden, marketId: 1 });
     expect(result.current.account.data?.orders).toHaveLength(1);
     expect((await services.exchange.account("GME")).orders).toEqual([]);
-    expect(await act(() => result.current.withdraw.run(1))).toEqual({ ok: true, value: 8n * DOLLAR });
+    expect((await act(() => result.current.withdraw.run(1))).ok).toBe(false);
+    expect(await act(() => result.current.withdraw.run(1, "GFRESH"))).toEqual({
+      ok: true,
+      value: 8n * DOLLAR,
+    });
+    expect((await services.exchange.account("GFRESH")).wallet).toBe(8n * DOLLAR);
   });
 
   it("explains a wrong recovery phrase", async () => {

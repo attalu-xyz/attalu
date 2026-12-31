@@ -145,8 +145,8 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
       const before = (await account(a)).wallet;
       await x.place(a, id, buy("yes", 50, 1));
       expect(await account(a)).toMatchObject({ wallet: before, balance: 4n * DOLLAR - cents(50) });
-      expect(await x.withdraw(a)).toBe(4n * DOLLAR - cents(50));
-      expect(await x.withdraw(a)).toBe(0n);
+      expect(await x.withdraw(a, a.address)).toBe(4n * DOLLAR - cents(50));
+      expect(await x.withdraw(a, a.address)).toBe(0n);
       expect(await account(a)).toMatchObject({ balance: 0n, wallet: before + 4n * DOLLAR - cents(50) });
     });
 
@@ -279,7 +279,7 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
           () => (resting ? x.cancel(who, resting.id) : Promise.reject()),
           () => x.merge(who, id, 1 + below(5)),
           () => x.claim(who, id),
-          () => x.withdraw(who),
+          () => x.withdraw(who, who.address),
         ][below(6)] as () => Promise<unknown>;
         await operation().then(
           () => done++,

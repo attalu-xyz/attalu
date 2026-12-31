@@ -86,6 +86,7 @@ export type Refusal =
   | "price-full"
   | "too-many-orders"
   | "bad-input"
+  | "cannot-receive"
   | "not-found"
   | "not-admin"
   | "declined"
@@ -118,6 +119,7 @@ export interface Exchange {
   merge(who: Signer, marketId: number, qty: number): Promise<void>;
   /** First cancels the caller's orders left in the market; all the money stays in the balance. */
   claim(who: Signer, marketId: number): Promise<Usd>;
-  withdraw(who: Signer): Promise<Usd>;
+  /** The whole balance, to any address that can hold the dollars. */
+  withdraw(who: Signer, to: string): Promise<Usd>;
   resolve(admin: Signer, marketId: number, result: Side): Promise<void>;
 }

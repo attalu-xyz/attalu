@@ -286,11 +286,11 @@ export function memoryExchange({
         add(s.balance, who.address, pay);
         return pay;
       }),
-    withdraw: (who) =>
+    withdraw: (who, to) =>
       write(who, (s) => {
         const amount = s.balance.get(who.address) ?? 0n;
         s.balance.delete(who.address);
-        add(s.wallet, who.address, amount);
+        add(s.wallet, to, amount);
         return amount;
       }),
     resolve: (who, marketId, result) =>
