@@ -1,10 +1,9 @@
-//! Yes/no markets that anyone can open, one order book each, settled without a judge.
+//! Yes/no markets that anyone can open, one order book each. For now one admin says how
+//! a market ended, and has to be trusted with it.
 //!
 //! One YES and one NO ticket are always backed by one dollar. Every order is a bid
 //! for one side, paid in cash or with a ticket of the other side, so selling YES at
 //! 40 is bidding 60 for NO. Two bids meet when they add up to a dollar.
-//!
-//! To say YES you stake NO tickets, and the reverse. See `back`.
 #![no_std]
 use soroban_sdk::{
     Address, Env, String, Vec, contract, contracterror, contractevent, contractimpl, contracttype,
@@ -12,7 +11,6 @@ use soroban_sdk::{
 };
 
 mod book;
-mod dispute;
 #[cfg(test)]
 mod test;
 
@@ -50,21 +48,6 @@ impl Pair {
     }
 }
 
-/// The open answer of a dispute. Round n+1 is being filled against `answer`.
-#[contracttype]
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Claim {
-    pub answer: Side,
-    /// Filled rounds so far.
-    pub round: u32,
-    /// Tickets the other answer has to stake before `deadline`, and has staked.
-    pub need: i128,
-    pub got: i128,
-    pub deadline: u64,
-    /// Tickets staked for each answer in filled rounds.
-    pub staked: Pair,
-}
-
 #[contracttype]
 #[derive(Clone, Debug)]
 pub struct Market {
@@ -72,20 +55,31 @@ pub struct Market {
     pub question: String,
     /// Where anyone can look up the result.
     pub source: String,
-    /// No answer is accepted before this time.
+    /// The answer may be known from this time on: the admin can resolve the market and
+    /// bets make no new pairs. Tickets still change hands.
     pub opens: u64,
-    /// Length of the shortest dispute round.
-    pub window: u64,
+    /// YES and NO tickets there are of each, until the market is settled.
     pub pairs: i128,
-    /// Non-empty price levels of each side, one bit per cent.
-    pub yes_levels: u128,
-    pub no_levels: u128,
+    /// Prices with bids for a side, one bit per cent, by what the bids are paid with:
+    /// cash, or tickets of the other side.
+    pub yes_cash: u128,
+    pub yes_tickets: u128,
+    pub no_cash: u128,
+    pub no_tickets: u128,
     /// The final answer, 0 YES or 1 NO.
     pub result: Option<u32>,
 }
+impl Market {
+    fn cash(&self, s: Side) -> u128 {
+        if s == Side::Yes { self.yes_cash } else { self.no_cash }
+    }
+    fn tickets(&self, s: Side) -> u128 {
+        if s == Side::Yes { self.yes_tickets } else { self.no_tickets }
+    }
+}
 
 #[contracttype]
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Order {
     pub owner: Address,
     pub market: u32,
@@ -96,22 +90,32 @@ pub struct Order {
     pub by_ticket: bool,
 }
 
+/// Tickets wanted at one price, by what the bids are paid with. From the opening on a
+/// new cash bid meets only `tickets`.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Row {
+    pub price: u32,
+    pub cash: i128,
+    pub tickets: i128,
+}
+
 #[contracttype]
 pub enum Key {
     Token,
+    Admin,
     Markets,
     Orders,
     Market(u32),
     /// The rules of a market. Apart from it, as a market is written again on every bet.
     Rules(u32),
     Order(u32),
-    Claim(u32),
-    /// Order numbers at one price, oldest first.
-    Level(u32, Side, u32),
+    /// Market, side, price, paid with tickets.
+    Level(u32, Side, u32, bool),
+    /// Open orders of one person in one market.
+    Mine(u32, Address),
     Cash(Address),
     Tickets(u32, Address),
-    /// Tickets one person staked in one round.
-    Stake(u32, u32, Address),
 }
 
 #[contracterror]
@@ -123,12 +127,11 @@ pub enum Error {
     Settled = 3,
     NotSettled = 4,
     TooEarly = 5,
-    TooLate = 6,
     NotEnough = 7,
     LevelFull = 9,
     NoSuchOrder = 10,
-    WrongAnswer = 11,
     TooManyFills = 12,
+    TooManyOrders = 13,
 }
 
 #[contractevent]
@@ -143,15 +146,6 @@ pub struct Traded {
     pub market: u32,
     pub yes_price: u32,
     pub qty: i128,
-}
-#[contractevent]
-pub struct Answered {
-    #[topic]
-    pub market: u32,
-    pub answer: Side,
-    pub round: u32,
-    pub need: i128,
-    pub deadline: u64,
 }
 #[contractevent]
 pub struct Resolved {
@@ -222,8 +216,9 @@ pub struct Contract;
 
 #[contractimpl]
 impl Contract {
-    pub fn __constructor(env: Env, token: Address) {
+    pub fn __constructor(env: Env, token: Address, admin: Address) {
         env.storage().instance().set(&Key::Token, &token);
+        env.storage().instance().set(&Key::Admin, &admin);
     }
 
     /// Opens a market. Anyone may.
@@ -234,13 +229,11 @@ impl Contract {
         rules: String,
         source: String,
         opens: u64,
-        window: u64,
     ) -> u32 {
         creator.require_auth();
         let now = env.ledger().timestamp();
         let sized = (8..=200).contains(&question.len()) && (4..=200).contains(&source.len());
         ensure(&env, sized && opens > now && opens - now <= 366 * DAY, Error::BadInput);
-        ensure(&env, (300..=7 * DAY).contains(&window), Error::BadInput);
         ensure(&env, (20..=2000).contains(&rules.len()), Error::BadInput);
         let id = number(&env, Key::Markets);
         let m = Market {
@@ -248,10 +241,11 @@ impl Contract {
             question,
             source,
             opens,
-            window,
             pairs: 0,
-            yes_levels: 0,
-            no_levels: 0,
+            yes_cash: 0,
+            yes_tickets: 0,
+            no_cash: 0,
+            no_tickets: 0,
             result: None,
         };
         save(&env, &Key::Rules(id), &rules);
@@ -263,6 +257,7 @@ impl Contract {
     /// Bids `price` cents each for `qty` tickets of `side`. `by_ticket` pays with
     /// tickets of the other side, which is how a holder sells. Returns the number
     /// of the order left in the book, or 0.
+    /// Before `opens` two cash bids make a new pair, after it they pass each other by.
     pub fn bid(env: Env, who: Address, id: u32, side: Side, price: u32, qty: i128, by_ticket: bool) -> u32 {
         who.require_auth();
         book::bid(&env, who, id, side, price, qty, by_ticket)
@@ -285,23 +280,26 @@ impl Contract {
         credit(&env, &who, qty * ONE);
     }
 
-    /// Stakes up to `qty` tickets for `answer` and returns how many were taken.
-    /// The stake is tickets of the other side. With `mint` the contract makes them:
-    /// it takes a dollar for each pair and leaves the `answer` half with `who`.
-    pub fn back(env: Env, who: Address, id: u32, answer: Side, qty: i128, mint: bool) -> i128 {
-        who.require_auth();
-        dispute::back(&env, who, id, answer, qty, mint)
+    /// Says how a market ended. Only the admin, once, and not before `opens`.
+    pub fn resolve(env: Env, id: u32, result: Side) {
+        Self::admin(env.clone()).require_auth();
+        let mut m = market(&env, id);
+        ensure(&env, m.result.is_none(), Error::Settled);
+        ensure(&env, env.ledger().timestamp() >= m.opens, Error::TooEarly);
+        m.result = Some(result as u32);
+        save(&env, &Key::Market(id), &m);
+        Resolved { market: id, result }.publish(&env);
     }
 
-    /// Makes the open answer final once nobody has out-staked it in time.
-    pub fn settle(env: Env, id: u32) -> Side {
-        dispute::settle(&env, id)
-    }
-
-    /// Pays the winning tickets and stakes of `who` into their balance here.
-    /// Anyone may call it for anyone.
+    /// Pays a dollar for each winning ticket of `who` into their balance here. Anyone
+    /// may call it for anyone, and again after an order gave tickets back.
     pub fn claim(env: Env, who: Address, id: u32) -> i128 {
-        dispute::claim(&env, who, id)
+        let result = market(&env, id).result;
+        let win = Side::from(result.unwrap_or_else(|| fail(&env, Error::NotSettled)));
+        let pay = *tickets(&env, id, &who).of(win) * ONE;
+        env.storage().persistent().remove(&Key::Tickets(id, who.clone()));
+        credit(&env, &who, pay);
+        pay
     }
 
     /// Adds to the balance of `to` here, from the wallet of `from`.
@@ -323,6 +321,9 @@ impl Contract {
         amount
     }
 
+    pub fn admin(env: Env) -> Address {
+        env.storage().instance().get(&Key::Admin).unwrap()
+    }
     pub fn get_market(env: Env, id: u32) -> Market {
         market(&env, id)
     }
@@ -330,23 +331,19 @@ impl Contract {
     pub fn get_rules(env: Env, id: u32) -> String {
         env.storage().persistent().get(&Key::Rules(id)).unwrap_or_else(|| fail(&env, Error::NoSuchMarket))
     }
-    /// The dispute of a market, once somebody has answered.
-    pub fn get_claim(env: Env, id: u32) -> Option<Claim> {
-        env.storage().persistent().get(&Key::Claim(id))
-    }
-    /// Tickets `who` staked in one round.
-    pub fn staked(env: Env, id: u32, round: u32, who: Address) -> i128 {
-        env.storage().persistent().get(&Key::Stake(id, round, who)).unwrap_or(0)
-    }
     pub fn count(env: Env) -> u32 {
         env.storage().instance().get(&Key::Markets).unwrap_or(0)
     }
     pub fn get_order(env: Env, order: u32) -> Option<Order> {
         env.storage().persistent().get(&Key::Order(order))
     }
-    /// The orders at one price, oldest first.
-    pub fn level(env: Env, id: u32, side: Side, price: u32) -> Vec<u32> {
-        book::level(&env, id, side, price)
+    /// The bids for YES and the bids for NO, each with the best price first.
+    pub fn book(env: Env, id: u32) -> (Vec<Row>, Vec<Row>) {
+        (book::rows(&env, id, Side::Yes), book::rows(&env, id, Side::No))
+    }
+    /// The open orders of `who` in market `id` with their numbers, oldest first.
+    pub fn orders(env: Env, who: Address, id: u32) -> Vec<(u32, Order)> {
+        book::orders(&env, who, id)
     }
     /// Tickets of `who` in market `id`, and cash held here.
     pub fn holdings(env: Env, who: Address, id: u32) -> (Pair, i128) {

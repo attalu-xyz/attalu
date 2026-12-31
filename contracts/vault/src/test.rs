@@ -23,10 +23,10 @@ pub fn setup(wasm: Option<[&[u8]; 2]>) -> T {
     let asset = env.register_stellar_asset_contract_v2(Address::generate(&env)).address();
     let (market, vault);
     if let Some([m, v]) = wasm {
-        market = env.register(m, (asset.clone(),));
+        market = env.register(m, (asset.clone(), Address::generate(&env)));
         vault = env.register(v, (asset.clone(), market.clone()));
     } else {
-        market = env.register(market::Contract, (asset.clone(),));
+        market = env.register(market::Contract, (asset.clone(), Address::generate(&env)));
         vault = env.register(Contract, (asset.clone(), market.clone()));
     }
     let (a, b) = (Address::generate(&env), Address::generate(&env));
@@ -134,7 +134,7 @@ fn a_note_pays_for_a_bet() {
     assert_eq!((t.bets(&t.b), t.usdc.balance(&t.vault.address)), (NOTE, 2 * NOTE));
     // `b` never held a token and still bids.
     let text = |s| soroban_sdk::String::from_str(&t.env, s);
-    let id = t.market.open(&t.a, &text("Will it rain?"), &text("YES if any rain is reported."), &text("weather.example"), &2_000_000, &3600);
+    let id = t.market.open(&t.a, &text("Will it rain?"), &text("YES if any rain is reported."), &text("weather.example"), &2_000_000);
     let order = t.market.bid(&t.b, &id, &market::Side::Yes, &40, &25, &false);
     assert_eq!((t.market.get_order(&order).unwrap().owner, t.bets(&t.b)), (t.b.clone(), 0));
 

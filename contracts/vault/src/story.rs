@@ -1,4 +1,4 @@
-//! One market from opening to payout, with a private bettor and a liar.
+//! One market from opening to payout, with a private bettor.
 //! `cargo test -p vault story -- --nocapture --test-threads 1` tells it.
 extern crate std;
 use crate::test::{T, setup};
@@ -17,8 +17,8 @@ fn dollars(x: i128) -> f64 {
     x as f64 / ONE as f64
 }
 
-/// Everybody's profit in dollars: Phu, Binh, An, Hoa, Minh. NO is the truth.
-fn play(crowd_shows_up: bool) -> [f64; 5] {
+#[test]
+fn story() {
     let t: T = setup(None);
     let (m, text) = (&t.market, |s| String::from_str(&t.env, s));
     let day = |n: u64| t.env.ledger().set_timestamp(1_000_000 + n * DAY);
@@ -27,7 +27,7 @@ fn play(crowd_shows_up: bool) -> [f64; 5] {
         StellarAssetClient::new(&t.env, &t.usdc.address).mint(&p, &(1000 * ONE));
         p
     };
-    let (lan, phu, binh, hoa, minh) = (person(), person(), person(), person(), person());
+    let (lan, phu, binh, hoa) = (person(), person(), person(), person());
     // `a` is An's known wallet and `b` a fresh one nobody can tie to An.
     let (an, hidden) = (&t.a, &t.b);
     let start = t.usdc.balance(an);
@@ -38,9 +38,8 @@ fn play(crowd_shows_up: bool) -> [f64; 5] {
         &text("YES if X is on the official list by the end of 1 February. Otherwise NO, also if the round is cancelled."),
         &text("official-list.example"),
         &(1_000_000 + 10 * DAY),
-        &DAY,
     );
-    println!("day 0   Lan opens the market. Answers are accepted from day 10.");
+    println!("day 0   Lan opens the market. The answer may be known from day 10.");
 
     let first = t.deposit(&[1, 2, 3, 4]);
     t.deposit(&[5, 6, 7, 8, 9, 10]);
@@ -66,28 +65,13 @@ fn play(crowd_shows_up: bool) -> [f64; 5] {
     println!("        Hoa joins them with 100 NO and has $100 at once.");
 
     day(10);
-    let back = |who: &Address, side: Side, qty: i128| assert_eq!(m.back(who, &id, &side, &qty, &true), qty);
-    let round = || m.get_claim(&id).unwrap().round;
-    back(&phu, Yes, 20);
-    println!("day 10  Phu lies: YES, staking 20 NO.");
-    back(hidden, No, 10);
-    back(&hoa, No, 10);
-    back(&minh, No, 20);
-    assert_eq!(round(), 2);
-    println!("        NO needs 40: An 10, Hoa 10 and Minh, who is new, 20.");
-    back(&phu, Yes, 80);
-    println!("        Phu goes on: 80 more.");
-    back(&hoa, No, 60);
-    if crowd_shows_up {
-        back(&minh, No, 100);
-        println!("        NO needs 160: Hoa 60, Minh 100. Phu would need 320 and stops.");
-    } else {
-        println!("        NO needs 160: Hoa 60, and nobody else comes.");
-    }
-    assert_eq!(round(), 3 + crowd_shows_up as u32);
-    day(13);
-    let result = m.settle(&id);
-    println!("day 13  Settled: {result:?}");
+    let late = bid(&binh, Yes, 90, 5);
+    m.bid(&phu, &id, &No, &10, &5, &true);
+    assert_eq!((m.get_order(&late), m.get_market(&id).pairs), (None, 300));
+    println!("day 10  Betting makes no new tickets any more. Binh buys 5 YES at $0.90 from Phu.");
+    day(11);
+    m.resolve(&id, &No);
+    println!("day 11  The admin resolves the market: NO.");
 
     let gain = |wallets: &[&Address], start: i128| {
         for w in wallets {
@@ -103,21 +87,10 @@ fn play(crowd_shows_up: bool) -> [f64; 5] {
         // The six other notes in the vault are An's too in this test.
         gain(&[an, hidden], start - 6 * crate::NOTE),
         gain(&[&hoa], all),
-        gain(&[&minh], all),
     ];
-    for (who, g) in ["Phu", "Binh", "An", "Hoa", "Minh"].iter().zip(gains) {
+    for (who, g) in ["Phu", "Binh", "An", "Hoa"].iter().zip(gains) {
         println!("        {who:<5}{g:>+8.2}");
     }
+    assert_eq!(gains, [-175.5, -61.5, 45., 192.]);
     assert_eq!(t.usdc.balance(&m.address), 0);
-    gains
-}
-
-#[test]
-fn story_the_crowd_stops_the_liar() {
-    assert_eq!(play(true), [-280., -57., 50., 227., 60.]);
-}
-
-#[test]
-fn story_the_crowd_does_not_come() {
-    assert_eq!(play(false), [160., -57., -40., -43., -20.]);
 }
