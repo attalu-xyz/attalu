@@ -1,0 +1,97 @@
+.page {
+  display: grid;
+  gap: var(--s7);
+  padding-top: var(--s6);
+}
+.how {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  align-items: center;
+  gap: var(--s6);
+}
+.lines {
+  display: grid;
+  gap: var(--s4);
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: var(--text-l);
+  font-weight: 800;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  align-items: start;
+  gap: var(--s6);
+}
+.column {
+  display: grid;
+  gap: var(--s7);
+}
+.block {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--s3);
+}
+/* Fields and progress take the column, buttons only their words. */
+.block > :not(button, h2) {
+  justify-self: stretch;
+}
+.block h2:focus {
+  outline: none;
+}
+.block h2:focus-visible {
+  outline: 3px solid var(--focus);
+}
+.figure {
+  font-size: var(--text-xxl);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.soft {
+  color: var(--ink-soft);
+}
+.facts {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding-left: 1.2em;
+}
+.words {
+  columns: 9rem;
+  margin: 0;
+  padding: var(--s4) var(--s4) var(--s4) var(--s7);
+  border-radius: var(--radius);
+  background: var(--raised);
+  font-size: var(--text-l);
+  font-weight: 600;
+}
+.question {
+  display: grid;
+  gap: var(--s1);
+  font-weight: 600;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.restore summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.restore form {
+  padding-top: var(--s3);
+}
+@media (max-width: 48rem) {
+  .how,
+  .columns {
+    grid-template-columns: 1fr;
+  }
+}

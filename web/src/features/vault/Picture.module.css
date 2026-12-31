@@ -1,0 +1,44 @@
+.picture {
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+.picture text {
+  dominant-baseline: central;
+  fill: var(--ink);
+}
+.path {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+}
+.note {
+  fill: var(--sun);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.picture .value {
+  fill: var(--moon);
+  font-size: 11px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.halo {
+  fill: none;
+  stroke: var(--sun);
+  stroke-width: 8;
+}
+.moon {
+  fill: var(--moon);
+  stroke: var(--corona);
+  stroke-width: 2;
+}
+.picture .inside {
+  fill: var(--corona);
+  text-anchor: middle;
+}
+.picture .out {
+  text-anchor: middle;
+}
