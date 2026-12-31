@@ -1,10 +1,10 @@
 /** The adapters, chosen once when the app starts. Nothing else constructs them. */
-import { Keypair } from "@stellar/stellar-sdk";
+import { Address, Keypair } from "@stellar/stellar-sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { chainExchange } from "../exchange/chain";
 import { chainClient } from "../exchange/chain-invoke";
-import { type Exchange, ExchangeError, type Signer } from "../exchange/exchange";
+import { DOLLAR, type Exchange, ExchangeError, type Signer } from "../exchange/exchange";
 import { demoWorld } from "../exchange/seed";
 import { Notice } from "../ui/Notice/Notice";
 import { chainVault, keySigner } from "../vault/chain";
@@ -12,8 +12,8 @@ import { localRecovery, memoryVault, type VaultStep } from "../vault/memory";
 import { createProver } from "../vault/prover/client";
 import { phraseRecovery } from "../vault/recovery";
 import type { Recovery, Vault } from "../vault/vault";
-import { connectFreighter } from "./freighter";
 import { NotReady } from "./refusals";
+import { type Wallet, walletsFor } from "./wallets";
 
 export interface Services {
   /** Pretend money and invented markets; the app must say so on screen. */
@@ -21,9 +21,14 @@ export interface Services {
   exchange: Exchange;
   vault: Vault;
   recovery: Recovery;
-  connectWallet(): Promise<Signer>;
-  /** Connected from the start, as in the demo. */
+  /** The network that `wallets` sign for. */
+  passphrase: string;
+  /** To choose from; none in the demo. */
+  wallets: Wallet[];
+  /** The demo connects without asking. */
   wallet: Signer | null;
+  /** Puts $1,000 of test money in a wallet; null where there is no source of it. */
+  testDollars: ((who: Signer) => Promise<unknown>) | null;
 }
 
 const STEP_MS: Record<VaultStep, number> = { deposit: 1500, proving: 3000, sending: 2000 };
@@ -39,13 +44,14 @@ async function demoServices(query: URLSearchParams): Promise<Services> {
   const vault = memoryVault({ exchange, recovery, wait: (step) => sleep(STEP_MS[step]) });
   for (const step of query.getAll("fail")) vault.failNext(step as VaultStep);
   const wallet = query.get("demo") === "admin" ? admin : me;
-  return { demo: true, exchange, vault, recovery, wallet, connectWallet: async () => wallet };
+  const testDollars = async (who: Signer) => exchange.mint(who.address, 1000n * DOLLAR);
+  return { demo: true, exchange, vault, recovery, passphrase: "", wallets: [], wallet, testDollars };
 }
 
 /** The network of `scripts/local.sh`, the only one a key from the environment may sign for. */
 const LOCAL = "Standalone Network ; February 2017";
 
-/** Test money for the fees of a hidden account. The request says nothing but its address. */
+/** Test money for fees. The request says nothing but the address. */
 function friendbot(url: string | undefined) {
   return async (address: string) => {
     if (!url) {
@@ -72,23 +78,46 @@ function chainServices(): Services | null {
 
   const network = { rpcUrl, passphrase };
   const recovery = phraseRecovery(localStorage, `recovery:${JSON.stringify([passphrase, vaultId])}`);
+  const chain = chainClient(network);
+  const payFees = friendbot(import.meta.env.VITE_FRIENDBOT_URL);
   const vault = chainVault({
-    chain: chainClient(network),
+    chain,
     passphrase,
     vaultId,
     prover: createProver(),
     recovery,
     storage: localStorage,
-    payFees: friendbot(import.meta.env.VITE_FRIENDBOT_URL),
+    payFees,
   });
-  let connectWallet = () => connectFreighter(passphrase);
-  // For tests without an extension. A production build drops this block, and the key with it.
-  if (import.meta.env.DEV && passphrase === LOCAL) {
-    const secret = import.meta.env.VITE_DEV_WALLET_SECRET;
-    if (secret) connectWallet = async () => keySigner(Keypair.fromSecret(secret), passphrase);
+  const faucetId = import.meta.env.VITE_FAUCET_ID;
+  const testDollars = async (who: Signer) => {
+    // A new wallet has nothing to pay the fee with.
+    await chain.server.getAccount(who.address).catch(() => payFees(who.address));
+    return chain.invoke(who, faucetId, "drip", [new Address(who.address).toScVal()]);
+  };
+  const wallets = walletsFor(passphrase);
+  // For trying the app without an extension. A production build drops this block, and the key with it.
+  if (import.meta.env.DEV && passphrase === LOCAL && import.meta.env.VITE_DEV_WALLET_SECRET) {
+    const person = keySigner(Keypair.fromSecret(import.meta.env.VITE_DEV_WALLET_SECRET), passphrase);
+    wallets.push({
+      id: "test-person",
+      name: "Test person",
+      about: "An account made for this local network. Nothing to install.",
+      connect: async () => person.address,
+      sign: person.sign,
+    });
   }
   const exchange = chainExchange({ ...network, marketId, tokenId });
-  return { demo: false, exchange, vault, recovery, wallet: null, connectWallet };
+  return {
+    demo: false,
+    exchange,
+    vault,
+    recovery,
+    passphrase,
+    wallets,
+    wallet: null,
+    testDollars: faucetId ? testDollars : null,
+  };
 }
 
 let chosen: Promise<Services> | undefined;

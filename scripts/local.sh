@@ -74,16 +74,20 @@ up() {
 
   "$STELLAR" contract build --package market --optimize=false --manifest-path "$ROOT/Cargo.toml"
   "$STELLAR" contract build --package vault --optimize=false --manifest-path "$ROOT/Cargo.toml"
+  "$STELLAR" contract build --package faucet --optimize=false --manifest-path "$ROOT/Cargo.toml"
   local wasm=$CARGO_TARGET_DIR/wasm32v1-none/release
 
   person issuer
   person admin
-  local token market vault
+  local token market vault faucet
   token=$("$STELLAR" contract asset deploy --asset "USDC:$(address issuer)" --source-account pm-issuer)
   market=$("$STELLAR" contract deploy --wasm "$wasm/market.wasm" --source-account pm-admin \
     -- --token "$token" --admin "$(address admin)")
   vault=$("$STELLAR" contract deploy --wasm "$wasm/vault.wasm" --source-account pm-admin \
     -- --token "$token" --market "$market")
+
+  faucet=$("$STELLAR" contract deploy --wasm "$wasm/faucet.wasm" --source-account pm-admin -- --token "$token")
+  send issuer "$token" set_admin --new_admin "$faucet"
 
   cat >"$ENV_FILE" <<END
 VITE_RPC_URL=$HOST/rpc
@@ -91,6 +95,7 @@ VITE_NETWORK_PASSPHRASE=$PASSPHRASE
 VITE_TOKEN_ID=$token
 VITE_MARKET_ID=$market
 VITE_VAULT_ID=$vault
+VITE_FAUCET_ID=$faucet
 VITE_FRIENDBOT_URL=$HOST/friendbot
 END
   echo "up: $HOST/rpc, market $market, vault $vault. Keys in $STELLAR_CONFIG_HOME."

@@ -87,6 +87,7 @@ export type Refusal =
   | "too-many-orders"
   | "bad-input"
   | "cannot-receive"
+  | "wrong-signer"
   | "not-found"
   | "not-admin"
   | "declined"
@@ -100,6 +101,9 @@ export class ExchangeError extends Error {
     super(refusal, options);
   }
 }
+
+/** `now` in Unix seconds. From the closing time on a market takes no new bets. */
+export const isOpen = (market: Market, now: number) => market.result === null && now < market.closesAt;
 
 /** Chance of YES from the prices somebody offers: the middle of the two, or the only one. */
 export function chance({ yes, no }: Market["bestBid"]): number | null {

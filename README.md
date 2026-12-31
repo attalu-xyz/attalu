@@ -34,9 +34,22 @@ The real contracts, on a Stellar network inside Docker on your own machine (need
 ```
 scripts/local.sh up                  # start the network, deploy
 scripts/local.sh seed                # people, markets, trades, deposits: 2 to 3 minutes
-cd web && npm run dev                # signs as a seeded test person, no wallet extension needed
+cd web && npm run dev                # connect as "Test person", no wallet extension needed
 scripts/local.sh down                # remove it all
 ```
+
+To use a wallet of your own there, add the network to it with the addresses in `web/.env.local`, connect, and press
+"Get $1,000 of test dollars".
+
+## Wallets
+
+| Wallet | Tried with this app |
+|---|---|
+| Varial, called Freighter until October 2026 | Extension 5.54.0, on the local network: connect, test dollars, a bet |
+| xBull | Only against a stand-in for its extension |
+| Albedo, on the test network and mainnet only | Not yet |
+
+The wallet signs what you do in public. Hidden accounts sign inside the app, and your wallet never hears of them.
 
 ## What is where
 
@@ -45,6 +58,7 @@ scripts/local.sh down                # remove it all
 | `contracts/market` | Markets, order book, payouts |
 | `contracts/vault` | Takes $10 notes, pays hidden accounts |
 | `contracts/verifier` | Checks the vault's proof on chain |
+| `contracts/faucet` | Hands out test dollars |
 | `prover` | Makes that proof, natively or as WebAssembly in the browser |
 | `web` | The app. No server of ours: it talks to a Stellar RPC node |
 | `scripts` | The local network |
@@ -64,7 +78,8 @@ cd web && npm run check && npm test && npm run e2e        # the app, on demo dat
 scripts/local.sh test                                     # the app's network code, on the local network
 ```
 
-`web/e2e/private-bet.spec.ts` plays a whole private bet on the local network, from deposit to payout.
+`web/e2e/private-bet.spec.ts` plays a whole private bet on the local network, from deposit to payout, and
+`web/e2e/wallet.spec.ts` the first minutes of somebody with an empty wallet.
 
 ## Known limits
 

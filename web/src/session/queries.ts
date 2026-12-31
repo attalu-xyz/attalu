@@ -95,7 +95,7 @@ export function useIsAdmin(): boolean {
   return wallet !== null && wallet.address === data;
 }
 
-function actions({ exchange, vault, recovery }: Services, session: Session) {
+function actions({ exchange, vault, recovery, testDollars }: Services, session: Session) {
   const wallet = (): Signer => {
     if (!session.wallet) throw new NotReady("Connect your wallet first.");
     return session.wallet;
@@ -112,6 +112,7 @@ function actions({ exchange, vault, recovery }: Services, session: Session) {
 
   return {
     connect: () => session.connect(),
+    testDollars: async () => testDollars?.(wallet()),
     open: async (market: NewMarket) => {
       if (session.mode === "private") {
         throw new NotReady("Your wallet signs a new market, for all to see. Switch to public to open one.");

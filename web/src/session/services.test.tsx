@@ -31,14 +31,15 @@ it("signs with the key from the environment on the local network only", async ()
     VITE_DEV_WALLET_SECRET: key.secret(),
   };
   for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+  const names = async () => (await start("/")).wallets.map((w) => w.name);
   const local = await start("/");
-  expect([local.demo, local.wallet, (await local.connectWallet()).address]).toEqual([
+  expect([local.demo, local.wallet, await names()]).toEqual([
     false,
     null,
-    key.publicKey(),
+    ["Varial", "xBull", "Test person"],
   ]);
+  expect(await local.wallets.at(-1)?.connect()).toBe(key.publicKey());
 
   vi.stubEnv("VITE_NETWORK_PASSPHRASE", "Test SDF Network ; September 2015");
-  // Freighter, which is not there.
-  await expect((await start("/")).connectWallet()).rejects.not.toBeUndefined();
+  expect(await names()).toEqual(["Varial", "xBull", "Albedo"]);
 });

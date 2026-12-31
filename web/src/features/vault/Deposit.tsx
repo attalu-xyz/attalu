@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { DOLLAR, type Usd } from "../../exchange/exchange";
 import { useAction } from "../../session/queries";
+import { TestDollars } from "../../session/TestDollars";
 import { Button } from "../../ui/Button/Button";
 import { dollars } from "../../ui/format";
 import { StepInput } from "../../ui/StepInput/StepInput";
@@ -37,7 +38,10 @@ export function Deposit({ wallet, saved }: { wallet: Usd | null; saved: boolean 
           {connect.error && <p role="alert">{connect.error}</p>}
         </>
       ) : most < 10 ? (
-        <p>A note costs $10. Your wallet has {dollars(wallet)}.</p>
+        <>
+          <p>A note costs $10. Your wallet has {dollars(wallet)}.</p>
+          <TestDollars />
+        </>
       ) : (
         <>
           <StepInput

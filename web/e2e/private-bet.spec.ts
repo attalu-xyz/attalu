@@ -160,12 +160,18 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
     });
   async function deposit(dollars: number, notes: number) {
     await page.goto("/vault");
-    await page.getByRole("button", { name: "Connect wallet" }).click();
+    const connect = page.getByRole("button", { name: "Connect wallet" });
+    const amount = page.getByRole("textbox", { name: "Amount" });
+    // Only the first time: a reload comes back to the same wallet.
+    await expect(connect.or(amount)).toBeVisible();
+    if (await connect.isVisible()) {
+      await connect.click();
+      await page.getByRole("button", { name: "Test person" }).click();
+    }
     const short = `${wallet.publicKey().slice(0, 4)}…${wallet.publicKey().slice(-4)}`;
     // Private mode keeps the address off the screen.
     const connected = (await toggle(page).isChecked()) ? "Wallet" : short;
     await expect(page.getByRole("button", { name: connected, exact: true })).toBeVisible();
-    const amount = page.getByRole("textbox", { name: "Amount" });
     await amount.fill(String(dollars));
     await amount.blur();
     await time(`deposit $${dollars}`, async () => {

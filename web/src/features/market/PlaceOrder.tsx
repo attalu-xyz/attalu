@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import type { Account, Order } from "../../exchange/exchange";
 import { useAction } from "../../session/queries";
+import { TestDollars } from "../../session/TestDollars";
 import { useSession } from "../../session/useSession";
 import { Button, buttonClass } from "../../ui/Button/Button";
 import { dollars } from "../../ui/format";
@@ -80,7 +81,7 @@ export function PlaceOrder({ order, quote, account, vault, bet, onSmaller }: Pro
         )
       )}
       {poor && (
-        <Notice kind="warning" title="Not enough money">
+        <Notice kind="warning" title="Not enough money" action={<TestDollars />}>
           This order takes {dollars(cost)} and you have {dollars(available)}. Lower the amount.
         </Notice>
       )}

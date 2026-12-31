@@ -28,7 +28,16 @@ beforeEach(async () => {
   exchange.mint(me.address, 100n * DOLLAR);
   const recovery = localRecovery(localStorage);
   const vault = memoryVault({ exchange, recovery });
-  services = { demo: true, exchange, vault, recovery, wallet: me, connectWallet: async () => me };
+  services = {
+    demo: true,
+    exchange,
+    vault,
+    recovery,
+    wallet: me,
+    passphrase: "",
+    wallets: [],
+    testDollars: null,
+  };
   await exchange.open(me, {
     question: "Will it rain?",
     rules: "YES if the station reports any rain.",
@@ -135,6 +144,36 @@ describe("session and hooks", () => {
     expect(await act(() => result.current.restore.run("no such words"))).toMatchObject({
       words: "Those words are not a recovery phrase. Check the spelling and the order.",
     });
+  });
+
+  it("lets people pick a wallet, comes back to it, and forgets it on disconnect", async () => {
+    // jsdom has no modal dialogs.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+    };
+    const wallet = { name: "Mine", about: "", sign: async (xdr: string) => xdr };
+    const connect = vi.fn().mockRejectedValueOnce(new Error("crashed")).mockResolvedValue("GMINE");
+    services = { ...services, demo: false, wallet: null, wallets: [{ ...wallet, id: "mine", connect }] };
+    const first = app();
+    expect(first.result.current.session.wallet).toBeNull();
+    let ended: unknown;
+    act(() => void first.result.current.connect.run().then((r) => (ended = r)));
+    const mine = await screen.findByRole("button", { name: /Mine/ });
+    await act(async () => mine.click());
+    expect(screen.getByText("Something went wrong. Try again.")).toBeTruthy();
+    expect(ended).toBeUndefined();
+    await act(async () => mine.click());
+    expect([first.result.current.session.wallet?.address, ended]).toMatchObject(["GMINE", { ok: true }]);
+    first.unmount();
+
+    const second = app();
+    expect(second.result.current.session.wallet?.address).toBe("GMINE");
+    act(() => second.result.current.session.disconnect());
+    second.unmount();
+    expect(app().result.current.session.wallet).toBeNull();
   });
 
   it("says so when no network is configured", async () => {

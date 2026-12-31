@@ -32,6 +32,11 @@ The app has no server, but it asks an RPC node, and that node can learn much mor
 
 A VPN or Tor hides your IP address, not the timing of these requests. Your own node closes these leaks.
 
+**Your wallet**
+
+It learns that you use this app, and may tell its maker's servers. It signs your deposits and public bets, and is
+never asked about hidden accounts.
+
 **Fees**
 
 A new hidden account needs a little XLM. On local and test networks it comes from friendbot, never from your

@@ -15,7 +15,7 @@ export function Sheet({ open, onClose, title, children }: Props) {
   const id = useId();
   useEffect(() => {
     if (open && !ref.current?.open) ref.current?.showModal();
-    if (!open) ref.current?.close();
+    if (!open && ref.current?.open) ref.current.close();
   }, [open]);
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the click closes on the backdrop; Escape does it from the keyboard

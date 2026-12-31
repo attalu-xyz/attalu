@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { explain } from "../session/refusals";
+import { TestDollars } from "../session/TestDollars";
 import { useSession } from "../session/useSession";
 import { Button } from "../ui/Button/Button";
 import { Sheet } from "../ui/Sheet/Sheet";
@@ -35,6 +36,7 @@ export function Account() {
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Your wallet">
         <Who address={wallet.address} />
+        <TestDollars />
         <Button
           variant="quiet"
           onClick={() => {

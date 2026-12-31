@@ -1,0 +1,29 @@
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.wallet {
+  display: grid;
+  gap: var(--s1);
+  width: 100%;
+  padding: var(--s4) var(--s2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.wallet:hover,
+.wallet[aria-busy] {
+  background: var(--raised);
+}
+.wallet strong {
+  font-size: var(--text-l);
+}
+.wallet span {
+  color: var(--ink-soft);
+}
