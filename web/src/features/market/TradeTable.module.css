@@ -1,0 +1,27 @@
+.details summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  font-weight: 600;
+  cursor: pointer;
+}
+.scroll {
+  max-height: 20rem;
+  overflow: auto;
+}
+.scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.scroll th,
+.scroll td {
+  padding: var(--s2) var(--s3) var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.scroll th {
+  position: sticky;
+  top: 0;
+  background: var(--ground);
+}

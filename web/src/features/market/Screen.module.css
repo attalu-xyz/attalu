@@ -1,0 +1,80 @@
+.screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+  align-items: start;
+  gap: var(--s7);
+  padding-top: var(--s6);
+}
+.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s7);
+}
+.column section,
+.aside,
+.merge,
+.claim,
+.resolve {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  align-content: start;
+  gap: var(--s4);
+}
+.aside {
+  position: sticky;
+  top: var(--s4);
+  max-height: calc(100dvh - 2 * var(--s4));
+  overflow: auto;
+  padding: var(--s1);
+}
+.chance p {
+  color: var(--ink-soft);
+}
+.rules {
+  max-width: 40rem;
+  font-size: var(--text-l);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--s2) var(--s5);
+  margin: 0;
+}
+.facts dt {
+  color: var(--ink-soft);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.orders {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.orders li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-block: var(--s2);
+  border-bottom: 1px solid var(--line);
+}
+.balance {
+  color: var(--ink-soft);
+}
+/* The phone's bar must not cover the end of the page. */
+@media (max-width: 56rem) {
+  .screen {
+    padding-bottom: var(--s7);
+  }
+}

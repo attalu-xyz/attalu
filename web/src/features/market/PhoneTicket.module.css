@@ -1,0 +1,13 @@
+.bar {
+  position: fixed;
+  z-index: 2;
+  inset: auto 0 var(--nav-height, 0px);
+  display: flex;
+  gap: var(--s3);
+  padding: var(--s3) var(--gutter);
+  border-top: 1px solid var(--line);
+  background: var(--ground);
+}
+.bar > * {
+  flex: 1;
+}

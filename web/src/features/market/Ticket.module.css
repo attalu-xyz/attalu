@@ -1,0 +1,58 @@
+.ticket,
+.progress {
+  display: grid;
+  gap: var(--s4);
+  min-width: 0;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.price > p {
+  align-self: center;
+  font-weight: 600;
+}
+.summary {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.summary div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4);
+}
+.summary dt {
+  color: var(--ink-soft);
+}
+.summary dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+.summary .main dt {
+  color: var(--ink);
+  font-weight: 600;
+}
+.summary .main dd {
+  font-size: var(--text-xl);
+  font-weight: 800;
+}
+.fine {
+  font-size: var(--text-s);
+  color: var(--ink-soft);
+}
+.go {
+  width: 100%;
+}

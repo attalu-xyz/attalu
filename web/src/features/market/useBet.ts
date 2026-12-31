@@ -1,0 +1,71 @@
+import { useRef, useState } from "react";
+import { ExchangeError, type Order } from "../../exchange/exchange";
+import { useAction } from "../../session/queries";
+import { explain } from "../../session/refusals";
+import type { Mode } from "../../session/session";
+import { useSession } from "../../session/useSession";
+import { toast } from "../../ui/Toaster/toast";
+import type { FundStep } from "../../vault/vault";
+
+export interface Run {
+  mode: Mode;
+  order: Order;
+  /** Notes this run moves before betting. */
+  notes: number;
+  note: number;
+  step: FundStep | "bet";
+  error: string | null;
+  /** The refusal was for meeting too many resting orders. */
+  tooMany: boolean;
+  done: string;
+}
+
+const TOO_MANY = explain(new ExchangeError("too-many-matches"));
+
+/**
+ * Move notes, then bet. Lives in the screen, so closing the phone's sheet loses nothing; a reload
+ * is covered by the account's balance, which says how much is still to move.
+ */
+export function useBet(marketId: number, onDone: () => void) {
+  const { mode } = useSession();
+  const fund = useAction("fund");
+  const place = useAction("place");
+  const [run, setRun] = useState<Run | null>(null);
+  const now = useRef(mode);
+  now.current = mode;
+
+  async function go(start: Run) {
+    let at = start;
+    const show = (part: Partial<Run>) => {
+      at = { ...at, ...part };
+      setRun(at);
+    };
+    show({ error: null, tooMany: false });
+    if (at.step !== "bet") {
+      const moved = await fund.run(marketId, at.notes, (step, note) => show({ step, note }));
+      if (!moved.ok) return show({ error: moved.words });
+      show({ step: "bet" });
+    }
+    // Writes sign for whatever mode is on when they run: a private bet must never go out in public.
+    if (now.current !== at.mode) {
+      return show({ error: "You switched mode, so the bet was not placed. Switch back to place it." });
+    }
+    const placed = await place.run(marketId, at.order);
+    if (!placed.ok) return show({ error: placed.words, tooMany: placed.words === TOO_MANY });
+    setRun(null);
+    toast(at.done);
+    onDone();
+  }
+
+  return {
+    /** The run of this mode; the other mode's stays out of sight. */
+    run: run?.mode === mode ? run : null,
+    busy: fund.busy || place.busy,
+    start: (order: Order, notes: number, done: string) =>
+      go({ mode, order, notes, done, note: 1, step: notes ? "proving" : "bet", error: null, tooMany: false }),
+    retry: () => run && go(run),
+    drop: () => setRun(null),
+  };
+}
+
+export type Bet = ReturnType<typeof useBet>;
