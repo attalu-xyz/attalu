@@ -53,13 +53,15 @@
 .switch[aria-checked="true"]:is(:hover, :focus-visible) .sun::after {
   translate: 14% -6%;
 }
-/* Phones: the colour of the whole page says which mode it is. */
+/* Phones have no room beside the sun, so its name goes under it; the colour of the page says on or off. */
 @media (max-width: 56rem) {
-  .words {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .switch {
+    flex-direction: column-reverse;
+    gap: var(--s1);
+    font-size: var(--text-s);
+    line-height: 1.2;
+  }
+  .state {
+    display: none;
   }
 }

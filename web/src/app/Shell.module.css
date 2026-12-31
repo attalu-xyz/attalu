@@ -109,7 +109,7 @@
     padding-bottom: var(--nav-height);
   }
   .bar {
-    gap: var(--s4);
+    gap: var(--s3);
   }
   .brand {
     margin-right: auto;
@@ -150,5 +150,19 @@
   .nav a[aria-current="page"] {
     border-top-color: var(--ink);
     color: var(--ink);
+  }
+}
+
+/* The narrowest phones: smaller words, so that the brand, the wallet and the sun still share a line. */
+@media (max-width: 22rem) {
+  .brand {
+    font-size: var(--text-m);
+  }
+  .account {
+    min-width: 7rem;
+  }
+  .account button {
+    padding-inline: var(--s1);
+    font-size: var(--text-s);
   }
 }

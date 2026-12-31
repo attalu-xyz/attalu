@@ -75,7 +75,7 @@ test("the second night falls like the first: the day page stays until the shadow
   }
 });
 
-for (const width of [360, 390, 1280]) {
+for (const width of [320, 360, 390, 1280]) {
   test(`a flip moves nothing in the header at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -168,14 +168,19 @@ test("keyboard alone: skip, move, flip, and the dialog gives focus back", async 
   await expect(page.getByRole("radio", { name: "No" })).toBeChecked();
 });
 
-test("no sideways scroll at 360px", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ["/markets?demo", "/kit?demo", "/nowhere?demo"]) {
-    await page.goto(path);
-    await expect(page.locator("h1")).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360);
-  }
-});
+for (const width of [320, 360, 390]) {
+  test(`at ${width}px the sun has its name and nothing scrolls sideways`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    for (const path of ["/markets?demo", "/kit?demo", "/nowhere?demo"]) {
+      await page.goto(path);
+      await expect(page.locator("h1")).toBeVisible();
+      await expect(toggle(page).getByText("Private", { exact: true })).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(
+        width,
+      );
+    }
+  });
+}
 
 test("the tab is named after the screen, on a direct load and after a click", async ({ page }) => {
   await page.goto("/markets?demo");
