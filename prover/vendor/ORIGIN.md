@@ -11,6 +11,7 @@ Changed in the copy:
 - the features `test-config`, `log`, `program`, `profile`, `costs` and `trace` are gone
   from the manifests, so the code behind them is dead, and `prover-c`'s `cheat.rs` and
   `simulator.rs` are deleted;
+- `proof_hash::sha` always uses the `sha2` crate; on wasm32 it called a host function of our measurements;
 - `parallel` (threads) is no longer a default feature, for browsers.
 
 No other source line differs. Plonky3 (MIT OR Apache-2.0) is not copied: Cargo fetches

@@ -18,7 +18,7 @@ getrandom = { version = "0.4", features = ["wasm_js"] }
 
 [workspace]
 resolver = "3"
-members = ["vendor/*"]
+members = ["vendor/*", "web"]
 
 # What the vendored crates inherit; see vendor/ORIGIN.md.
 [workspace.package]

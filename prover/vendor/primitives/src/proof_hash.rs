@@ -57,24 +57,11 @@ pub const fn proof_rate<S: Suite>() -> usize {
 /// SHA-256 with a one-byte domain tag (agent-opt experiment): 0 absorb,
 /// 1 squeeze, 2 leaf, 3 node.
 pub fn sha(tag: u8, parts: &[&[u8]]) -> [u8; 32] {
-    #[cfg(target_arch = "wasm32")]
-    {
-        #[link(wasm_import_module = "h")]
-        unsafe extern "C" { fn sha256(p: *const u8, n: usize, out: *mut u8); }
-        let mut b = vec![tag];
-        parts.iter().for_each(|p| b.extend_from_slice(p));
-        let mut o = [0u8; 32];
-        unsafe { sha256(b.as_ptr(), b.len(), o.as_mut_ptr()) };
-        return o;
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    {
     use sha2::Digest as _;
     let mut h = sha2::Sha256::new();
     h.update([tag]);
     parts.iter().for_each(|p| h.update(p));
     h.finalize().into()
-    }
 }
 fn le<F: PrimeField64>(x: &[F]) -> Vec<u8> {
     x.iter().flat_map(|x| u32::try_from(x.as_canonical_u64()).expect("31-bit field").to_le_bytes()).collect()
