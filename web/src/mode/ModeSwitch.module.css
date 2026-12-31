@@ -5,50 +5,61 @@
   min-height: var(--target);
   padding: 0;
   border: 0;
-  border-radius: var(--radius);
-  background: none;
-  text-align: left;
-  line-height: 1.25;
-}
-.track {
-  position: relative;
-  flex: none;
-  width: 4rem;
-  height: 2.25rem;
   border-radius: 2rem;
-  background: var(--on-field);
-  transition:
-    background-color var(--slow) var(--ease),
-    box-shadow var(--slow) var(--ease);
-}
-.sun {
-  position: absolute;
-  inset: 0.25rem auto 0.25rem 0.25rem;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--ground);
-  /* Light on dark looks larger than dark on light: a little smaller, and the two look the same. */
-  transform: scale(0.93);
-  transition:
-    transform var(--slow) var(--ease),
-    background-color var(--slow) var(--ease);
-}
-[aria-checked="true"] .track {
-  background: var(--corona);
-  box-shadow: 0 0 0.75rem color-mix(in srgb, var(--corona) 45%, transparent);
-}
-[aria-checked="true"] .sun {
-  background: var(--moon);
-  transform: translateX(1.75rem);
+  background: none;
+  font-weight: 600;
 }
 .words {
-  display: grid;
+  display: flex;
+  gap: 0.3em;
 }
-.name {
+/* "on" and "off" take the same room, so a flip moves nothing. */
+.state {
+  width: 1.7em;
   font-weight: 800;
+  text-align: left;
 }
-/* Two sentences of different length must not move the header when flipped. */
-.means {
-  min-width: 11.5rem;
-  font-size: var(--text-s);
+.sun {
+  position: relative;
+  flex: none;
+  width: var(--target);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--ground);
+  box-shadow: 0 0 var(--s4) var(--s1) color-mix(in srgb, var(--ground) 70%, transparent);
+}
+/* The moon waits off the sun and takes a bite when one reaches for it. */
+.sun::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--moon);
+  translate: 105% -35%;
+  transition: translate var(--slow) var(--ease);
+}
+[aria-checked="true"] .sun {
+  background: var(--corona);
+  box-shadow: 0 0 var(--s4) 1px color-mix(in srgb, var(--corona) 60%, transparent);
+}
+.switch:is(:hover, :focus-visible) .sun::after {
+  translate: 68% -24%;
+}
+.switch[aria-checked="true"] .sun::after {
+  inset: 2px;
+  translate: none;
+}
+.switch[aria-checked="true"]:is(:hover, :focus-visible) .sun::after {
+  translate: 14% -6%;
+}
+/* Phones: the colour of the whole page says which mode it is. */
+@media (max-width: 56rem) {
+  .words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }

@@ -12,7 +12,6 @@ interface Props {
 export function PageHeader({ title, lead, children }: Props) {
   return (
     <div className={styles.field}>
-      <span className={styles.disc} aria-hidden="true" />
       <div className={`wrap ${styles.inner}`}>
         <h1 tabIndex={-1}>{title}</h1>
         {lead && <p className={styles.lead}>{lead}</p>}

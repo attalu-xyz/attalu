@@ -63,6 +63,11 @@
   border-bottom-color: currentColor;
   font-weight: 800;
 }
+/* The button says "Connect", an address or "Wallet": the same width for each. */
+.account {
+  display: grid;
+  min-width: 10.5rem;
+}
 .demo {
   margin: 0;
   padding: var(--s1) var(--gutter);
@@ -89,7 +94,7 @@
   max-width: 40rem;
 }
 
-/* Phones: the switch gets its own line and the nav sits under the thumb. */
+/* Phones: the nav sits under the thumb. */
 @media (max-width: 56rem) {
   :root {
     --nav-height: calc(3.5rem + env(safe-area-inset-bottom));
@@ -98,13 +103,16 @@
     padding-bottom: var(--nav-height);
   }
   .bar {
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--s2) var(--s4);
+    gap: var(--s4);
   }
-  .mode {
-    order: 1;
-    width: 100%;
+  .brand {
+    margin-right: auto;
+  }
+  .account {
+    min-width: 8.5rem;
+  }
+  .account button {
+    padding-inline: var(--s3);
   }
   .nav {
     position: fixed;

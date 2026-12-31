@@ -49,12 +49,16 @@ export function Shell() {
               </NavLink>
             ))}
           </nav>
-          <div className={styles.mode}>
-            <ModeSwitch />
-          </div>
-          <div className={styles.account}>
-            <Account />
-          </div>
+          {/* The landing page has its own big sun, and nothing to pay for. */}
+          {pathname !== "/" && (
+            <>
+              <div className={styles.account}>
+                <Account />
+              </div>
+              {/* Last, so that nothing beside it can push it around. */}
+              <ModeSwitch />
+            </>
+          )}
         </div>
       </header>
       <main id="main" ref={main} tabIndex={-1} className={styles.main}>
