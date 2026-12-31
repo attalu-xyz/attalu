@@ -1,0 +1,177 @@
+/** What screens read and write. They never handle a signer or look at the mode. */
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
+import type { NewMarket, Order, Side, Signer } from "../exchange/exchange";
+import type { FundStep } from "../vault/vault";
+import { explain, NotReady } from "./refusals";
+import { type Services, useServices } from "./services";
+import type { Session } from "./session";
+import { useSession } from "./useSession";
+
+export function useMarkets() {
+  const { exchange } = useServices();
+  return useQuery({ queryKey: ["markets"], queryFn: () => exchange.markets() });
+}
+export function useMarket(id: number) {
+  const { exchange } = useServices();
+  return useQuery({ queryKey: ["market", id], queryFn: () => exchange.market(id) });
+}
+export function useBook(id: number, side: Side) {
+  const { exchange } = useServices();
+  return useQuery({ queryKey: ["book", id, side], queryFn: () => exchange.book(id, side) });
+}
+export function useTrades(id: number) {
+  const { exchange } = useServices();
+  return useQuery({ queryKey: ["trades", id], queryFn: () => exchange.trades(id) });
+}
+
+/** The account that bets in this market in the current mode; `data` is null if there is none yet. */
+export function useAccount(marketId: number) {
+  const { exchange } = useServices();
+  const session = useSession();
+  return useQuery({
+    queryKey: ["account", session.mode, session.wallet?.address, marketId],
+    queryFn: async () => {
+      const signer = await session.signerFor(marketId);
+      return signer ? exchange.account(signer.address) : null;
+    },
+  });
+}
+
+/**
+ * For the portfolio: the wallet's account (`marketId` null) in public mode, the hidden accounts
+ * that hold something in private mode. Pass `marketId` on to `withdraw`.
+ */
+export function useAccounts() {
+  const { exchange } = useServices();
+  const session = useSession();
+  return useQuery({
+    queryKey: ["accounts", session.mode, session.wallet?.address],
+    queryFn: async () => {
+      const all = await Promise.all(
+        (await session.accounts()).map(async (a) => ({ ...a, account: await exchange.account(a.address) })),
+      );
+      return all.filter(
+        ({ marketId, account: a }) =>
+          marketId === null || a.balance || a.wallet || a.positions.length || a.orders.length,
+      );
+    },
+  });
+}
+
+export function useVault() {
+  const { exchange, vault, recovery } = useServices();
+  const { wallet } = useSession();
+  return useQuery({
+    queryKey: ["vault", wallet?.address],
+    queryFn: async () => ({
+      crowd: await vault.crowd(),
+      notes: await vault.notes(),
+      /** Whether the recovery phrase was saved: no deposit before that. */
+      saved: recovery.isSaved(),
+      /** Dollars in the connected wallet, which deposits are paid from. */
+      wallet: wallet ? (await exchange.account(wallet.address)).wallet : null,
+    }),
+  });
+}
+
+export function useIsAdmin(): boolean {
+  const { exchange } = useServices();
+  const { wallet } = useSession();
+  const { data } = useQuery({ queryKey: ["admin"], queryFn: () => exchange.admin() });
+  return wallet !== null && wallet.address === data;
+}
+
+function actions({ exchange, vault, recovery }: Services, session: Session) {
+  const wallet = (): Signer => {
+    if (!session.wallet) throw new NotReady("Connect your wallet first.");
+    return session.wallet;
+  };
+  const signer = async (marketId: number): Promise<Signer> => {
+    if (session.mode === "public") return wallet();
+    const hidden = await session.signerFor(marketId);
+    if (!hidden) throw new NotReady("Set up your vault first.");
+    return hidden;
+  };
+  const saved = () => {
+    if (!recovery.isSaved()) throw new NotReady("Save your recovery phrase first.");
+  };
+
+  return {
+    connect: () => session.connect(),
+    open: async (market: NewMarket) => {
+      if (session.mode === "private") {
+        throw new NotReady("Your wallet signs a new market, for all to see. Switch to public to open one.");
+      }
+      return exchange.open(wallet(), market);
+    },
+    place: async (marketId: number, order: Order) => exchange.place(await signer(marketId), marketId, order),
+    cancel: async (marketId: number, orderId: number) => exchange.cancel(await signer(marketId), orderId),
+    merge: async (marketId: number, qty: number) => exchange.merge(await signer(marketId), marketId, qty),
+    claim: async (marketId: number) => exchange.claim(await signer(marketId), marketId),
+    /** `marketId` as `useAccounts` gives it. */
+    withdraw: async (marketId: number | null) => {
+      if (marketId !== null) return exchange.withdraw(await signer(marketId));
+      if (session.mode === "private") throw new NotReady("Pick the hidden account to withdraw from.");
+      return exchange.withdraw(wallet());
+    },
+    resolve: async (marketId: number, result: Side) => exchange.resolve(wallet(), marketId, result),
+    deposit: async (count: number) => {
+      saved();
+      await vault.deposit(wallet(), count);
+    },
+    fund: async (marketId: number, count: number, onStep: (step: FundStep, note: number) => void) => {
+      saved();
+      await vault.fund(marketId, count, onStep);
+    },
+    confirmSaved: async () => recovery.confirmSaved(),
+    restore: async (phrase: string) => {
+      try {
+        recovery.restore(phrase);
+      } catch {
+        throw new NotReady("Those words are not a recovery phrase. Check the spelling and the order.");
+      }
+    },
+  };
+}
+
+type Actions = ReturnType<typeof actions>;
+export type Outcome<T> = { ok: true; value: T } | { ok: false; words: string };
+
+/**
+ * One write. `run` never rejects; `error` holds the words of the last failure. While one run is
+ * going, another on the same hook is refused, so a double click cannot bet twice.
+ */
+export function useAction<K extends keyof Actions>(name: K) {
+  const services = useServices();
+  const session = useSession();
+  const client = useQueryClient();
+  const running = useRef(false);
+  const mutation = useMutation({
+    mutationFn: (args: Parameters<Actions[K]>) => {
+      const action = actions(services, session)[name] as (
+        ...a: Parameters<Actions[K]>
+      ) => ReturnType<Actions[K]>;
+      return action(...args) as Promise<Awaited<ReturnType<Actions[K]>>>;
+    },
+    // Any write can move prices, books and money, and a failed one may have done part of its work.
+    onSettled: () => client.invalidateQueries(),
+  });
+
+  return {
+    async run(...args: Parameters<Actions[K]>): Promise<Outcome<Awaited<ReturnType<Actions[K]>>>> {
+      if (running.current) return { ok: false, words: "Still working on the last step." };
+      running.current = true;
+      try {
+        return { ok: true, value: await mutation.mutateAsync(args) };
+      } catch (error) {
+        return { ok: false, words: explain(error) };
+      } finally {
+        running.current = false;
+      }
+    },
+    busy: mutation.isPending,
+    error: mutation.error ? explain(mutation.error) : null,
+    reset: mutation.reset,
+  };
+}

@@ -1,0 +1,27 @@
+/** Every failure in words a person can act on. */
+import { ExchangeError, type Refusal } from "../exchange/exchange";
+
+const WORDS: Record<Refusal, string> = {
+  "not-enough-money": "Not enough money for this. Lower the amount or add money first.",
+  "not-enough-tickets": "You do not have that many tickets. Lower the number.",
+  closed: "This market has closed to new bets.",
+  "already-resolved": "This market already has its result. Claim your winnings instead.",
+  "too-early": "This is not possible until the market has closed or has its result.",
+  "too-many-matches": "Your order meets too many others at once. Try a smaller amount.",
+  "price-full": "No more orders fit at this price. Try another price.",
+  "too-many-orders": "You have too many open orders in this market. Cancel one first.",
+  "bad-input": "Something in the form is not allowed. Check the values and try again.",
+  "not-found": "That market or order is no longer there. Refresh and try again.",
+  "not-admin": "Only the admin can do this.",
+  declined: "The signature was declined, so nothing changed.",
+  offline: "Could not reach the network. Check your connection and try again.",
+  unknown: "Something went wrong. Try again.",
+};
+
+/** A refusal of the app's own, already in words. */
+export class NotReady extends Error {}
+
+export function explain(error: unknown): string {
+  if (error instanceof NotReady) return error.message;
+  return WORDS[error instanceof ExchangeError ? error.refusal : "unknown"];
+}

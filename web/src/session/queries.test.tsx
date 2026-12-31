@@ -1,0 +1,138 @@
+import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DOLLAR, type Signer } from "../exchange/exchange";
+import { memoryExchange } from "../exchange/memory";
+import { localRecovery, memoryVault } from "../vault/memory";
+import { useAccount, useAccounts, useAction, useIsAdmin, useVault } from "./queries";
+import { SessionProvider } from "./SessionProvider";
+import { type Services, ServicesProvider } from "./services";
+import type { Mode } from "./session";
+import { useSession } from "./useSession";
+
+const me: Signer = { address: "GME", sign: async (xdr) => xdr };
+let services: Services;
+let mode: Mode;
+
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <ServicesProvider services={services}>
+    <SessionProvider mode={mode}>{children}</SessionProvider>
+  </ServicesProvider>
+);
+const order = { action: "buy", side: "yes", price: 50, qty: 4 } as const;
+
+beforeEach(async () => {
+  localStorage.clear();
+  mode = "public";
+  const exchange = memoryExchange({ admin: "GADMIN" });
+  exchange.mint(me.address, 100n * DOLLAR);
+  const recovery = localRecovery(localStorage);
+  const vault = memoryVault({ exchange, recovery });
+  services = { demo: true, exchange, vault, recovery, wallet: me, connectWallet: async () => me };
+  await exchange.open(me, {
+    question: "Will it rain?",
+    rules: "YES if the station reports any rain.",
+    source: "weather.example",
+    closesAt: Math.floor(Date.now() / 1000) + 3600,
+  });
+});
+afterEach(cleanup);
+
+const app = () =>
+  renderHook(
+    () => ({
+      session: useSession(),
+      account: useAccount(1),
+      accounts: useAccounts(),
+      vault: useVault(),
+      admin: useIsAdmin(),
+      place: useAction("place"),
+      open: useAction("open"),
+      deposit: useAction("deposit"),
+      fund: useAction("fund"),
+      withdraw: useAction("withdraw"),
+      confirm: useAction("confirmSaved"),
+      restore: useAction("restore"),
+      connect: useAction("connect"),
+    }),
+    { wrapper },
+  );
+
+describe("session and hooks", () => {
+  it("signs with the wallet in public mode and shows the change", async () => {
+    const { result } = app();
+    await waitFor(() => expect(result.current.account.data?.orders).toEqual([]));
+    await act(() => result.current.place.run(1, order));
+    await waitFor(() => expect(result.current.account.data?.orders).toHaveLength(1));
+    expect(result.current.accounts.data).toMatchObject([{ address: "GME", marketId: null }]);
+    expect([result.current.admin, result.current.vault.data?.wallet]).toEqual([false, 98n * DOLLAR]);
+  });
+
+  it("gives refusals in words and keeps the last one", async () => {
+    const { result } = app();
+    const outcome = await act(() => result.current.place.run(1, { ...order, qty: 1000 }));
+    const words = "Not enough money for this. Lower the amount or add money first.";
+    expect(outcome).toEqual({ ok: false, words });
+    await waitFor(() => expect(result.current.place.error).toBe(words));
+  });
+
+  it("refuses a second run while the first is going", async () => {
+    const { result } = app();
+    const [first, second] = await act(() =>
+      Promise.all([result.current.place.run(1, order), result.current.place.run(1, order)]),
+    );
+    expect([first?.ok, second?.ok]).toEqual([true, false]);
+    expect((await services.exchange.account("GME")).orders).toHaveLength(1);
+  });
+
+  it("asks to connect after disconnecting, and connects again", async () => {
+    const { result } = app();
+    act(() => result.current.session.disconnect());
+    expect(await act(() => result.current.place.run(1, order))).toEqual({
+      ok: false,
+      words: "Connect your wallet first.",
+    });
+    await act(() => result.current.connect.run());
+    expect(result.current.session.wallet).toBe(me);
+  });
+
+  it("bets from the hidden account in private mode, never the wallet", async () => {
+    mode = "private";
+    const { result } = app();
+    await waitFor(() => expect(result.current.account.data).toBeNull());
+    expect(await result.current.session.signerFor(1)).toBeNull();
+    expect(services.recovery.exists()).toBe(false);
+    expect(await act(() => result.current.place.run(1, order))).toMatchObject({
+      words: "Set up your vault first.",
+    });
+    expect((await act(() => result.current.open.run({} as never))).ok).toBe(false);
+    expect((await act(() => result.current.withdraw.run(null))).ok).toBe(false);
+    expect(await act(() => result.current.deposit.run(1))).toMatchObject({
+      words: "Save your recovery phrase first.",
+    });
+
+    services.recovery.phrase();
+    await act(() => result.current.confirm.run());
+    await act(() => result.current.deposit.run(2));
+    await act(() => result.current.fund.run(1, 1, () => {}));
+    await act(() => result.current.place.run(1, order));
+    await waitFor(() => expect(result.current.accounts.data).toHaveLength(1));
+    const hidden = (await services.vault.account(1)).address;
+    expect(result.current.accounts.data?.[0]).toMatchObject({ address: hidden, marketId: 1 });
+    expect(result.current.account.data?.orders).toHaveLength(1);
+    expect((await services.exchange.account("GME")).orders).toEqual([]);
+    expect(await act(() => result.current.withdraw.run(1))).toEqual({ ok: true, value: 8n * DOLLAR });
+  });
+
+  it("explains a wrong recovery phrase", async () => {
+    const { result } = app();
+    expect(await act(() => result.current.restore.run("no such words"))).toMatchObject({
+      words: "Those words are not a recovery phrase. Check the spelling and the order.",
+    });
+  });
+
+  it("says so when no network is configured", async () => {
+    render(<ServicesProvider>app</ServicesProvider>);
+    expect((await screen.findByRole("alert")).textContent).toContain("not configured");
+  });
+});
