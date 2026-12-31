@@ -117,7 +117,8 @@ export interface Exchange {
   book(id: number, side: Side): Promise<Book>;
   /** Oldest first, as far back as the network remembers. */
   trades(id: number): Promise<Trade[]>;
-  account(address: string): Promise<Account>;
+  /** With `marketId`, tickets and orders of that market only, which asks the network far less. */
+  account(address: string, marketId?: number): Promise<Account>;
 
   open(who: Signer, market: NewMarket): Promise<number>;
   /** Pays from the balance first, then from the wallet. Returns the resting order, if any is left. */

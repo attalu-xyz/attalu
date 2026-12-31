@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DOLLAR, type Signer } from "../exchange/exchange";
 import { memoryExchange } from "../exchange/memory";
 import { localRecovery, memoryVault } from "../vault/memory";
-import { useAccount, useAccounts, useAction, useIsAdmin, useVault } from "./queries";
+import { useAccount, useAccounts, useAction, useIsAdmin, useVault, useWalletDollars } from "./queries";
 import { SessionProvider } from "./SessionProvider";
 import { type Services, ServicesProvider } from "./services";
 import type { Mode } from "./session";
@@ -45,6 +45,7 @@ const app = () =>
       account: useAccount(1),
       accounts: useAccounts(),
       vault: useVault(),
+      dollars: useWalletDollars(),
       admin: useIsAdmin(),
       place: useAction("place"),
       open: useAction("open"),
@@ -65,7 +66,7 @@ describe("session and hooks", () => {
     await act(() => result.current.place.run(1, order));
     await waitFor(() => expect(result.current.account.data?.orders).toHaveLength(1));
     expect(result.current.accounts.data).toMatchObject([{ address: "GME", marketId: null }]);
-    expect([result.current.admin, result.current.vault.data?.wallet]).toEqual([false, 98n * DOLLAR]);
+    expect([result.current.admin, result.current.dollars.data]).toEqual([false, 98n * DOLLAR]);
   });
 
   it("gives refusals in words and keeps the last one", async () => {

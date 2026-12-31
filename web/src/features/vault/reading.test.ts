@@ -10,6 +10,7 @@ test("hiding is called weak below 20 deposits and not from 20 on", () => {
 test("only whole notes the wallet can pay for", () => {
   expect(mostDollars(9n * DOLLAR)).toBe(0);
   expect(mostDollars(59n * DOLLAR)).toBe(50);
+  expect(mostDollars(5000n * DOLLAR)).toBe(900);
 });
 
 test("the quiz asks three different words in order and offers the right one", () => {

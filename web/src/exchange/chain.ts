@@ -204,8 +204,8 @@ export function chainExchange({ marketId: contract, tokenId: token, ...network }
       return [...trades];
     },
 
-    account: async (who) => {
-      const ids = upTo(await count());
+    account: async (who, marketId) => {
+      const ids = marketId === undefined ? upTo(await count()) : [marketId];
       // The balance comes with the tickets of any market, also one that does not exist yet.
       const holdings = (ids.length ? ids : [1]).map(async (id) => {
         const [tickets, balance] = await view<[{ yes: bigint; no: bigint }, bigint]>("holdings", [
@@ -214,7 +214,7 @@ export function chainExchange({ marketId: contract, tokenId: token, ...network }
         ]);
         return { marketId: id, yes: Number(tickets.yes), no: Number(tickets.no), balance };
       });
-      // shortcut: two calls a market; read the entries in bulk when there are hundreds of markets.
+      // shortcut: two calls a market without `marketId`; read the entries in bulk when there are hundreds of markets.
       const [money, held, orders] = await Promise.all([
         wallet(who),
         Promise.all(holdings),

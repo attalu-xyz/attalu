@@ -218,16 +218,16 @@ export function memoryExchange({
         find(s, id);
         return (s.trades.get(id) ?? []).map((t) => ({ ...t }));
       }),
-    account: (address) =>
+    account: (address, only) =>
       read(
         (s): Account => ({
           balance: s.balance.get(address) ?? 0n,
           wallet: s.wallet.get(address) ?? 0n,
           positions: [...s.markets.keys()]
             .map((marketId) => ({ marketId, ...holding(s, marketId, address) }))
-            .filter((p) => p.yes > 0 || p.no > 0),
+            .filter((p) => (p.yes > 0 || p.no > 0) && (only === undefined || p.marketId === only)),
           orders: [...s.orders]
-            .filter(([, o]) => o.owner === address)
+            .filter(([, o]) => o.owner === address && (only === undefined || o.marketId === only))
             .map(([id, o]) => ({
               id,
               marketId: o.marketId,

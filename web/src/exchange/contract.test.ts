@@ -69,7 +69,10 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
       expect([await has(a), await has(b), await pairs()]).toEqual([[30, 0], [0, 30], 30]);
       expect([await spent(a), await spent(b)]).toEqual([cents(6000), cents(1200)]);
       expect((await account(b)).balance).toBe(cents(150));
-      expect((await account(a)).orders).toEqual([{ id: rest, marketId: id, ...buy("yes", 60, 70) }]);
+      const mine = await account(a);
+      expect(mine.orders).toEqual([{ id: rest, marketId: id, ...buy("yes", 60, 70) }]);
+      expect(await x.account(a.address, id)).toEqual(mine);
+      expect(await x.account(a.address, id + 1)).toEqual({ ...mine, positions: [], orders: [] });
       expect((await x.market(id)).bestBid).toEqual({ yes: 60, no: null });
       expect(await x.book(id, "yes")).toEqual({ bids: [{ price: 60, qty: 70 }], asks: [] });
       expect(await x.book(id, "no")).toEqual({ bids: [], asks: [{ price: 40, qty: 70 }] });

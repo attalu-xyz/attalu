@@ -9,10 +9,8 @@ import { ExchangeError, type Signer } from "../exchange/exchange";
 import type { Prover } from "./prover/client";
 import { createTree } from "./prover/tree";
 import { type Keys, keysOf } from "./recovery";
-import type { Recovery, Vault } from "./vault";
+import { MOST_NOTES, type Recovery, type Vault } from "./vault";
 
-/** A note costs two ledger writes and the network allows a transaction 200, so 98 notes just fit. */
-const MOST_AT_ONCE = 90;
 /** Leaves in one answer of the contract. */
 const PAGE = 100;
 /** This many numbers in a row without a note on chain end the search. */
@@ -186,7 +184,7 @@ export function chainVault({
 
     async deposit(from, count) {
       whole(count, 1);
-      if (count > MOST_AT_ONCE) throw new ExchangeError("bad-input");
+      if (count > MOST_NOTES) throw new ExchangeError("bad-input");
       const keys = mine();
       for (;;) {
         const { next } = await find(keys);

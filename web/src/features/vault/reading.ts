@@ -1,7 +1,7 @@
 /** The vault's judgements in words and numbers, kept out of the markup. */
 
 import type { Usd } from "../../exchange/exchange";
-import { NOTE } from "../../vault/vault";
+import { MOST_NOTES, NOTE } from "../../vault/vault";
 
 export const WEAK_BELOW = 20;
 
@@ -20,8 +20,8 @@ export function crowdReading(deposits: number): { weak: boolean; title: string; 
   };
 }
 
-/** The most that can be deposited: whole $10 notes the wallet can pay for, in dollars. */
-export const mostDollars = (wallet: Usd) => Number(wallet / NOTE) * 10;
+/** The most one deposit takes: whole $10 notes the wallet can pay for, in dollars. */
+export const mostDollars = (wallet: Usd) => Math.min(MOST_NOTES, Number(wallet / NOTE)) * 10;
 
 export interface Question {
   /** Counted from 1. */

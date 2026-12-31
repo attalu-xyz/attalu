@@ -2,6 +2,8 @@ import type { Signer, Usd } from "../exchange/exchange";
 import { DOLLAR } from "../exchange/exchange";
 
 export const NOTE: Usd = 10n * DOLLAR;
+/** In one deposit. A note costs two ledger writes and a transaction may do 200, so 98 just fit. */
+export const MOST_NOTES = 90;
 
 export type FundStep = "proving" | "sending";
 

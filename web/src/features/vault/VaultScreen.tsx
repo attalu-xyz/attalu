@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useVault } from "../../session/queries";
+import { useVault, useWalletDollars } from "../../session/queries";
 import { Button } from "../../ui/Button/Button";
 import { Notice } from "../../ui/Notice/Notice";
 import { PageHeader } from "../../ui/PageHeader/PageHeader";
@@ -14,21 +14,23 @@ import styles from "./Vault.module.css";
 
 export function VaultScreen() {
   const vault = useVault();
+  const wallet = useWalletDollars();
   // A restored phrase must not leave the old one on screen.
   const [restores, setRestores] = useState(0);
   const data = vault.data;
+  const failed = vault.isError || wallet.isError;
 
   return (
     <>
       <PageHeader title="Vault" lead="Pay for a bet without showing which depositor paid." />
       <div className={`wrap ${styles.page}`}>
         <How />
-        {vault.isError && (
+        {failed && (
           <Notice
             kind="problem"
             title={data ? "Could not refresh" : "Could not load the vault"}
             action={
-              <Button variant="quiet" onClick={() => vault.refetch()}>
+              <Button variant="quiet" onClick={() => Promise.all([vault.refetch(), wallet.refetch()])}>
                 Try again
               </Button>
             }
@@ -41,13 +43,13 @@ export function VaultScreen() {
             <div className={styles.column}>
               <Notes notes={data.notes} />
               <Phrase key={restores} saved={data.saved} />
-              <Deposit wallet={data.wallet} saved={data.saved} />
+              {wallet.data !== undefined && <Deposit wallet={wallet.data} saved={data.saved} />}
               <Restore saved={data.saved} notes={data.notes} onRestored={() => setRestores((n) => n + 1)} />
             </div>
             <Crowd deposits={data.crowd} />
           </div>
         ) : (
-          !vault.isError && <Skeleton lines={6} />
+          !failed && <Skeleton lines={6} />
         )}
       </div>
     </>

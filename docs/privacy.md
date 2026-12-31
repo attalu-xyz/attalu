@@ -27,7 +27,8 @@ The app has no server, but it asks an RPC node, and that node can learn much mor
 - It is asked whether each of your unspent notes is spent. When one of them is spent later, it knows that the
   note was yours.
 - It is asked about your hidden accounts, the portfolio about all of them together.
-- While your wallet is connected, the app also asks for its balance, in private mode too.
+- The vault screen asks for the balance of your connected wallet, to show what you can deposit. The market and
+  portfolio screens do not, in private mode.
 
 A VPN or Tor hides your IP address, not the timing of these requests. Your own node closes these leaks.
 

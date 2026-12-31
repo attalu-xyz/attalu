@@ -33,7 +33,7 @@ export function useAccount(marketId: number) {
     queryKey: ["account", session.mode, session.wallet?.address, marketId],
     queryFn: async () => {
       const signer = await session.signerFor(marketId);
-      return signer ? exchange.account(signer.address) : null;
+      return signer ? exchange.account(signer.address, marketId) : null;
     },
   });
 }
@@ -49,7 +49,10 @@ export function useAccounts() {
     queryKey: ["accounts", session.mode, session.wallet?.address],
     queryFn: async () => {
       const all = await Promise.all(
-        (await session.accounts()).map(async (a) => ({ ...a, account: await exchange.account(a.address) })),
+        (await session.accounts()).map(async (a) => ({
+          ...a,
+          account: await exchange.account(a.address, a.marketId ?? undefined),
+        })),
       );
       return all.filter(
         ({ marketId, account: a }) =>
@@ -60,18 +63,28 @@ export function useAccounts() {
 }
 
 export function useVault() {
-  const { exchange, vault, recovery } = useServices();
-  const { wallet } = useSession();
+  const { vault, recovery } = useServices();
   return useQuery({
-    queryKey: ["vault", wallet?.address],
+    queryKey: ["vault"],
     queryFn: async () => ({
       crowd: await vault.crowd(),
       notes: await vault.notes(),
       /** Whether the recovery phrase was saved: no deposit before that. */
       saved: recovery.isSaved(),
-      /** Dollars in the connected wallet, which deposits are paid from. */
-      wallet: wallet ? (await exchange.account(wallet.address)).wallet : null,
     }),
+  });
+}
+
+/**
+ * Dollars in the connected wallet, which deposits are paid from; null without one. Only for the
+ * deposit form: read beside a private bet, it would show the network whose bet that is.
+ */
+export function useWalletDollars() {
+  const { exchange } = useServices();
+  const { wallet } = useSession();
+  return useQuery({
+    queryKey: ["wallet", wallet?.address],
+    queryFn: async () => (wallet ? (await exchange.account(wallet.address)).wallet : null),
   });
 }
 
