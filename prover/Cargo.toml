@@ -12,6 +12,10 @@ pq-prover.workspace = true
 pq-prover-b.workspace = true
 pq-prover-c.workspace = true
 
+# Randomness from the browser.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.4", features = ["wasm_js"] }
+
 [workspace]
 resolver = "3"
 members = ["vendor/*"]
