@@ -109,6 +109,5 @@ The proof system in [`prover/vendor`](prover/vendor/ORIGIN.md) is the work of Lo
 David Rusu), under the MIT licence, and stands on [Plonky3](https://github.com/Plonky3/Plonky3). Ours are the vault's
 circuit, the verifier contract, the other contracts and the app.
 
-Everything outside `prover/vendor` is Copyright 2026-2027 Ægir, under the
-[PolyForm Strict License 1.0.0](LICENSE.md): you may read, run and test it for noncommercial purposes. You may not
-redistribute it, change it or build on it. Ask us for anything else.
+Everything outside `prover/vendor` is Copyright 2026-2027 Ægir, under the [GNU General Public License](LICENSE),
+version 3 or any later one: whoever passes on a changed copy has to publish its source under the same licence.
