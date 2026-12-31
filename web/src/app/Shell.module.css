@@ -68,7 +68,7 @@
   display: grid;
   min-width: 10.5rem;
 }
-.demo {
+.network {
   margin: 0;
   padding: var(--s1) var(--gutter);
   background: var(--raised);

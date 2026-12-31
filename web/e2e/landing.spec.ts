@@ -66,6 +66,13 @@ test("no wallet and no second switch on this page, both on the next", async ({ p
   await expect(header.getByRole("button")).toHaveCount(1);
 });
 
+test("what is only true before mainnet is said once, in the bar on top", async ({ page }) => {
+  await page.goto("/?demo");
+  await loaded(page);
+  await expect(page.getByText(/test money|audited|pretend|admin/i)).toHaveCount(1);
+  await expect(page.getByRole("banner").getByText("Demo: pretend money")).toBeVisible();
+});
+
 test("links lead to the markets, a market and the vault, and the brand back", async ({ page }) => {
   await page.goto("/?demo");
   await loaded(page);

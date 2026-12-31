@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { ModeSwitch } from "../mode/ModeSwitch";
-import { useServices } from "../session/services";
 import { Toaster } from "../ui/Toaster/Toaster";
 import { Account } from "./Account";
 import { BRAND } from "./brand";
 import { Mark } from "./Mark";
+import { NetworkBar } from "./NetworkBar";
 import styles from "./Shell.module.css";
 
 const NAV = [
@@ -15,7 +15,6 @@ const NAV = [
 ] as const;
 
 export function Shell() {
-  const { demo } = useServices();
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
   const shown = useRef(pathname);
@@ -36,7 +35,7 @@ export function Shell() {
         Skip to content
       </a>
       <header className={styles.header}>
-        {demo && <p className={styles.demo}>Demo: pretend money and invented markets.</p>}
+        <NetworkBar />
         <div className={`wrap ${styles.bar}`}>
           <Link to="/" className={styles.brand}>
             <Mark />
@@ -66,10 +65,7 @@ export function Shell() {
       </main>
       <footer className={styles.footer}>
         <div className="wrap">
-          <p>
-            {BRAND} is a yes-or-no prediction market on a test network. The money is test money and the code
-            has not been audited. A person, the admin, resolves every market.
-          </p>
+          <p>{BRAND} is a yes-or-no prediction market on Stellar.</p>
         </div>
       </footer>
       <Toaster />

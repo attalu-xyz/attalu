@@ -20,7 +20,6 @@ export function Crowd({ deposits }: { deposits: number }) {
         <li>The size, price and time of every bet.</li>
         <li>That your wallet deposited, and how much.</li>
         <li>Betting right after depositing makes it easy to guess that it was you.</li>
-        <li>The code has not been audited. Test money only.</li>
       </ul>
     </aside>
   );
