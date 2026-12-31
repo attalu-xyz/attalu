@@ -5,60 +5,12 @@ const FILLS: u32 = 10;
 /// shortcut: a full level turns bids away, so many tiny orders can block one cent; add a minimum size if it happens.
 const LEVEL: u32 = 50;
 
-/// The middle of the book over time, in half cents of YES. Prices come from
-/// resting bids, which anyone can hit, and not from trades, which one person can
-/// make alone.
-#[contracttype]
-#[derive(Clone, Debug)]
-pub struct Price {
-    mid: u32,
-    since: u64,
-    sum: u64,
-    /// Two older points of `sum`, a day or more apart.
-    at: u64,
-    at_sum: u64,
-    before: u64,
-    before_sum: u64,
-}
-impl Price {
-    pub fn new(now: u64) -> Price {
-        Price { mid: 100, since: now, sum: 0, at: now, at_sum: 0, before: now, before_sum: 0 }
-    }
-    fn tick(&mut self, now: u64) {
-        self.sum += self.mid as u64 * (now - self.since);
-        self.since = now;
-        if now - self.at >= DAY {
-            (self.before, self.before_sum) = (self.at, self.at_sum);
-            (self.at, self.at_sum) = (now, self.sum);
-        }
-    }
-    /// The side the book has held at 80 cents or more, on average over the last days.
-    pub fn favoured(&mut self, now: u64) -> Option<Side> {
-        self.tick(now);
-        let avg = (self.sum - self.before_sum).checked_div(now - self.before)?;
-        if avg >= 160 {
-            Some(Side::Yes)
-        } else if avg <= 40 {
-            Some(Side::No)
-        } else {
-            None
-        }
-    }
-}
-
 fn levels(m: &mut Market, s: Side) -> &mut u128 {
     if s == Side::Yes { &mut m.yes_levels } else { &mut m.no_levels }
 }
 /// The highest bid, or 0.
 fn best(levels: u128) -> u32 {
     127 - levels.leading_zeros().min(127)
-}
-/// Must run after every change of the book.
-fn reprice(env: &Env, m: &mut Market) {
-    m.price.tick(env.ledger().timestamp());
-    let (y, n) = (best(m.yes_levels), best(m.no_levels));
-    // One empty side says nothing about the price.
-    m.price.mid = if y == 0 || n == 0 { 100 } else { y + 100 - n };
 }
 pub fn level(env: &Env, id: u32, side: Side, price: u32) -> Vec<u32> {
     env.storage().persistent().get(&Key::Level(id, side, price)).unwrap_or(Vec::new(env))
@@ -86,7 +38,7 @@ pub fn bid(env: &Env, who: Address, id: u32, side: Side, price: u32, qty: i128, 
     let mut m = market(env, id);
     ensure(env, m.result.is_none(), Error::Settled);
     ensure(env, (1..=99).contains(&price) && (1..=1_000_000).contains(&qty), Error::BadInput);
-    let (other, mut left, mut fills) = (side.other(), qty, 0);
+    let (other, before, mut left, mut fills) = (side.other(), m.pairs, qty, 0);
     if by_ticket {
         give(env, id, &who, other, -qty);
     } else {
@@ -131,7 +83,6 @@ pub fn bid(env: &Env, who: Address, id: u32, side: Side, price: u32, qty: i128, 
         set_level(env, &mut m, id, other, p, &l);
     }
     // Stakes may have taken the market above its cap; then only new pairs are refused.
-    let before = market(env, id).pairs;
     ensure(env, m.pairs <= m.cap || m.pairs <= before, Error::CapReached);
     credit(env, &who, spare);
     let mut no = 0;
@@ -143,7 +94,6 @@ pub fn bid(env: &Env, who: Address, id: u32, side: Side, price: u32, qty: i128, 
         set_level(env, &mut m, id, side, price, &l);
         save(env, &Key::Order(no), &Order { owner: who, market: id, side, price, qty: left, by_ticket });
     }
-    reprice(env, &mut m);
     save(env, &Key::Market(id), &m);
     no
 }
@@ -166,6 +116,5 @@ pub fn cancel(env: &Env, no: u32) {
     } else {
         credit(env, &o.owner, o.price as i128 * CENT * o.qty);
     }
-    reprice(env, &mut m);
     save(env, &Key::Market(o.market), &m);
 }

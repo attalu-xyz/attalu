@@ -61,8 +61,6 @@ pub struct Claim {
     pub need: i128,
     pub got: i128,
     pub deadline: u64,
-    /// The answer the book believed before the dispute as 0 YES or 1 NO, if it was clear.
-    pub favoured: Option<u32>,
     /// Tickets staked for each answer in filled rounds.
     pub staked: Pair,
 }
@@ -78,13 +76,13 @@ pub struct Market {
     pub opens: u64,
     /// Length of the shortest dispute round.
     pub window: u64,
-    /// Most pairs that betting may create. Stakes are not limited.
+    /// Most pairs that betting may create. Pairs cost nothing to make and merge again, and
+    /// the first stake is a share of them, so this bounds it. Stakes are not limited.
     pub cap: i128,
     pub pairs: i128,
     /// Non-empty price levels of each side, one bit per cent.
     pub yes_levels: u128,
     pub no_levels: u128,
-    pub price: book::Price,
     /// The final answer, 0 YES or 1 NO.
     pub result: Option<u32>,
 }
@@ -257,7 +255,6 @@ impl Contract {
             pairs: 0,
             yes_levels: 0,
             no_levels: 0,
-            price: book::Price::new(now),
             result: None,
         };
         save(&env, &Key::Market(id), &m);

@@ -6,9 +6,26 @@
 //! and the losing stakes go only to those who staked for the final answer.
 use crate::*;
 
-/// The time to answer round `n`; longer as stakes grow, longest for a surprise.
-fn window(m: &Market, n: u32, surprise: bool) -> u64 {
-    m.window * if surprise || n > 5 { 3 } else if n > 3 { 2 } else { 1 }
+// The ladder. All its numbers are in these three; only one test repeats them
+// (`stakes_and_deadlines_depend_on_the_round_alone`).
+
+/// Tickets the first answer needs, from one person: 5% of the pairs, at least 20.
+pub fn first(pairs: i128) -> i128 {
+    ((pairs + 19) / 20).max(20)
+}
+/// Tickets needed to answer a round of `last`, the same for both answers: the market
+/// price says nothing about the truth. It must keep growing by a factor, or a ladder
+/// could get so long that `claim` no longer fits a transaction.
+fn next(last: i128) -> i128 {
+    last * 2
+}
+/// Windows to answer round `n`; more as stakes grow.
+fn windows(n: u32) -> u64 {
+    match n {
+        1..=3 => 1,
+        4..=5 => 2,
+        _ => 3,
+    }
 }
 
 pub fn back(env: &Env, who: Address, id: u32, answer: Side, qty: i128, mint: bool) -> i128 {
@@ -24,11 +41,9 @@ pub fn back(env: &Env, who: Address, id: u32, answer: Side, qty: i128, mint: boo
             c
         }
         None => {
-            // The first answer: 5% of the pairs, at least 20 tickets, from one person.
-            let need = ((m.pairs + 19) / 20).max(20);
+            let need = first(m.pairs);
             ensure(env, qty >= need, Error::NotEnough);
-            let favoured = m.price.favoured(now).map(|s| s as u32);
-            Claim { answer: answer.other(), round: 0, need, got: 0, deadline: 0, favoured, staked: Pair::default() }
+            Claim { answer: answer.other(), round: 0, need, got: 0, deadline: 0, staked: Pair::default() }
         }
     };
     let n = qty.min(c.need - c.got);
@@ -45,12 +60,8 @@ pub fn back(env: &Env, who: Address, id: u32, answer: Side, qty: i128, mint: boo
     c.got += n;
     if c.got == c.need {
         *c.staked.of(answer) += c.got;
-        // The answer the book believed only has to match, the other has to double.
-        if c.favoured != Some(answer.other() as u32) {
-            c.need *= 2;
-        }
-        let surprise = c.favoured == Some(answer.other() as u32);
-        c.deadline = now + window(&m, round, surprise);
+        c.need = next(c.need);
+        c.deadline = now + m.window * windows(round);
         (c.answer, c.round, c.got) = (answer, round, 0);
         Answered { market: id, answer, round, need: c.need, deadline: c.deadline }.publish(env);
     }
@@ -87,7 +98,7 @@ pub fn claim(env: &Env, who: Address, id: u32) -> i128 {
         if r > c.round {
             // An unfinished round gets its tickets back; they are winning tickets.
             pay += n * ONE;
-        } else if (c.round - r) % 2 == 0 {
+        } else if (c.round - r).is_multiple_of(2) {
             // The last filled round gave the final answer, so did every second one before.
             pay += n * lost * ONE / won;
         }

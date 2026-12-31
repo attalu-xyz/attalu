@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["contracts/market"]
+members = ["contracts/market", "contracts/vault", "contracts/verifier"]
+exclude = ["prover"]
 
 [profile.release]
 opt-level = 3
@@ -10,3 +11,13 @@ strip = "symbols"
 panic = "abort"
 codegen-units = 1
 lto = true
+
+# The bounds of its arithmetic are in the code, and its tests run with the checks on.
+[profile.release.package.verifier]
+overflow-checks = false
+
+# Proving and the property test are too slow without.
+[profile.dev.package."*"]
+opt-level = 3
+[profile.dev.package.verifier]
+opt-level = 3
