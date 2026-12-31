@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { firstDeposit } from "./vault-key";
 
-const SHOTS = "/tmp/claude-1002/s/429432923469/scratchpad/shots";
+const SHOTS = "test-results/shots";
 const toggle = (page: Page) => page.getByRole("switch", { name: "Private" });
 // With reduced motion the browser still cross-fades briefly, and leaves nothing to wait on.
 const settled = async (page: Page) => {
@@ -171,6 +171,37 @@ test("a hidden account is listed by its market and sends its balance where told"
   await expect(page.getByText(/sent to GAAA…AAAA/)).toBeVisible();
   await expect(page.getByText("Nothing to claim or withdraw.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Waiting for you" })).toBeFocused();
+});
+
+test("money comes out of the vault without a bet, also after a failure", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/vault?demo&fail=sending");
+  await expect(page.getByRole("heading", { name: "Take money out" })).toBeHidden();
+  await firstDeposit(page, 30);
+  await expect(page.getByText("3 notes left, $30.00")).toBeVisible();
+
+  await page.getByRole("button", { name: "Take money out" }).click();
+  const sheet = page.getByRole("dialog", { name: "Take money out of the vault" });
+  const box = sheet.getByRole("textbox", { name: "Address" });
+  await expect(box).toHaveValue("");
+  await sheet.getByRole("button", { name: "More amount" }).click();
+  await box.fill("not an address");
+  await sheet.getByRole("button", { name: "Take out $20" }).click();
+  await expect(sheet.getByText("An address is 56")).toBeVisible();
+  await sheet.getByRole("button", { name: "Use my wallet's address" }).click();
+  await expect(sheet.getByText("Everybody will see how much came back to you")).toBeVisible();
+  await expect(sheet.getByText("An address is 56")).toBeHidden();
+  await clean(page, "take out sheet");
+  await shot(page, "vault/take-out");
+  await sheet.getByRole("button", { name: "Take out $20" }).click();
+  await expect(sheet).toBeHidden();
+
+  await expect(page.getByText("Could not reach the network")).toBeVisible({ timeout: 15_000 });
+  await clean(page, "take out failed");
+  await shot(page, "vault/take-out-failed");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText(/^\$20\.00 sent to GDEM/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("1 note left, $10.00")).toBeVisible();
 });
 
 test("keyboard alone: keep the key and deposit, then claim", async ({ page }) => {

@@ -8,6 +8,7 @@ import { Crowd } from "./Crowd";
 import { Deposit } from "./Deposit";
 import { How } from "./How";
 import { Notes } from "./Notes";
+import { TakeOut } from "./TakeOut";
 import styles from "./Vault.module.css";
 import { VaultKey } from "./VaultKey";
 
@@ -48,6 +49,7 @@ export function VaultScreen() {
                   onAsk={() => (asked ? wallet.refetch() : setAsked(true))}
                 />
               )}
+              <TakeOut notes={data.notes} />
               <VaultKey saved={data.saved} notes={data.notes} />
             </div>
             <Crowd deposits={data.crowd} />

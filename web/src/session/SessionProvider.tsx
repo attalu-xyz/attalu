@@ -1,5 +1,6 @@
 import { type ReactNode, useMemo, useState } from "react";
 import type { Signer } from "../exchange/exchange";
+import { EXIT } from "../vault/vault";
 import { useServices } from "./services";
 import type { Mode, Session } from "./session";
 import { SessionContext } from "./useSession";
@@ -47,9 +48,9 @@ export function SessionProvider({ mode, children }: { mode: Mode; children: Reac
       async accounts() {
         if (mode === "public") return wallet ? [{ address: wallet.address, marketId: null }] : [];
         if (!recovery.exists()) return [];
-        const markets = await exchange.markets();
+        const ids = [EXIT, ...(await exchange.markets()).map((market) => market.id)];
         return Promise.all(
-          markets.map(async ({ id }) => ({ address: (await vault.account(id)).address, marketId: id })),
+          ids.map(async (id) => ({ address: (await vault.account(id)).address, marketId: id })),
         );
       },
     }),

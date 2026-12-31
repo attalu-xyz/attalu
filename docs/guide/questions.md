@@ -22,7 +22,7 @@ Public and private mode use different accounts. **Portfolio** shows your wallet'
 
 ## Can I get my notes back without betting?
 
-Not in the app. A note leaves the vault when you bet, into that market's hidden account. See [get your money out](private-mode.md#get-your-money-out).
+Yes. In **Vault**, press **Take money out**. See [notes you have not used](private-mode.md#notes-you-have-not-used).
 
 ## Why can the address not receive my money?
 

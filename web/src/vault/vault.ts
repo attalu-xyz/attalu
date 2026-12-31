@@ -5,6 +5,9 @@ export const NOTE: Usd = 10n * DOLLAR;
 /** In one deposit. A note costs two ledger writes and a transaction may do 200, so 98 just fit. */
 export const MOST_NOTES = 90;
 
+/** The hidden account that notes taken out without a bet pass through. Markets count from 1. */
+export const EXIT = 0;
+
 export type FundStep = "proving" | "sending";
 
 /** The user's side of the vault: notes and hidden accounts, all derived from one recovery secret. */

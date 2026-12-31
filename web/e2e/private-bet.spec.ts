@@ -17,6 +17,7 @@ import { chainExchange } from "../src/exchange/chain";
 import { DOLLAR } from "../src/exchange/exchange";
 import { keySigner } from "../src/vault/chain";
 import { keysOf } from "../src/vault/recovery";
+import { EXIT } from "../src/vault/vault";
 import { network, shortOf, standInWallet } from "./network";
 import { firstDeposit, showBalance } from "./vault-key";
 
@@ -270,10 +271,29 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   await expect
     .poll(async () => (await of(payout.publicKey())).wallet, { timeout: 60_000 })
     .toBe((DOLLAR * 796n) / 10n);
+
+  // The last note comes out without a bet. The first address has no account, so the money waits for another.
+  await again.goto("/vault");
+  await again.getByRole("button", { name: "Take money out" }).click();
+  await again.getByRole("textbox", { name: "Address" }).fill(Keypair.random().publicKey());
+  await again.getByRole("button", { name: "Take out $10" }).click();
+  await expect(again.getByText("That address cannot receive these dollars.")).toBeVisible({
+    timeout: 90_000,
+  });
+  await again.goto("/portfolio");
+  await expect(again.getByText("Taken out of the vault, not sent to an address yet.")).toBeVisible({
+    timeout: 90_000,
+  });
+  await again.getByRole("button", { name: "Withdraw $10.00" }).click();
+  await again.getByRole("textbox", { name: "Address" }).fill(payout.publicKey());
+  await again.getByRole("button", { name: "Send $10.00" }).click();
+  await expect
+    .poll(async () => (await of(payout.publicKey())).wallet, { timeout: 60_000 })
+    .toBe((DOLLAR * 896n) / 10n);
   await fresh.close();
 
   // Nothing the browser sent names the wallet together with a hidden account.
-  const everyHidden = (await exchange.markets()).map(({ id }) =>
+  const everyHidden = [EXIT, ...(await exchange.markets()).map(({ id }) => id)].map((id) =>
     Keypair.fromRawEd25519Seed(keys.accountSeed(id) as Buffer).publicKey(),
   );
   for (const request of requests) {

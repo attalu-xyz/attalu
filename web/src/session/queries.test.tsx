@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DOLLAR, type Signer } from "../exchange/exchange";
 import { memoryExchange } from "../exchange/memory";
 import { localRecovery, memoryVault } from "../vault/memory";
+import { EXIT } from "../vault/vault";
 import { useAccount, useAccounts, useAction, useIsAdmin, useVault, useWalletDollars } from "./queries";
 import { SessionProvider } from "./SessionProvider";
 import { type Services, ServicesProvider } from "./services";
@@ -138,6 +139,31 @@ describe("session and hooks", () => {
       value: 8n * DOLLAR,
     });
     expect((await services.exchange.account("GFRESH")).wallet).toBe(8n * DOLLAR);
+  });
+
+  it("takes notes out without a bet, also in public mode, and lists what was not sent on", async () => {
+    services.recovery.phrase();
+    const { result, rerender } = app();
+    await act(() => result.current.confirm.run());
+    await act(() => result.current.deposit.run(3));
+    await act(() => result.current.fund.run(EXIT, 2, () => {}));
+    expect((await act(() => result.current.withdraw.run(EXIT))).ok).toBe(false);
+    // The page was left between the two steps: the private portfolio has the money.
+    expect(result.current.accounts.data).toMatchObject([{ address: "GME" }]);
+    mode = "private";
+    rerender();
+    await waitFor(() =>
+      expect(result.current.accounts.data).toMatchObject([
+        { marketId: EXIT, account: { balance: 20n * DOLLAR } },
+      ]),
+    );
+    mode = "public";
+    rerender();
+    expect(await act(() => result.current.withdraw.run(EXIT, "GFRESH"))).toEqual({
+      ok: true,
+      value: 20n * DOLLAR,
+    });
+    expect(await services.vault.notes()).toBe(1);
   });
 
   it("reads the wallet's balance in private mode only when asked", async () => {

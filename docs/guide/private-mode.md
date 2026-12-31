@@ -35,9 +35,19 @@ A hidden account is a fresh key that your browser derives from the vault key, on
 3. Fill in your order. The ticket says how many $10 notes to move. You can move more.
 4. Press the button. For each note your browser makes a proof and sends it, then the bet goes out. Keep the page open. If a step fails, you can try it again.
 
-What you do not spend stays in that market's hidden account, ready for your next bet there. In the app, notes leave the vault only when you bet.
+What you do not spend stays in that market's hidden account, ready for your next bet there.
 
 ## Get your money out
+
+### Notes you have not used
+
+In **Vault**, press **Take money out**, choose how much, and give an address. It works in both modes. Your browser proves each note as for a bet, a hidden account made only for this receives the money, and that account sends it on.
+
+Your own wallet is a possible address. Everybody then sees how much of your deposit came back, and can guess that the rest was bet. All the money you take out this way passes through the same hidden account, so it can be tied together.
+
+If the last step fails, the money waits in that account. Send it from **Portfolio** in private mode.
+
+### Money in your hidden accounts
 
 In private mode, **Portfolio** lists what your hidden accounts hold. Claim winnings, then withdraw to any address that can already hold the dollar. Money in one hidden account cannot be used in another market; to move it, withdraw it and deposit again.
 

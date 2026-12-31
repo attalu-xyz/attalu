@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import type { NewMarket, Order, Side, Signer } from "../exchange/exchange";
-import type { FundStep } from "../vault/vault";
+import { EXIT, type FundStep } from "../vault/vault";
 import { explain, NotReady } from "./refusals";
 import { type Services, useServices } from "./services";
 import type { Session } from "./session";
@@ -148,7 +148,9 @@ function actions({ exchange, vault, recovery, testDollars }: Services, session: 
         return exchange.withdraw(wallet(), wallet().address);
       }
       if (!to) throw new NotReady("Say which address should get the money.");
-      return exchange.withdraw(await signer(marketId), to);
+      // Nobody's wallet stands for this one, whatever the mode.
+      const from = marketId === EXIT ? await vault.account(EXIT) : await signer(marketId);
+      return exchange.withdraw(from, to);
     },
     resolve: async (marketId: number, result: Side) => exchange.resolve(wallet(), marketId, result),
     deposit: async (count: number) => {
