@@ -15,7 +15,7 @@ export function History({ marketId }: { marketId: number }) {
           <TradeTable trades={data} />
         </>
       ) : data ? (
-        <Empty title="No trades yet">The line starts with the first trade.</Empty>
+        <Empty title="No recent trades">The line starts with the next trade.</Empty>
       ) : (
         <LoadFailure failed={isError} onRetry={refetch} what="the trades" />
       )}

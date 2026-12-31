@@ -4,8 +4,8 @@ import styles from "./Screen.module.css";
 
 interface Props {
   chance: number | null;
-  /** YES price of the last trade, null before the first. */
-  last: number | null;
+  /** YES price of the last trade, null without a recent one: nodes forget after a week or so. */
+  last: number | null | undefined;
   /** What one ticket of each side costs right now, null when nobody offers it. */
   ask: { yes: number | null; no: number | null };
 }
@@ -17,8 +17,8 @@ export function Chance({ chance, last, ask }: Props) {
     <section aria-label="Chance" className={styles.chance}>
       <Odds chance={chance} size="l" />
       <p>
-        To buy now: YES {price(ask.yes)}, NO {price(ask.no)}.{" "}
-        {last === null ? "Nobody has traded yet." : `The last trade was YES at ${cents(last)}.`}
+        To buy now: YES {price(ask.yes)}, NO {price(ask.no)}. {last === null && "No recent trades."}
+        {last && `The last trade was YES at ${cents(last)}.`}
       </p>
     </section>
   );

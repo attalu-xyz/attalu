@@ -29,7 +29,8 @@ export function MarketView({ market, at }: { market: Market; at: number }) {
   const bet = useBet(id, () => setSheet(false));
   const phone = usePhone();
   const admin = useIsAdmin();
-  const last = useTrades(id).data?.at(-1)?.yesPrice ?? null;
+  const trades = useTrades(id).data;
+  const last = trades && (trades.at(-1)?.yesPrice ?? null);
   const ask = {
     yes: useBook(id, "yes").data?.asks[0]?.price ?? null,
     no: useBook(id, "no").data?.asks[0]?.price ?? null,
@@ -76,7 +77,7 @@ export function MarketView({ market, at }: { market: Market; at: number }) {
           {!result && (
             <Chance
               // Once closed, offers to buy pairs no longer count: only what was traded.
-              chance={closed ? last : chance(market.bestBid)}
+              chance={closed ? (last ?? null) : chance(market.bestBid)}
               last={last}
               ask={ask}
             />
