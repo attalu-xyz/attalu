@@ -139,10 +139,10 @@ describe("session and hooks", () => {
     expect((await services.exchange.account("GFRESH")).wallet).toBe(8n * DOLLAR);
   });
 
-  it("explains a wrong recovery phrase", async () => {
+  it("explains a wrong vault key", async () => {
     const { result } = app();
     expect(await act(() => result.current.restore.run("no such words"))).toMatchObject({
-      words: "Those words are not a recovery phrase. Check the spelling and the order.",
+      words: "That is not a vault key. Check the spelling and the order of the words.",
     });
   });
 

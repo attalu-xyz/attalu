@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { firstDeposit } from "./vault-key";
 
 const SHOTS = "/tmp/claude-1002/s/429432923469/scratchpad/shots";
 const toggle = (page: Page) => page.getByRole("switch", { name: "Private" });
@@ -31,26 +33,6 @@ async function both(page: Page, screen: string, state: string) {
   }
 }
 
-/** Reads the words on screen and picks the asked ones. */
-async function savePhrase(page: Page, press: (target: Locator) => Promise<void>) {
-  await press(page.getByRole("button", { name: "Show recovery phrase" }));
-  const list = page.getByRole("list", { name: "Your recovery phrase" }).locator("li");
-  await expect(list).toHaveCount(16);
-  const words = await list.allInnerTexts();
-  await press(page.getByRole("button", { name: "I wrote it down" }));
-  const groups = page.getByRole("group", { name: /^Word / });
-  await expect(groups).toHaveCount(3);
-  for (const group of await groups.all()) {
-    const n = Number((await group.locator("legend").innerText()).replace("Word ", ""));
-    const radio = group.getByRole("radio", { name: words[n - 1], exact: true });
-    await radio.focus();
-    await page.keyboard.press("Space");
-  }
-  await press(page.getByRole("button", { name: "Confirm the words" }));
-  await expect(page.getByText("Saved. These words")).toBeVisible();
-  return words;
-}
-
 for (const width of [390, 1280]) {
   test.describe(`${width}px`, () => {
     // Still pictures; the shell spec covers the eclipse itself.
@@ -77,42 +59,58 @@ for (const width of [390, 1280]) {
       await shot(page, "portfolio/private-empty");
     });
 
-    test("vault: save the phrase, deposit after a failure, restore with a warning", async ({ page }) => {
+    test("vault: keep the key, deposit after a failure, open it again from the file", async ({ page }) => {
       await page.goto("/vault?demo&fail=deposit");
       const deposit = page.getByRole("button", { name: "Deposit $30" });
-      await expect(deposit).toBeDisabled();
+      await expect(deposit).toBeEnabled();
       await both(page, "vault", "start");
 
-      await page.getByRole("button", { name: "Show recovery phrase" }).click();
-      await shot(page, "vault/phrase");
-      await clean(page, "phrase");
-      await page.getByRole("button", { name: "I wrote it down" }).click();
-      await page.getByRole("button", { name: "Confirm the words" }).click();
-      await expect(page.getByRole("alert")).toContainText("That is not word");
-      await clean(page, "quiz");
-      await shot(page, "vault/quiz");
-      await page.getByRole("button", { name: "Show the phrase again" }).click();
-      await page.getByRole("button", { name: "Hide the words" }).click();
-      const words = await savePhrase(page, (target) => target.click());
-      // Nothing about the phrase reaches the address or the title.
-      expect(`${page.url()} ${await page.title()}`).not.toContain(words.slice(0, 3).join(" "));
+      // Closing the sheet deposits nothing.
+      await deposit.click();
+      const keep = page.getByRole("dialog", { name: "Keep a copy of your vault key" });
+      await clean(page, "keep");
+      await shot(page, "vault/keep");
+      await page.keyboard.press("Escape");
+      await expect(keep).toBeHidden();
+      await expect(deposit).toBeFocused();
+      await expect(page.getByText("0 notes left, $0.00")).toBeVisible();
 
       await deposit.click();
+      const saved = page.waitForEvent("download");
+      await keep.getByRole("button", { name: "Download the key and deposit $30" }).click();
+      const file = await (await saved).path();
+      expect((await saved).suggestedFilename()).toBe("vault-key.txt");
+      const key = readFileSync(file, "utf8").trim().split("\n").at(-1) as string;
+      expect(key.split(" ")).toHaveLength(16);
+      // Nothing about the key reaches the address or the title.
+      expect(`${page.url()} ${await page.title()}`).not.toContain(key.split(" ").slice(0, 3).join(" "));
+
       await expect(page.getByText("Waiting for the network")).toBeVisible();
       await expect(page.getByText("Could not reach the network")).toBeVisible();
       await shot(page, "vault/failed");
       await page.getByRole("button", { name: "Try again" }).click();
       await expect(page.getByText("3 notes left, $30.00")).toBeVisible();
 
-      await page.getByText("Use a recovery phrase you already have").click();
-      const box = page.getByRole("textbox", { name: "Recovery phrase" });
-      await box.fill("not a phrase");
-      await page.getByRole("button", { name: "Restore from this phrase" }).click();
-      const sheet = page.getByRole("dialog", { name: "Replace your phrase?" });
-      await expect(sheet).toContainText("3 notes ($30.00)");
-      await shot(page, "vault/replace");
-      await sheet.getByRole("button", { name: "Replace the phrase" }).click();
-      await expect(page.getByText("Those words are not a recovery phrase")).toBeVisible();
+      // Later copies are the same key and deposit nothing.
+      await page.getByRole("button", { name: "Copy the key" }).click();
+      await keep.getByRole("button", { name: "Write it down as words instead" }).click();
+      await expect(keep.getByRole("listitem")).toHaveText(key.split(" "));
+      await keep.getByRole("button", { name: "I wrote them down" }).click();
+      await expect(keep).toBeHidden();
+      await expect(page.getByText("3 notes left, $30.00")).toBeVisible();
+
+      await page.getByRole("button", { name: "Use another key" }).click();
+      const use = page.getByRole("dialog", { name: "Open a vault with its key" });
+      await expect(use).toContainText("3 notes ($30.00)");
+      await use.getByRole("textbox").fill("not a key");
+      await use.getByRole("button", { name: "Replace the key" }).click();
+      await expect(use.getByText("That is not a vault key.")).toBeVisible();
+      await clean(page, "use");
+      await shot(page, "vault/use");
+      await use.getByLabel("Choose the key file").setInputFiles(file);
+      await expect(use.getByRole("textbox")).toHaveValue(key);
+      await use.getByRole("button", { name: "Replace the key" }).click();
+      await expect(use).toBeHidden();
       await expect(page.getByText("3 notes left, $30.00")).toBeVisible();
       await both(page, "vault", "after");
     });
@@ -126,8 +124,7 @@ test("a hidden account is listed by its market and sends its balance where told"
   await settled(page);
   const order = page.getByRole("complementary", { name: "Your order" });
   await order.getByRole("link", { name: "Go to your vault" }).click();
-  await savePhrase(page, (target) => target.click());
-  await page.getByRole("button", { name: "Deposit $30" }).click();
+  await firstDeposit(page, 30);
   await expect(page.getByText("3 notes left, $30.00")).toBeVisible();
   await page.goBack();
   await order.getByRole("button", { name: /^Move \$10\.00 and buy \d+ YES/ }).click();
@@ -158,17 +155,17 @@ test("a hidden account is listed by its market and sends its balance where told"
   await expect(page.getByRole("heading", { name: "Waiting for you" })).toBeFocused();
 });
 
-test("keyboard alone: save the phrase and deposit, then claim", async ({ page }) => {
+test("keyboard alone: keep the key and deposit, then claim", async ({ page }) => {
   await page.goto("/vault?demo");
   const press = async (target: Locator) => {
     await target.focus();
     await page.keyboard.press("Enter");
   };
-  await savePhrase(page, press);
-  await expect(page.getByRole("heading", { name: "Recovery phrase" })).toBeFocused();
   await page.getByRole("textbox", { name: "Amount" }).focus();
   await page.keyboard.press("ArrowUp");
   await press(page.getByRole("button", { name: "Deposit $40" }));
+  await press(page.getByRole("button", { name: "Write it down as words instead" }));
+  await press(page.getByRole("button", { name: "I wrote them down, deposit $40" }));
   await expect(page.getByText("4 notes left, $40.00")).toBeVisible();
 
   await press(page.getByRole("link", { name: "Portfolio", exact: true }));
@@ -184,8 +181,8 @@ test("no sideways scroll at 360px", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Claim \$/ })).toBeVisible();
   await fits("portfolio");
   await page.goto("/vault?demo");
-  await page.getByRole("button", { name: "Show recovery phrase" }).click();
-  await fits("phrase");
-  await page.getByRole("button", { name: "I wrote it down" }).click();
-  await fits("quiz");
+  await page.getByRole("button", { name: "Deposit $30" }).click();
+  await page.getByRole("button", { name: "Write it down as words instead" }).click();
+  await expect(page.getByRole("list", { name: "Your vault key" })).toBeVisible();
+  await fits("key");
 });

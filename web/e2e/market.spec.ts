@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { firstDeposit } from "./vault-key";
 
 test.describe.configure({ mode: "parallel" });
 
@@ -24,20 +25,10 @@ const shot = async (page: Page, name: string, fullPage = true) => {
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage });
 };
 
-/** Saves the recovery phrase and deposits, through the vault screen, without reloading the demo. */
+/** Makes a first deposit through the vault screen, without reloading the demo. */
 async function fillVault(page: Page) {
   await page.getByRole("link", { name: "Vault", exact: true }).click();
-  await page.getByRole("button", { name: "Show recovery phrase" }).click();
-  const list = page.getByRole("list", { name: "Your recovery phrase" }).locator("li");
-  await expect(list).toHaveCount(16);
-  const words = await list.allInnerTexts();
-  await page.getByRole("button", { name: "I wrote it down" }).click();
-  for (const group of await page.getByRole("group", { name: /^Word \d+$/ }).all()) {
-    const at = Number((await group.locator("legend").innerText()).replace(/\D/g, ""));
-    await group.getByText(words[at - 1]?.trim() as string, { exact: true }).click();
-  }
-  await page.getByRole("button", { name: "Confirm the words" }).click();
-  await page.getByRole("button", { name: "Deposit $30" }).click();
+  await firstDeposit(page, 30);
   await expect(page.getByText("Deposited $30")).toBeVisible();
 }
 

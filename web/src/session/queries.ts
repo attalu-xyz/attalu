@@ -151,7 +151,7 @@ function actions({ exchange, vault, recovery, testDollars }: Services, session: 
       try {
         recovery.restore(phrase);
       } catch {
-        throw new NotReady("Those words are not a recovery phrase. Check the spelling and the order.");
+        throw new NotReady("That is not a vault key. Check the spelling and the order of the words.");
       }
     },
   };

@@ -50,5 +50,5 @@ several hidden accounts to one address ties those bets to each other.
 
 **This device**
 
-The recovery phrase is stored in this browser as plain text, with a note of moves not yet finished. Anyone who
+The vault key is stored in this browser as plain text, with a note of moves not yet finished. Anyone who
 can read it can take the money and see every private bet.
