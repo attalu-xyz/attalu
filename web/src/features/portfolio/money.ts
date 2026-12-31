@@ -25,7 +25,6 @@ export interface Line {
   qty: number;
   /** Cents the best buyer offers; null when nobody does. */
   bid: number | null;
-  sellsFor: Usd | null;
   paysIfRight: Usd;
 }
 
@@ -78,11 +77,9 @@ export function portfolio(entries: Entry[], markets: Market[]) {
       const lines = (["yes", "no"] as const).flatMap((side): Line[] => {
         const qty = position?.[side] ?? 0;
         if (!qty) return [];
-        // shortcut: the best price may not cover every ticket; walk the book when selling from here.
         const bid = result ? null : bestBid[side];
-        const sellsFor = bid === null ? null : BigInt(bid * qty) * CENT;
         const paysIfRight = result && result !== side ? 0n : BigInt(qty) * DOLLAR;
-        return [{ side, qty, bid, sellsFor, paysIfRight }];
+        return [{ side, qty, bid, paysIfRight }];
       });
       holdings.push({ market, hidden, lines, orders, onAddress });
     }

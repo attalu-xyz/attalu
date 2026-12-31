@@ -22,7 +22,7 @@ const account = (over: Partial<Account>): Account => ({
   ...over,
 });
 
-test("a position is worth the best bid, and nothing is shown when nobody bids", () => {
+test("a position carries the best bid, or none when nobody bids", () => {
   const { holdings, waiting } = portfolio(
     [
       {
@@ -36,8 +36,8 @@ test("a position is worth the best bid, and nothing is shown when nobody bids", 
   expect(waiting).toEqual([]);
   expect(holdings[0]?.onAddress).toBe(0n);
   expect(holdings[0]?.lines).toEqual([
-    { side: "yes", qty: 10, bid: 60, sellsFor: 6n * DOLLAR, paysIfRight: 10n * DOLLAR },
-    { side: "no", qty: 5, bid: null, sellsFor: null, paysIfRight: 5n * DOLLAR },
+    { side: "yes", qty: 10, bid: 60, paysIfRight: 10n * DOLLAR },
+    { side: "no", qty: 5, bid: null, paysIfRight: 5n * DOLLAR },
   ]);
 });
 
