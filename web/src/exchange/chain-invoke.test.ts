@@ -1,5 +1,6 @@
 // @vitest-environment node
 /** What `chainClient` sends and how it reads the answers, against a pretend RPC node. */
+import { bytesToHex } from "@noble/hashes/utils.js";
 import {
   Address,
   Keypair,
@@ -27,9 +28,13 @@ const who: Signer = {
 
 /** Each answer of `getTransaction` in turn: a status, or `null` for a request that never got one. */
 let answers: (string | null)[];
+/** Each answer of `sendTransaction` in turn, then PENDING; null for one that got lost. */
+let sends: (object | null)[];
 /** Whether the signer's account exists; null when the node cannot be reached. */
 let funded: boolean | null;
 let sent: number;
+/** Of the different transactions among them. */
+let hashes: Set<string>;
 /** The last transaction sent. */
 let last: Transaction;
 let chain: ReturnType<typeof chainClient>;
@@ -53,7 +58,10 @@ function pretend(data = new SorobanDataBuilder().setResourceFee(100_000), stateC
   server.sendTransaction = async (tx: Transaction) => {
     last = tx;
     sent++;
-    return { status: "PENDING", hash: "00" };
+    hashes.add(bytesToHex(tx.hash()));
+    const answer = sends.length ? sends.shift() : { status: "PENDING" };
+    if (!answer) throw new TypeError("fetch failed");
+    return answer;
   };
   server.getTransaction = async () => {
     const status = answers.length ? answers.shift() : "NOT_FOUND";
@@ -67,7 +75,7 @@ function pretend(data = new SorobanDataBuilder().setResourceFee(100_000), stateC
 
 beforeEach(() => {
   vi.useFakeTimers();
-  [answers, sent, funded] = [[], 0, true];
+  [answers, sends, sent, hashes, funded] = [[], [], 0, new Set(), true];
   chain = chainClient({ rpcUrl: "https://rpc.invalid", passphrase });
   pretend();
 });
@@ -88,6 +96,30 @@ describe("chain client", () => {
     answers = [null, "NOT_FOUND", null, null, "SUCCESS"];
     expect(await settle(invoke())).toEqual({ status: "fulfilled", value: 7 });
     expect(sent).toBe(1);
+  });
+
+  const used = { status: "ERROR", errorResult: { result: { type: "txBadSeq" } } };
+
+  it("sends the same transaction again when the answer to it got lost, never a second one", async () => {
+    // It had arrived the first time, so its sequence number is used.
+    sends = [null, used];
+    answers = ["SUCCESS"];
+    expect(await settle(invoke())).toEqual({ status: "fulfilled", value: 7 });
+    expect([sent, hashes.size]).toEqual([2, 1]);
+  });
+
+  it("does not say to try again when it never hears whether the transaction arrived", async () => {
+    sends = [null, { status: "TRY_AGAIN_LATER" }, null, null];
+    const result = await settle(invoke());
+    expect(result).toMatchObject({ status: "rejected", reason: { refusal: "unconfirmed" } });
+    expect([sent, hashes.size]).toEqual([4, 1]);
+  });
+
+  it("makes a new transaction when another one used its number first", async () => {
+    sends = [used];
+    answers = ["SUCCESS"];
+    expect(await settle(invoke())).toEqual({ status: "fulfilled", value: 7 });
+    expect([sent, hashes.size]).toEqual([2, 2]);
   });
 
   it("asks for as long as the transaction could still land", async () => {

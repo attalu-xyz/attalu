@@ -185,16 +185,24 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
     const relayed = (await who.relay?.(signedXdr)) ?? "yourself";
     if (relayed === "busy") return null;
     // A fee-bump is found by the hash of the transaction inside it, too.
-    if (relayed === "sent") return outcome(bytesToHex(signed.hash()), signed);
-    const sent = await ask(server.sendTransaction(signed));
-    if (sent.status !== "PENDING" && sent.status !== "DUPLICATE") {
+    const hash = bytesToHex(signed.hash());
+    if (relayed === "sent") return outcome(hash, signed);
+    // A lost answer leaves open whether it arrived, and a new transaction could do the same twice. This one
+    // counts once however often it is sent.
+    for (let lost = 0; lost < 4; lost++) {
+      if (lost) await new Promise((go) => setTimeout(go, 1000));
+      const sent = await server.sendTransaction(signed).catch(() => null);
+      if (!sent || (lost && sent.status === "TRY_AGAIN_LATER")) continue;
+      if (sent.status === "PENDING" || sent.status === "DUPLICATE") return outcome(hash, signed);
       const why = sent.errorResult?.result.type;
+      // After a lost answer it may be this very transaction that used the sequence number.
+      if (why === "txBadSeq" && lost) return outcome(hash, signed);
       if (sent.status === "TRY_AGAIN_LATER" || why === "txBadSeq") return null;
       throw new ExchangeError(why === "txInsufficientBalance" ? "not-enough-money" : "unknown", {
         cause: sent,
       });
     }
-    return outcome(sent.hash, signed);
+    throw new ExchangeError("unconfirmed");
   }
 
   async function send(
