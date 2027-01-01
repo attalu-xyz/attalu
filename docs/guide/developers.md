@@ -14,7 +14,7 @@ Holds the markets, one order book each, and the balances.
 |---|---|---|
 | `__constructor(token: Address, admin: Address)` | Runs once, at deployment | Fixes the dollar token and the admin. |
 | `open(creator: Address, question: String, rules: String, source: String, opens: u64) -> u32` | Anyone, signing as `creator` | Opens a market that closes at `opens` and returns its number. |
-| `bid(who: Address, id: u32, side: Side, price: u32, qty: i128, by_ticket: bool) -> u32` | `who` | Matches the order and returns the number of what waits in the book, or 0. `by_ticket` pays with tickets of the other side, which is how selling works. |
+| `bid(who: Address, id: u32, side: Side, price: u32, qty: i128, by_ticket: bool) -> Placed` | `who` | Matches the order against at most 10 waiting ones. Returns `Placed { order: u32, unfilled: i128 }`: the number of what waits in the book, or 0, and how many tickets it gave back because more orders would have matched; their cash goes to the balance, tickets to `who`. `by_ticket` pays with tickets of the other side, which is how selling works. |
 | `cancel(order: u32)` | The owner; anyone once the market is resolved | Removes a waiting order and gives its owner what it held. |
 | `merge(who: Address, id: u32, qty: i128)` | `who` | Turns pairs back into dollars in the balance. |
 | `resolve(id: u32, result: Side)` | The admin, once, from the closing time on | Sets the result. |
@@ -76,7 +76,7 @@ It uses only hash functions and needs no trusted setup. It is about 41 KB, takes
 | Question, and source | 8 to 200 bytes, and 4 to 200 bytes. A letter with accents can take more than one byte. |
 | Rules | 20 to 2,000 bytes. |
 | Closing time | At most 366 days ahead. |
-| One order | 1 to 1,000,000 tickets, and it can meet at most 10 waiting orders. |
+| One order | 1 to 1,000,000 tickets. It meets at most 10 waiting orders and gives back the rest if more would match. |
 | Waiting orders | 50 per person in a market, and 50 of one kind at one price. |
 | One deposit in the app | 90 notes. |
 | Notes in the vault | The tree has 32 levels. |

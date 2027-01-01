@@ -65,7 +65,7 @@ fn story() {
     println!("        Hoa joins them with 100 NO and has $100 at once.");
 
     day(10);
-    let late = bid(&binh, Yes, 90, 5);
+    let late = bid(&binh, Yes, 90, 5).order;
     m.bid(&phu, &id, &No, &10, &5, &true);
     assert_eq!((m.get_order(&late), m.get_market(&id).pairs), (None, 300));
     println!("day 10  Betting makes no new tickets any more. Binh buys 5 YES at $0.90 from Phu.");

@@ -100,6 +100,15 @@ pub struct Row {
     pub tickets: i128,
 }
 
+/// What `bid` did: the number of the order left in the book, or 0, and the tickets it
+/// gave back unbought because the bid would have met more orders than it may.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Placed {
+    pub order: u32,
+    pub unfilled: i128,
+}
+
 #[contracttype]
 pub enum Key {
     Token,
@@ -130,7 +139,6 @@ pub enum Error {
     NotEnough = 7,
     LevelFull = 9,
     NoSuchOrder = 10,
-    TooManyFills = 12,
     TooManyOrders = 13,
 }
 
@@ -255,10 +263,11 @@ impl Contract {
     }
 
     /// Bids `price` cents each for `qty` tickets of `side`. `by_ticket` pays with
-    /// tickets of the other side, which is how a holder sells. Returns the number
-    /// of the order left in the book, or 0.
+    /// tickets of the other side, which is how a holder sells. A bid meets ten orders at
+    /// most; if more would meet it, the rest is not bought and what it paid goes back:
+    /// cash to the balance here, tickets to their holder.
     /// Before `opens` two cash bids make a new pair, after it they pass each other by.
-    pub fn bid(env: Env, who: Address, id: u32, side: Side, price: u32, qty: i128, by_ticket: bool) -> u32 {
+    pub fn bid(env: Env, who: Address, id: u32, side: Side, price: u32, qty: i128, by_ticket: bool) -> Placed {
         who.require_auth();
         book::bid(&env, who, id, side, price, qty, by_ticket)
     }

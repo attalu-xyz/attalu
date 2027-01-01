@@ -60,11 +60,11 @@ impl T {
         self.c.open(&self.p[0], &q, &rules, &s, &(self.now() + 10 * DAY))
     }
     fn bid(&self, who: usize, side: Side, price: u32, qty: i128) -> u32 {
-        self.c.bid(&self.p[who], &self.id, &side, &price, &qty, &false)
+        self.c.bid(&self.p[who], &self.id, &side, &price, &qty, &false).order
     }
     /// Sells tickets of `side` at `price` or better.
     fn sell(&self, who: usize, side: Side, price: u32, qty: i128) -> u32 {
-        self.c.bid(&self.p[who], &self.id, &side.other(), &(100 - price), &qty, &true)
+        self.c.bid(&self.p[who], &self.id, &side.other(), &(100 - price), &qty, &true).order
     }
     fn has(&self, who: usize) -> (i128, i128) {
         let t = self.c.holdings(&self.p[who], &self.id).0;
@@ -295,14 +295,34 @@ fn bad_input_is_refused() {
 }
 
 #[test]
-fn a_bid_meets_ten_orders_at_most() {
-    let t = setup(2);
+fn a_bid_meets_ten_orders_and_gives_back_the_rest() {
+    let t = setup(4);
+    t.bid(0, YES, 50, 1000);
+    // Eleven tiny orders in front of a large one cost their owner $5.61, all of it refundable.
     for _ in 0..11 {
-        t.bid(0, YES, 50, 1);
+        t.bid(1, YES, 51, 1);
     }
-    fails!(t.c.try_bid(&t.p[1], &t.id, &NO, &50, &11, &false), Error::TooManyFills);
-    assert_eq!(t.bid(1, NO, 50, 10), 0);
-    assert_eq!(t.bid(1, NO, 50, 1), 0);
+    let bid = |who: usize, side: Side, price: u32, qty: i128, by_ticket: bool| {
+        t.c.bid(&t.p[who], &t.id, &side, &price, &qty, &by_ticket)
+    };
+    // The rest would still cross the book, so it neither waits nor is bought.
+    assert_eq!(bid(2, NO, 50, 100, false), Placed { order: 0, unfilled: 90 });
+    assert_eq!((t.has(2), t.spent(2), t.cash(2)), ((0, 10), cents(10 * 49), cents(90 * 50 + 10)));
+    assert_eq!(t.rows(YES), [(51, 1, 0), (50, 1000, 0)]);
+    assert_eq!(bid(2, NO, 50, 100, false), Placed { order: 0, unfilled: 0 });
+    assert_eq!((t.has(2), t.rows(YES)), ((0, 110), vec![(50, 901, 0)]));
+    // A sale gets its tickets back.
+    for _ in 0..11 {
+        t.bid(1, YES, 60, 1);
+    }
+    assert_eq!(bid(0, NO, 40, 20, true), Placed { order: 0, unfilled: 10 });
+    assert_eq!((t.has(0), t.cash(0)), ((89, 0), cents(10 * 60)));
+    // What no longer crosses after the tenth waits as before.
+    for _ in 0..10 {
+        t.bid(1, YES, 61, 1);
+    }
+    let rest = bid(3, NO, 39, 15, false);
+    assert_eq!((rest.unfilled, t.has(3), t.mine(3)), (0, (0, 10), vec![(rest.order, 5)]));
 }
 
 #[test]
@@ -390,7 +410,7 @@ fn late_cash_reaches_the_tickets_behind_cash() {
     let worse = t.sell(0, YES, 60, 5);
     let better = t.sell(0, YES, 55, 5);
     let same = t.sell(1, NO, 90, 1);
-    let last = t.c.bid(&t.p[0], &t.id, &NO, &45, &5, &true);
+    let last = t.c.bid(&t.p[0], &t.id, &NO, &45, &5, &true).order;
     assert_eq!(t.rows(NO), [(50, 12, 0), (45, 12, 10), (42, 12, 0), (40, 12, 5)]);
     // Best price, then oldest: 5 at 55, 2 more at 55, none of the cash.
     assert_eq!(t.bid(3, YES, 60, 7), 0);
@@ -469,6 +489,8 @@ impl Rng {
 /// The orders as the test follows them by itself, to compare with the contract.
 struct Model {
     orders: BTreeMap<u32, Order>,
+    /// Bids that met ten orders and gave the rest back.
+    gave_back: u32,
 }
 impl Model {
     /// Tickets and cash that orders hold for person `i`, or for everybody.
@@ -517,7 +539,10 @@ impl Model {
     fn bid(&mut self, t: &T, i: usize, side: Side, price: u32, qty: i128, by_ticket: bool) -> bool {
         let worth = |i: usize| (t.has(i), t.cash(i) + t.usdc.balance(&t.p[i]));
         let before: V<_> = (0..t.p.len()).map(worth).collect();
-        let Ok(Ok(no)) = t.c.try_bid(&t.p[i], &t.id, &side, &price, &qty, &by_ticket) else { return false };
+        let Ok(Ok(Placed { order: no, unfilled })) = t.c.try_bid(&t.p[i], &t.id, &side, &price, &qty, &by_ticket)
+        else {
+            return false;
+        };
         // What each person should have gained: (YES, NO, cash).
         let mut gain = vec![(0, 0, 0); t.p.len()];
         let mut add = |i: usize, s: Side, tickets: i128, cash: i128| {
@@ -526,12 +551,18 @@ impl Model {
         };
         // The model fills by price, then age, on its own. From the opening on cash cannot meet cash.
         let late = t.now() >= t.c.get_market(&t.id).opens;
-        let mut left = qty;
+        let (mut left, mut fills, mut back) = (qty, 0, 0);
         while left > 0 {
             let open = self.orders.iter().filter(|(_, o)| {
                 o.side != side && o.price + price >= 100 && (o.by_ticket || by_ticket || !late)
             });
             let Some((&k, _)) = open.max_by_key(|(k, o)| (o.price, u32::MAX - **k)) else { break };
+            // Ten orders met, and more would meet it: the rest goes back as if never bid.
+            if fills == 10 {
+                (back, left) = (left, 0);
+                break;
+            }
+            fills += 1;
             let o = self.orders.get_mut(&k).unwrap();
             let n = o.qty.min(left);
             let (p, m) = (o.price as i128 * CENT, t.p.iter().position(|p| *p == o.owner).unwrap());
@@ -548,7 +579,8 @@ impl Model {
             let owner = t.p[i].clone();
             self.orders.insert(no, Order { owner, market: t.id, side, price, qty: left, by_ticket });
         }
-        assert_eq!(no != 0, left > 0);
+        assert_eq!((no != 0, unfilled), (left > 0, back));
+        self.gave_back += (back > 0) as u32;
         for (j, (tickets, cash)) in before.iter().enumerate() {
             let g = gain[j];
             assert_eq!(worth(j), ((tickets.0 + g.0, tickets.1 + g.1), cash + g.2), "person {j}");
@@ -560,11 +592,12 @@ impl Model {
     }
 }
 
-fn random_run(seed: u64) -> u32 {
+/// Operations that went through, and bids that gave some back.
+fn random_run(seed: u64) -> (u32, u32) {
     let people = 5;
     let t = setup(people);
     let mut r = Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
-    let mut m = Model { orders: BTreeMap::new() };
+    let mut m = Model { orders: BTreeMap::new(), gave_back: 0 };
     let (mut done, mut most) = (0, i128::MAX);
     for step in 0..220 {
         if step == 120 {
@@ -578,6 +611,11 @@ fn random_run(seed: u64) -> u32 {
                 let price = (35 + r.below(31)) as u32;
                 m.bid(&t, i, Side::from(r.below(2) as u32), price, qty, r.below(2) == 0)
             }
+            // Low bids of one ticket pile up, so that a larger bid meets more than ten orders.
+            15..=17 => (0..3).fold(false, |ok, _| {
+                let (side, price) = (Side::from(r.below(2) as u32), (35 + r.below(16)) as u32);
+                m.bid(&t, i, side, price, 1, false) || ok
+            }),
             10 | 11 if !m.orders.is_empty() => {
                 let k = *m.orders.keys().nth(r.below(m.orders.len() as u64) as usize).unwrap();
                 t.c.cancel(&k);
@@ -624,20 +662,21 @@ fn random_run(seed: u64) -> u32 {
         assert_eq!(t.usdc.balance(&t.p[i]), owed[i], "seed {seed}: person {i}");
     }
     assert_eq!(t.usdc.balance(&t.c.address), 0, "seed {seed}");
-    done
+    (done, m.gave_back)
 }
 
 /// 160 random markets. After every step the money and the tickets must add up.
 #[test]
 fn random_markets_always_add_up() {
-    let done: u32 = std::thread::scope(|s| {
+    let runs: V<(u32, u32)> = std::thread::scope(|s| {
         let jobs: V<_> =
-            (0..8u64).map(|j| s.spawn(move || (1..=20).map(|k| random_run(j * 20 + k)).sum::<u32>())).collect();
-        jobs.into_iter().map(|j| j.join().unwrap()).sum()
+            (0..8u64).map(|j| s.spawn(move || (1..=20).map(|k| random_run(j * 20 + k)).collect::<V<_>>())).collect();
+        jobs.into_iter().flat_map(|j| j.join().unwrap()).collect()
     });
-    println!("{done} operations went through");
-    // The run is worthless if most operations are refused.
-    assert!(done > 160 * 80);
+    let (done, back) = runs.iter().fold((0, 0), |(a, b), (d, g)| (a + d, b + g));
+    println!("{done} operations went through, {back} bids gave some back");
+    // The run is worthless if most operations are refused, or the limit is never met.
+    assert!(done > 160 * 80 && back > 20);
 }
 
 /// The real wasm under the network's limits: `cargo test -p market -- --ignored --nocapture`.

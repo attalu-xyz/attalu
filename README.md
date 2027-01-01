@@ -100,8 +100,10 @@ scripts/local.sh test                                     # the app's network co
 - **The admin is trusted.** A wrong result cannot be undone, and a lost admin key freezes unsettled markets.
 - **Fees of hidden accounts** come from the test network's faucet. On mainnet somebody has to pay them without
   learning who is asking; that is not built.
-- **Order book spam.** Someone can fill a price level with small orders and block others there, at the price of the
-  money those orders hold.
+- **Order book spam.** One order meets at most ten others and gives the rest back. Tiny orders in front of a large
+  one use up those ten, so whoever wants more gets part and places again, paying a fee each time, while the tiny
+  orders trade. A price also holds at most 50 orders of one kind, so small orders can fill it and turn others away
+  there, at the price of the money those orders hold.
 - **The portfolio slows down with every market.** It asks the node twice per market: 1.8 seconds with 81 markets on
   a local node, and more on a distant one.
 - **A small crowd hides little.** With few deposits, guessing who paid is easy.

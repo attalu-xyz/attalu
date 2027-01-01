@@ -1,7 +1,7 @@
 use crate::*;
 
 /// Orders one bid may meet, orders of one kind that one price may hold, and open
-/// orders of one person in one market.
+/// orders of one person in one market. A bid that would meet more gets the rest back.
 const FILLS: u32 = 10;
 /// shortcut: a full level turns bids away, so many tiny orders can block one cent; add a minimum size if it happens.
 const LEVEL: u32 = 50;
@@ -64,7 +64,7 @@ fn fill(env: &Env, id: u32, who: &Address, side: Side, price: u32, qty: i128, by
     }
 }
 
-pub fn bid(env: &Env, who: Address, id: u32, side: Side, price: u32, qty: i128, by_ticket: bool) -> u32 {
+pub fn bid(env: &Env, who: Address, id: u32, side: Side, price: u32, qty: i128, by_ticket: bool) -> Placed {
     let mut m = market(env, id);
     ensure(env, m.result.is_none(), Error::Settled);
     ensure(env, (1..=99).contains(&price) && (1..=1_000_000).contains(&qty), Error::BadInput);
@@ -76,15 +76,24 @@ pub fn bid(env: &Env, who: Address, id: u32, side: Side, price: u32, qty: i128, 
     }
     // From the opening on no new pairs are made, so cash passes resting cash by.
     let meets_cash = by_ticket || env.ledger().timestamp() < m.opens;
-    let mut spare = 0;
+    let (mut spare, mut unfilled) = (0, 0);
     while left > 0 {
         let cash = if meets_cash { best(m.cash(other)) } else { 0 };
         let p = best(m.tickets(other)).max(cash);
         if p + price < 100 {
             break;
         }
+        // The rest would still cross the book, so it cannot wait in it either.
+        if fills == FILLS {
+            (unfilled, left) = (left, 0);
+            if by_ticket {
+                give(env, id, &who, other, unfilled);
+            } else {
+                spare += price as i128 * CENT * unfilled;
+            }
+            break;
+        }
         fills += 1;
-        ensure(env, fills <= FILLS, Error::TooManyFills);
         // At one price the oldest order goes first, whatever it is paid with.
         let first = |by_ticket| level(env, id, other, p, by_ticket).orders.first();
         let tickets = p != cash || first(true).is_some_and(|t| Some(t) < first(false));
@@ -131,7 +140,7 @@ pub fn bid(env: &Env, who: Address, id: u32, side: Side, price: u32, qty: i128, 
         save(env, &Key::Order(no), &Order { owner: who, market: id, side, price, qty: left, by_ticket });
     }
     save(env, &Key::Market(id), &m);
-    no
+    Placed { order: no, unfilled }
 }
 
 pub fn cancel(env: &Env, no: u32) {

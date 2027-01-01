@@ -36,6 +36,6 @@ No. Nobody has a copy. See [your vault key](private-mode.md#your-vault-key).
 
 Yes, to deposit. Your private bets are then signed by hidden accounts, and your wallet never hears of them.
 
-## Why was my order refused for meeting too many others?
+## Why did only part of my order trade?
 
-One order can meet at most 10 waiting orders. Try a smaller one.
+One order can meet at most 10 waiting orders. If more would still match it, the rest comes back: money to your balance, tickets to you. Place it again for the rest.

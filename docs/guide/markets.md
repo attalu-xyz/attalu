@@ -10,6 +10,8 @@ So a price reads as a chance. If you pay 60¢ for a YES ticket, you gain 40¢ if
 
 Every order has a price from 1¢ to 99¢: the most you pay when you buy, or the least you take when you sell. The part that meets a waiting order trades at once, at the waiting order's price. The rest waits in the order book until somebody takes it.
 
+One order meets at most 10 waiting orders. If more would still match it, the rest is not bought or sold: its money goes back to your balance, or its tickets back to you, and you can place it again.
+
 When you buy, your wallet pays for the whole order at your price. Whatever a cheaper match does not use goes to your [balance](#your-balance) right away.
 
 ### How YES at 60¢ matches NO at 40¢
@@ -20,7 +22,7 @@ Selling works the same way: an offer to sell YES at 40¢ is an offer to take NO 
 
 ## Your balance
 
-Money the market owes you stays in your balance inside the market: from sales, merged pairs, claims, cancelled orders and cheaper matches. Your next order pays from the balance first, then from your wallet. Withdraw it in **Portfolio** at any time.
+Money the market owes you stays in your balance inside the market: from sales, merged pairs, claims, cancelled orders, cheaper matches and the rest of an order that met 10 others. Your next order pays from the balance first, then from your wallet. Withdraw it in **Portfolio** at any time.
 
 ## Merge a pair
 

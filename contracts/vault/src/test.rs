@@ -135,7 +135,7 @@ fn a_note_pays_for_a_bet() {
     // `b` never held a token and still bids.
     let text = |s| soroban_sdk::String::from_str(&t.env, s);
     let id = t.market.open(&t.a, &text("Will it rain?"), &text("YES if any rain is reported."), &text("weather.example"), &2_000_000);
-    let order = t.market.bid(&t.b, &id, &market::Side::Yes, &40, &25, &false);
+    let order = t.market.bid(&t.b, &id, &market::Side::Yes, &40, &25, &false).order;
     assert_eq!((t.market.get_order(&order).unwrap().owner, t.bets(&t.b)), (t.b.clone(), 0));
 
     assert_eq!(t.spend(&t.b, &proof), Err(Error::AlreadySpent));
