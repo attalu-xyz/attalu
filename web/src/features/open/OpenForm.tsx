@@ -1,9 +1,10 @@
 import { type FormEvent, useState } from "react";
 import { Button } from "../../ui/Button/Button";
 import { Field } from "../../ui/Field/Field";
+import { absoluteDate } from "../../ui/format";
 import { Notice } from "../../ui/Notice/Notice";
 import { TextArea } from "../../ui/TextArea/TextArea";
-import { bytes, type Draft, LIMITS, problems } from "./draft";
+import { bytes, closesAt, type Draft, LIMITS, problems } from "./draft";
 import styles from "./OpenForm.module.css";
 
 interface Props {
@@ -73,7 +74,11 @@ export function OpenForm({ draft, onChange, onOpen, busy, refused }: Props) {
       <Field
         label="When does betting close?"
         type="datetime-local"
-        hint="In your own time zone, at most 366 days from now."
+        hint={
+          Number.isNaN(closesAt(draft.closes))
+            ? "In your own time zone, at most 366 days from now."
+            : `Closes ${absoluteDate(closesAt(draft.closes))}, your time.`
+        }
         {...input("closes")}
       />
       <Notice title="Read it again before you sign">

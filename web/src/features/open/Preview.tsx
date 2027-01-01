@@ -1,4 +1,5 @@
-import { absoluteDate } from "../../ui/format";
+import { relativeDate } from "../../ui/format";
+import { MarketCard } from "../../ui/MarketCard/MarketCard";
 import { closesAt, type Draft, toNewMarket } from "./draft";
 import styles from "./Preview.module.css";
 
@@ -10,10 +11,13 @@ export function Preview({ draft }: { draft: Draft }) {
       <h2 id="preview" className={styles.label}>
         How people will read it
       </h2>
-      <p className={styles.question}>{question || "Your question"}</p>
-      <p className={styles.soft}>
-        {Number.isNaN(at) ? "No closing time yet" : `Betting closes ${absoluteDate(at)}`}
-      </p>
+      {/* As the list will show it: nobody has offered a price yet. */}
+      <MarketCard
+        heading="h3"
+        question={question || "Your question"}
+        when={Number.isNaN(at) ? "No closing time yet" : `Closes ${relativeDate(at)}`}
+        odds={{ chance: null, yes: null, no: null }}
+      />
       <h3 className={styles.part}>Rules</h3>
       <p className={styles.rules}>{draft.win.trim() ? rules : "Say above what makes YES win."}</p>
       <h3 className={styles.part}>Source</h3>
