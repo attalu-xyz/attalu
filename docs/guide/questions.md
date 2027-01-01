@@ -36,9 +36,9 @@ No. Nobody has a copy. See [your vault key](private-mode.md#your-vault-key).
 
 Yes, to deposit. Your private bets are then signed by hidden accounts, and your wallet never hears of them.
 
-## Why did only part of my order trade?
+## Why did I get fewer tickets than I asked for?
 
-One order can meet at most 10 waiting orders. If more would still match it, the rest comes back: money to your balance, tickets to you. Place it again for the rest.
+One order meets at most 10 waiting orders. If the rest of it would meet more, it does not wait in the book: the money for it goes to your [balance](markets.md#your-balance), or the tickets you were selling stay yours, and the app says how many were bought or sold. Place another order for the rest.
 
 ## What does "Not confirmed yet" mean?
 

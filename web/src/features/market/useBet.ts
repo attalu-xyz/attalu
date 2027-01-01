@@ -1,12 +1,13 @@
 import { useRef, useSyncExternalStore } from "react";
-import { ExchangeError, type Order } from "../../exchange/exchange";
+import type { Order } from "../../exchange/exchange";
 import { useAction } from "../../session/queries";
-import { explain, UNCONFIRMED } from "../../session/refusals";
+import { UNCONFIRMED } from "../../session/refusals";
 import { type Services, useServices } from "../../session/services";
 import type { Mode } from "../../session/session";
 import { useSession } from "../../session/useSession";
 import { toast } from "../../ui/Toaster/toast";
 import type { FundStep } from "../../vault/vault";
+import { partWords } from "./words";
 
 export interface Run {
   mode: Mode;
@@ -16,14 +17,10 @@ export interface Run {
   note: number;
   step: FundStep | "bet";
   error: string | null;
-  /** The refusal was for meeting too many resting orders. */
-  tooMany: boolean;
   /** The last step may still go through, so it must not be sent again at a click. */
   unsure: boolean;
   done: string;
 }
-
-const TOO_MANY = explain(new ExchangeError("too-many-matches"));
 
 /**
  * Runs by market and mode, for as long as the page is open: leaving the screen in the middle of one
@@ -69,7 +66,7 @@ export function useBet(marketId: number, onDone: () => void) {
       at = { ...at, ...part };
       runs.set(key, at);
     };
-    show({ error: null, tooMany: false, unsure: false });
+    show({ error: null, unsure: false });
     if (at.step !== "bet") {
       // A run with an error is one tried again; a changed order starts a new one.
       const again = start.error !== null;
@@ -82,15 +79,12 @@ export function useBet(marketId: number, onDone: () => void) {
       return show({ error: "You switched mode, so the bet was not placed. Switch back to place it." });
     }
     const placed = await place.run(marketId, at.order);
-    if (!placed.ok) {
-      return show({
-        error: placed.words,
-        tooMany: placed.words === TOO_MANY,
-        unsure: placed.words === UNCONFIRMED,
-      });
-    }
+    if (!placed.ok) return show({ error: placed.words, unsure: placed.words === UNCONFIRMED });
     runs.set(key, null);
-    toast(at.done);
+    const { unfilled } = placed.value;
+    // Stays until dismissed: the person may not have noticed that less was bought.
+    if (unfilled) toast(partWords(at.order, unfilled), "problem");
+    else toast(at.done);
     onDone();
   }
 
@@ -106,7 +100,6 @@ export function useBet(marketId: number, onDone: () => void) {
         note: 1,
         step: notes ? "proving" : "bet",
         error: null,
-        tooMany: false,
         unsure: false,
       }),
     retry: () => run && go(run),

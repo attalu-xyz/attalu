@@ -11,6 +11,7 @@ import {
   type NewMarket,
   type Order,
   other,
+  type Placed,
   type Refusal,
   type Side,
   type Signer,
@@ -101,7 +102,7 @@ function fill(s: State, bid: Omit<Bid, "qty">, qty: number) {
   else give(s, bid.marketId, bid.owner, bid.side, qty);
 }
 
-function place(s: State, who: string, marketId: number, order: Order, now: number): number | null {
+function place(s: State, who: string, marketId: number, order: Order, now: number): Placed {
   const market = find(s, marketId);
   check(market.result === null, "already-resolved");
   check(whole(order.price, 99) && whole(order.qty, MAX_QTY), "bad-input");
@@ -113,18 +114,20 @@ function place(s: State, who: string, marketId: number, order: Order, now: numbe
 
   // From the closing time on no new pairs are made, so cash passes resting cash by.
   const meetsCash = byTicket || now < market.closesAt;
-  let left = order.qty;
-  let fills = 0;
-  while (left > 0) {
-    let best: [number, Bid] | undefined;
+  const best = () => {
+    let found: [number, Bid] | undefined;
     for (const entry of s.orders) {
       const o = entry[1];
       if (o.marketId !== marketId || o.side === side || (!meetsCash && !o.byTicket)) continue;
-      if (o.price + price >= 100 && (!best || o.price > best[1].price)) best = entry;
+      if (o.price + price >= 100 && (!found || o.price > found[1].price)) found = entry;
     }
-    if (!best) break;
-    check(++fills <= FILLS, "too-many-matches");
-    const [id, resting] = best;
+    return found;
+  };
+  let left = order.qty;
+  for (let fills = 0; left > 0 && fills < FILLS; fills++) {
+    const met = best();
+    if (!met) break;
+    const [id, resting] = met;
     const n = Math.min(resting.qty, left);
     // The resting order gets its price, the new one the rest of the dollar.
     const paid = 100 - resting.price;
@@ -139,13 +142,19 @@ function place(s: State, who: string, marketId: number, order: Order, now: numbe
     trades.push({ at: now, yesPrice: side === "yes" ? paid : resting.price, qty: n });
     s.trades.set(marketId, trades);
   }
-  if (left === 0) return null;
+  if (left === 0) return { order: null, unfilled: 0 };
+  // It would meet more: give the rest back.
+  if (best()) {
+    if (byTicket) give(s, marketId, who, order.side, left);
+    else add(s.balance, who, BigInt(price * left) * CENT);
+    return { order: null, unfilled: left };
+  }
   const resting = [...s.orders.values()].filter((o) => o.marketId === marketId);
   const level = resting.filter((o) => o.side === side && o.price === price && o.byTicket === byTicket);
   check(level.length < LEVEL, "price-full");
   check(resting.filter((o) => o.owner === who).length < MINE, "too-many-orders");
   s.orders.set(++s.lastOrder, { owner: who, marketId, side, price, qty: left, byTicket });
-  return s.lastOrder;
+  return { order: s.lastOrder, unfilled: 0 };
 }
 
 /** Takes an order out of the book and gives back what it held. */

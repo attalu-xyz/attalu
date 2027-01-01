@@ -54,11 +54,6 @@ export function Ticket({ marketId, draft, change, bet }: Props) {
   const q = quote(book, action, qty, own);
   const order: Order | null = q && { side, action, qty, price: q.limit };
 
-  const smaller = () => {
-    const next = Math.floor((bet.run?.order.qty ?? 0) / 2);
-    change({ unit: "tickets", tickets: next });
-    bet.drop();
-  };
   const price = (s: Side) => {
     const ask = books[s].data?.asks[0];
     return ask ? ` ${cents(ask.price)}` : "";
@@ -149,7 +144,6 @@ export function Ticket({ marketId, draft, change, bet }: Props) {
         account={account.data}
         vault={vault.data ?? { notes: 0, saved: false }}
         bet={bet}
-        onSmaller={smaller}
       />
 
       {hidden && vault.data ? (

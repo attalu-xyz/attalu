@@ -38,3 +38,15 @@ it("reads text that is not UTF-8 as text, so that one market cannot break the li
   const [market] = await exchange.markets();
   expect(market).toMatchObject({ question: "W\uFFFDhy", rules: "W\uFFFDhy", source: "W\uFFFDhy" });
 });
+
+it("tells how much of a bid was given back", async () => {
+  const who = {
+    address: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+    sign: async (x: string) => x,
+  };
+  const order = { action: "buy", side: "yes", price: 50, qty: 12 } as const;
+  chain.invoke.mockResolvedValueOnce({ order: 0, unfilled: 2n });
+  expect(await exchange.place(who, 1, order)).toEqual({ order: null, unfilled: 2 });
+  chain.invoke.mockResolvedValueOnce({ order: 7n, unfilled: 0n });
+  expect(await exchange.place(who, 1, order)).toEqual({ order: 7, unfilled: 0 });
+});

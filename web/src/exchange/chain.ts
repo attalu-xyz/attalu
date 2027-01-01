@@ -40,6 +40,10 @@ interface RawRow {
   cash: bigint;
   tickets: bigint;
 }
+interface RawPlaced {
+  order: number | bigint;
+  unfilled: number | bigint;
+}
 interface RawOrder {
   market: number;
   side: number;
@@ -67,7 +71,6 @@ const BID: Refusals = {
   7: "not-enough-tickets",
   9: "price-full",
   10: "not-enough-money",
-  12: "too-many-matches",
   13: "too-many-orders",
 };
 
@@ -256,7 +259,8 @@ export function chainExchange({ marketId: contract, tokenId: token, ...network }
       ];
       try {
         // Order numbers are shared by every market.
-        return ((await chain.invoke(who, contract, "bid", args, BID, "Order")) as number) || null;
+        const placed = (await chain.invoke(who, contract, "bid", args, BID, "Order")) as RawPlaced;
+        return { order: Number(placed.order) || null, unfilled: Number(placed.unfilled) };
       } catch (error) {
         const tooMany = error instanceof ExchangeError && error.refusal === "too-many-orders";
         // The token says 13 as well, when the wallet cannot hold test dollars at all.

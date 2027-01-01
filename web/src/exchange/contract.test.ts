@@ -63,9 +63,9 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
     });
 
     it("makes pairs from two bids and returns the better price", async () => {
-      const rest = await x.place(a, id, buy("yes", 60, 100));
+      const rest = (await x.place(a, id, buy("yes", 60, 100))).order;
       expect(rest).not.toBeNull();
-      expect(await x.place(b, id, buy("no", 45, 30))).toBeNull();
+      expect(await x.place(b, id, buy("no", 45, 30))).toEqual({ order: null, unfilled: 0 });
       expect([await has(a), await has(b), await pairs()]).toEqual([[30, 0], [0, 30], 30]);
       expect([await spent(a), await spent(b)]).toEqual([cents(6000), cents(1200)]);
       expect((await account(b)).balance).toBe(cents(150));
@@ -128,13 +128,13 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
       await x.place(b, id, buy("yes", 60, 5));
       await close();
       expect((await x.book(id, "no")).asks).toEqual([]);
-      expect(await x.place(c, id, buy("no", 50, 5))).not.toBeNull();
+      expect((await x.place(c, id, buy("no", 50, 5))).order).not.toBeNull();
       expect(await pairs()).toBe(10);
       // A seller meets resting cash, and a buyer a resting seller.
-      expect(await x.place(a, id, sell("yes", 55, 5))).toBeNull();
+      expect((await x.place(a, id, sell("yes", 55, 5))).order).toBeNull();
       await x.place(a, id, sell("yes", 70, 5));
       expect((await x.book(id, "yes")).asks).toEqual([{ price: 70, qty: 5 }]);
-      expect(await x.place(c, id, buy("yes", 70, 5))).toBeNull();
+      expect((await x.place(c, id, buy("yes", 70, 5))).order).toBeNull();
       expect([await has(b), await has(c), await pairs()]).toEqual([[5, 0], [5, 0], 10]);
     });
 
@@ -154,13 +154,13 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
     });
 
     it("gives back what a cancelled order held, to its owner only", async () => {
-      const bid = (await x.place(a, id, buy("yes", 60, 50))) as number;
+      const bid = (await x.place(a, id, buy("yes", 60, 50))).order as number;
       await x.place(b, id, buy("no", 40, 20));
       await refused(x.cancel(b, bid), "declined");
       await x.cancel(a, bid);
       expect([await spent(a), (await account(a)).balance]).toEqual([cents(1200), cents(1800)]);
       await refused(x.cancel(a, bid), "not-found");
-      const ask = (await x.place(a, id, sell("yes", 90, 15))) as number;
+      const ask = (await x.place(a, id, sell("yes", 90, 15))).order as number;
       expect(await has(a)).toEqual([5, 0]);
       await x.cancel(a, ask);
       expect(await has(a)).toEqual([20, 0]);
@@ -182,7 +182,7 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
       await x.place(b, id, buy("no", 50, 100));
       await x.place(a, id, sell("yes", 90, 40));
       await x.place(a, id, buy("no", 10, 20));
-      const theirs = (await x.place(b, id, sell("no", 90, 30))) as number;
+      const theirs = (await x.place(b, id, sell("no", 90, 30))).order as number;
       await close();
       await x.resolve(h.admin, id, "yes");
       expect([await x.claim(a, id), await x.claim(a, id)]).toEqual([100n * DOLLAR, 0n]);
@@ -231,11 +231,23 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
       expect(await spent(a)).toBe(0n);
     });
 
-    it("meets ten orders at most, and a refusal leaves no trace", async () => {
+    it("meets ten orders at most, and gives back what would meet more", async () => {
       for (let i = 0; i < 11; i++) await x.place(a, id, buy("yes", 50, 1));
-      await refused(x.place(b, id, buy("no", 50, 11)), "too-many-matches");
-      expect([await spent(b), await has(b), await pairs()]).toEqual([0n, [0, 0], 0]);
-      expect(await x.place(b, id, buy("no", 50, 10))).toBeNull();
+      expect(await x.place(b, id, buy("no", 50, 12))).toEqual({ order: null, unfilled: 2 });
+      // Paid for 12, bought 10, and the money for 2 is in the balance.
+      expect([await spent(b), await has(b), await pairs()]).toEqual([cents(500), [0, 10], 10]);
+      // Nothing is left to meet after the last one: the rest waits.
+      const { order, unfilled } = await x.place(b, id, buy("no", 50, 3));
+      expect([order !== null, unfilled, await has(b)]).toEqual([true, 0, [0, 11]]);
+      expect((await account(b)).orders).toEqual([{ id: order, marketId: id, ...buy("no", 50, 2) }]);
+    });
+
+    it("gives back the tickets a sale could not sell", async () => {
+      await x.place(a, id, buy("yes", 50, 11));
+      await x.place(b, id, buy("no", 50, 11));
+      for (let i = 0; i < 11; i++) await x.place(c, id, buy("no", 60, 1));
+      expect(await x.place(b, id, sell("no", 55, 11))).toEqual({ order: null, unfilled: 1 });
+      expect([await has(b), await has(c), (await account(b)).orders]).toEqual([[0, 1], [0, 10], []]);
     });
 
     it("holds fifty orders per price, and fifty per person in a market", async () => {

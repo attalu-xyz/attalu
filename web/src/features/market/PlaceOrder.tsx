@@ -22,16 +22,15 @@ interface Props {
   account: Account | null;
   vault: { notes: number; saved: boolean };
   bet: Bet;
-  onSmaller: () => void;
 }
 
 /** From a quoted order to a sent one: connect, move notes, sign, and what happens after. */
-export function PlaceOrder({ order, quote, account, vault, bet, onSmaller }: Props) {
+export function PlaceOrder({ order, quote, account, vault, bet }: Props) {
   const { mode, wallet } = useSession();
   const connect = useAction("connect");
   const [chosen, setChosen] = useState<number | null>(null);
 
-  if (bet.run) return <BetProgress bet={bet} run={bet.run} onSmaller={onSmaller} />;
+  if (bet.run) return <BetProgress bet={bet} run={bet.run} />;
   const hidden = mode === "private";
   if (!hidden && !wallet) {
     return (

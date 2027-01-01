@@ -7,7 +7,6 @@ const WORDS: Record<Refusal, string> = {
   closed: "This market has closed to new bets.",
   "already-resolved": "This market already has its result. Claim your winnings instead.",
   "too-early": "This is not possible until the market has closed or has its result.",
-  "too-many-matches": "Your order meets too many others at once. Try a smaller amount.",
   "price-full": "No more orders fit at this price. Try another price.",
   "too-many-orders": "You have too many open orders in this market. Cancel one first.",
   "bad-input": "Something in the form is not allowed. Check the values and try again.",

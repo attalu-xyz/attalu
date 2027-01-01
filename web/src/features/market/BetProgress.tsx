@@ -8,8 +8,8 @@ import type { Bet, Run } from "./useBet";
 import { orderWords } from "./words";
 
 /** What is happening with the order that was sent, or why it did not go through. */
-export function BetProgress({ bet, run, onSmaller }: { bet: Bet; run: Run; onSmaller: () => void }) {
-  const retry = run.tooMany || run.unsure ? undefined : bet.retry;
+export function BetProgress({ bet, run }: { bet: Bet; run: Run }) {
+  const retry = run.unsure ? undefined : bet.retry;
   return (
     <div className={styles.progress}>
       {run.notes > 0 || !run.error ? (
@@ -33,14 +33,6 @@ export function BetProgress({ bet, run, onSmaller }: { bet: Bet; run: Run; onSma
             {run.error}
           </Notice>
         )
-      )}
-      {run.tooMany && (
-        <>
-          <p>One order can fill at most 10 waiting orders. A smaller one meets fewer of them.</p>
-          {run.order.qty > 1 && (
-            <Button onClick={onSmaller}>Try {Math.floor(run.order.qty / 2)} tickets instead</Button>
-          )}
-        </>
       )}
       {!bet.busy && run.error && (
         <>

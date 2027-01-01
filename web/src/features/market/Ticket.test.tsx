@@ -108,3 +108,15 @@ test("a bet that fails while its screen is closed says so on return", async () =
   rerender(app("public"));
   expect(await screen.findByText(/No more orders fit at this price/)).toBeTruthy();
 });
+
+test("says how many tickets were bought when the rest was given back", async () => {
+  const them: Signer = { address: "GTHEM", sign: async (xdr) => xdr };
+  exchange.mint(them.address, 100n * DOLLAR);
+  for (let i = 0; i < 11; i++)
+    await exchange.place(them, 1, { action: "buy", side: "no", price: 50, qty: 1 });
+  render(app("public"));
+  (await screen.findByRole("button", { name: "Buy 20 YES for $10.00" })).click();
+  await screen.findByText(
+    "Bought 10 YES. The other 10 tickets were not bought, as one order meets at most 10 waiting orders. Their money is in your balance.",
+  );
+});

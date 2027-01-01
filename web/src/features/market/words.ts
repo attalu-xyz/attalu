@@ -22,6 +22,14 @@ export function doneWords(order: Order, q: Quote): string {
   return `${did} ${q.matched} ${side}; ${q.waiting} more wait in the book`;
 }
 
+/** "Bought 10 YES. The other 2 tickets were not bought, …": the rest of the order was given back. */
+export function partWords(order: Order, unfilled: number): string {
+  const [did, done] = order.action === "buy" ? ["Bought", "bought"] : ["Sold", "sold"];
+  const rest = `The other ${tickets(unfilled)} ${unfilled === 1 ? "was" : "were"} not ${done}`;
+  const back = order.action === "buy" ? "Their money is in your balance." : "You still have them.";
+  return `${did} ${order.qty - unfilled} ${SIDE[order.side]}. ${rest}, as one order meets at most 10 waiting orders. ${back}`;
+}
+
 /** One button for both: "Move $10.00 and buy 20 YES for $12.40". */
 export const moveAndWords = (notes: number, then: string) =>
   `Move ${dollars(BigInt(notes) * NOTE)} and ${then.charAt(0).toLowerCase()}${then.slice(1)}`;

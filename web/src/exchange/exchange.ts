@@ -49,6 +49,14 @@ export interface RestingOrder extends Order {
   marketId: number;
 }
 
+/** What became of an order. */
+export interface Placed {
+  /** The resting order, if part of it waits in the book. */
+  order: number | null;
+  /** Tickets given back: after meeting 10 waiting orders the rest would have met more. */
+  unfilled: number;
+}
+
 export interface Position {
   marketId: number;
   yes: number;
@@ -82,7 +90,6 @@ export type Refusal =
   | "closed"
   | "already-resolved"
   | "too-early"
-  | "too-many-matches"
   | "price-full"
   | "too-many-orders"
   | "bad-input"
@@ -127,8 +134,11 @@ export interface Exchange {
   account(address: string, marketId?: number): Promise<Account>;
 
   open(who: Signer, market: NewMarket): Promise<number>;
-  /** Pays from the balance first, then from the wallet. Returns the resting order, if any is left. */
-  place(who: Signer, marketId: number, order: Order): Promise<number | null>;
+  /**
+   * Pays from the balance first, then from the wallet. Meets 10 waiting orders at most; if the rest
+   * would meet more, its money goes to the balance, or its tickets back, instead of waiting.
+   */
+  place(who: Signer, marketId: number, order: Order): Promise<Placed>;
   cancel(who: Signer, orderId: number): Promise<void>;
   merge(who: Signer, marketId: number, qty: number): Promise<void>;
   /** First cancels the caller's orders left in the market; all the money stays in the balance. */
