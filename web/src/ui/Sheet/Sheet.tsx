@@ -9,12 +9,19 @@ interface Props {
   children: ReactNode;
 }
 
+/** For this long after opening, a press on the backdrop is the tail of a double click, not a wish to close. */
+const SETTLE_MS = 300;
+
 /** A modal dialog; on phones it rises from the bottom. */
 export function Sheet({ open, onClose, title, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const openedAt = useRef(0);
   useEffect(() => {
-    if (open && !ref.current?.open) ref.current?.showModal();
+    if (open && !ref.current?.open) {
+      ref.current?.showModal();
+      openedAt.current = performance.now();
+    }
     if (!open && ref.current?.open) ref.current.close();
   }, [open]);
   return (
@@ -24,7 +31,9 @@ export function Sheet({ open, onClose, title, children }: Props) {
       className={styles.sheet}
       aria-labelledby={id}
       onClose={onClose}
-      onClick={(event) => event.target === ref.current && onClose()}
+      onClick={(event) => {
+        if (event.target === ref.current && performance.now() - openedAt.current > SETTLE_MS) onClose();
+      }}
     >
       {open && (
         <div className={styles.body}>

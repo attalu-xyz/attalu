@@ -192,3 +192,15 @@ test("the tab is named after the screen, on a direct load and after a click", as
   await page.reload();
   await expect(page).toHaveTitle(`${question} · Totality`);
 });
+
+test("the second click of a double click does not close the dialog it opened", async ({ page }) => {
+  await page.goto("/kit?demo");
+  const dialog = page.getByRole("dialog", { name: "Buy yes" });
+  // The corner of the page is backdrop once the dialog is up.
+  await page.getByRole("button", { name: "Open the ticket" }).click();
+  await page.mouse.click(5, 5);
+  await expect(dialog).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.mouse.click(5, 5);
+  await expect(dialog).toBeHidden();
+});
