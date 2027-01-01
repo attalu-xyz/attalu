@@ -29,7 +29,7 @@ describe("guide", () => {
     // Vite refuses to import an env file, so it is read.
     const testnet = readFileSync(resolve(import.meta.dirname, "../../../.env.testnet"), "utf8");
     const addresses = testnet.match(/\bC[A-Z2-7]{55}\b/g) ?? [];
-    expect(addresses).toHaveLength(5);
+    expect(addresses).toHaveLength(6);
     for (const address of addresses) expect(FILES.developers?.html).toContain(address);
   });
 });
