@@ -22,13 +22,17 @@ function memory(): Storage {
  */
 it("derives the same keys from a phrase for ever", () => {
   const keys = keysOf(PHRASE, PASSPHRASE, VAULT);
-  expect([keys.noteSecret(0), keys.noteSecret(1), keys.accountSeed(1)].map(bytesToHex)).toEqual([
+  const all = [keys.noteSecret(0), keys.noteSecret(1)];
+  all.push(keys.oldAccountSeed(1), keys.accountSeed(1), keys.feeSeed(1));
+  expect(all.map(bytesToHex)).toEqual([
     "ee647bdf63e129074f365611549af0218564ede8980680b8",
     "306da979701def4a1727dd8901a5d8bcb8605e189882e93a",
     "6e0370354943e380bb0643d1e073ec3ed212ce2a26a87ae8a102c944245bacb4",
+    "6b0748bc0767c7266d1cf9649c2bf0837d302ed3eeb8f131668b828981003117",
+    "eedd17fea6b95ce19ac565b62d74c55f5eec1cbb3a31f1ed865f5717efc60aff",
   ]);
   expect(keys.id).toBe("16eee3cdc37693e7");
-  expect(Keypair.fromRawEd25519Seed(keys.accountSeed(1) as Buffer).publicKey()).toBe(
+  expect(Keypair.fromRawEd25519Seed(keys.oldAccountSeed(1) as Buffer).publicKey()).toBe(
     "GBFM225ISRUKAAAEK3EW3WU5F3ZA4SKPS26NUI2TKM55KV6PVHVI54AT",
   );
 });

@@ -26,10 +26,11 @@ import { NOTE } from "../vault/vault";
 import { relayer } from "./relayer";
 
 type Setting =
-  `VITE_${"RPC_URL" | "NETWORK_PASSPHRASE" | "FRIENDBOT_URL" | "FAUCET_ID" | "VAULT_ID" | "MARKET_ID" | "TOKEN_ID"}`;
+  `VITE_${"RPC_URL" | "NETWORK_PASSPHRASE" | "FRIENDBOT_URL" | "FAUCET_ID" | "VAULT_ID" | "ACCOUNTS_ID" | "MARKET_ID" | "TOKEN_ID"}`;
 
 const LOCAL = "Standalone Network ; February 2017";
 const MARKET = "CC6PSDGEJIM23JQGZKCMTPPWFUQGRYILRBUENC2SXGXTGXDILWPX5CT6";
+const ACCOUNTS = "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM";
 const key = Keypair.random();
 const who = Keypair.random();
 const XLM = 10_000_000n;
@@ -53,6 +54,7 @@ describe("relayer without a network", () => {
     passphrase: LOCAL,
     vaultId: MARKET,
     marketId: MARKET,
+    accountsId: ACCOUNTS,
     daily: XLM,
   });
 
@@ -77,15 +79,23 @@ describe("relayer without a network", () => {
       call("open"),
       call("resolve"),
       call("bid", elsewhere),
+      call("open", elsewhere),
+      call("bid", ACCOUNTS),
       payment.toXDR(),
     ]) {
       expect(await answer("/pay", bad)).toEqual({ refusal: "bad-input" });
     }
-    expect(await answer("/pay", call("bid"))).toEqual({ refusal: "offline" });
+    for (const good of [call("bid"), call("open", ACCOUNTS)]) {
+      expect(await answer("/pay", good)).toEqual({ refusal: "offline" });
+    }
     for (const signer of [null, Keypair.random()]) {
       expect(await answer("/pay", call("bid", MARKET, signer))).toEqual({ refusal: "wrong-signer" });
     }
-    for (const bad of ["", "{}", JSON.stringify({ to: key.publicKey(), publics: "", proof: "" })]) {
+    for (const bad of [
+      "",
+      "{}",
+      JSON.stringify({ to: MARKET, payer: key.publicKey(), publics: "", proof: "" }),
+    ]) {
       expect(await answer("/spend", bad)).toEqual({ refusal: "bad-input" });
     }
   });
@@ -103,6 +113,7 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
     ) as never;
     const { VITE_RPC_URL: rpcUrl, VITE_NETWORK_PASSPHRASE: passphrase, VITE_FRIENDBOT_URL: friendbot } = env;
     const { VITE_VAULT_ID: vaultId, VITE_MARKET_ID: marketId, VITE_TOKEN_ID: tokenId } = env;
+    const accountsId = env.VITE_ACCOUNTS_ID;
     if (passphrase !== LOCAL) throw new Error("only the local network");
     await init({ module_or_path: readFileSync("src/vault/prover/pkg/prover_bg.wasm") });
     const prover: Prover = {
@@ -130,7 +141,7 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
     await Promise.all([key, who].map((k) => server.fundAddress(k.publicKey(), friendbot)));
     await chain.invoke(wallet, env.VITE_FAUCET_ID, "drip", [new Address(wallet.address).toScVal()]);
 
-    const options = { key, rpcUrl, passphrase, vaultId, marketId };
+    const options = { key, rpcUrl, passphrase, vaultId, marketId, accountsId };
     let answer = relayer({ ...options, daily: 100n * XLM });
     const web = fetch;
     vi.stubGlobal("fetch", async (url: string | URL | Request, request?: RequestInit) =>
@@ -154,6 +165,7 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
         chain,
         passphrase,
         vaultId,
+        accountsId,
         prover,
         recovery,
         storage,
@@ -174,6 +186,7 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
     await vault.deposit(wallet, 3);
 
     const hidden = await vault.account(id);
+    const payer = hidden.contract?.source as string;
     const before = (await xlm(key.publicKey())) as bigint;
     await vault.fund(id, 2, () => {});
     const funded = (await xlm(key.publicKey())) as bigint;
@@ -186,13 +199,13 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
     const dollars = (await exchange.account(wallet.address)).wallet;
     expect(await exchange.withdraw(hidden, wallet.address)).toBe(20n * DOLLAR);
     expect((await exchange.account(wallet.address)).wallet).toBe(dollars + 20n * DOLLAR);
-    expect([await xlm(hidden.address), payFees.mock.calls]).toEqual([0n, []]);
+    expect([hidden.address[0], await xlm(payer), payFees.mock.calls]).toEqual(["C", 0n, []]);
     const fee = (from: bigint, to: bigint) => `${Number(from - to) / 1e7} XLM`;
     console.log(`two notes and the account ${fee(before, funded)}, the bet ${fee(funded, bet)}`);
 
     // Not even its own account gets more than its share.
-    const seed = keysOf(recovery.phrase(), passphrase, vaultId).accountSeed(id);
-    const greedy = new TransactionBuilder(new Account(hidden.address, "1"), {
+    const seed = keysOf(recovery.phrase(), passphrase, vaultId).feeSeed(id);
+    const greedy = new TransactionBuilder(new Account(payer, "1"), {
       fee: BASE_FEE,
       networkPassphrase: passphrase,
     })
@@ -214,13 +227,14 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
       ...(await prover.nullifier(secret)),
       ...new Uint8Array(44),
     ]);
-    await expect(client.spend(thief, { publics, proof: new Uint8Array(9) })).rejects.toThrow();
+    await expect(client.spend(thief.address, thief, { publics, proof: new Uint8Array(9) })).rejects.toThrow();
     expect(await xlm(thief.address)).toBeNull();
 
     // Past its day's limit it opens nothing, and the note stays.
     answer = relayer({ ...options, daily: XLM });
     await expect(vault.fund(id + 1, 1, () => {})).rejects.toMatchObject({ refusal: "no-fees" });
-    expect([await vault.notes(), await xlm((await vault.account(id + 1)).address)]).toEqual([1, null]);
+    const payerOf = async (v: typeof vault) => (await v.account(id + 1)).contract?.source as string;
+    expect([await vault.notes(), await xlm(await payerOf(vault))]).toEqual([1, null]);
     answer = relayer({ ...options, daily: 100n * XLM });
 
     // Two people at once: both sign for the same place in its queue, and one signs again.
@@ -229,7 +243,7 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
     await Promise.all([vault, other].map((v) => v.fund(id + 1, 1, () => {})));
     for (const v of [vault, other]) {
       const { address } = await v.account(id + 1);
-      expect([(await exchange.account(address)).balance, await xlm(address)]).toEqual([NOTE, 0n]);
+      expect([(await exchange.account(address)).balance, await xlm(await payerOf(v))]).toEqual([NOTE, 0n]);
     }
   });
 });

@@ -11,5 +11,7 @@
 - **Note**: $10 in the vault, spendable once with a zero-knowledge proof. _Avoid_: coin, UTXO.
 - **Public mode**: bets are signed by the user's own wallet; anyone can see who bet.
 - **Private mode**: bets are signed by a **hidden account**, a fresh key made in the browser for one market and paid from the vault. The bet, its size and its price are still public; who is behind it is not.
+- **Hidden account**: a contract that approves what the browser's ML-DSA key for that market signed. It holds the money and the tickets.
+- **Fee account**: the ordinary Stellar account that sends the calls of one hidden account and pays for them. It cannot touch the money.
 - **Relayer**: a server that pays the network fees of hidden accounts, so that no known wallet has to. It cannot touch their money.
 - **Vault key**: the secret, kept as a file or as twelve words, that all notes and hidden accounts are derived from. Losing it loses the money.

@@ -1,5 +1,8 @@
 # A relayer pays for hidden accounts
 
+_Since [0005](0005-hidden-accounts-sign-with-ml-dsa.md) the account it opens and pays for is the fee account of a hidden
+account, and it pays for a sixth call, which puts the hidden account on chain._
+
 Stellar charges fees and a reserve in XLM, and XLM sent from a known wallet would tie it to the hidden account. On test
 networks friendbot gives the XLM. Where there is no friendbot a relayer pays: a small server with a key of its own,
 `web/src/relayer`. It only uses what Stellar has: sponsored reserves (CAP-33) open a hidden account with 0 XLM, and

@@ -26,6 +26,7 @@ it("offers the wallets that can sign for the network", async () => {
     VITE_TOKEN_ID: "token",
     VITE_MARKET_ID: "market",
     VITE_VAULT_ID: "vault",
+    VITE_ACCOUNTS_ID: "accounts",
   };
   for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
   const names = async () => (await start("/")).wallets.map((w) => w.name);

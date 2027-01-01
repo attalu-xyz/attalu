@@ -83,7 +83,8 @@ function chainServices(): Services | null {
   const tokenId = import.meta.env.VITE_TOKEN_ID;
   const marketId = import.meta.env.VITE_MARKET_ID;
   const vaultId = import.meta.env.VITE_VAULT_ID;
-  if (!rpcUrl || !passphrase || !tokenId || !marketId || !vaultId) return null;
+  const accountsId = import.meta.env.VITE_ACCOUNTS_ID;
+  if (!rpcUrl || !passphrase || !tokenId || !marketId || !vaultId || !accountsId) return null;
 
   const network = { rpcUrl, passphrase };
   const recovery = phraseRecovery(localStorage, `recovery:${JSON.stringify([passphrase, vaultId])}`);
@@ -95,6 +96,7 @@ function chainServices(): Services | null {
     chain,
     passphrase,
     vaultId,
+    accountsId,
     prover: createProver(),
     recovery,
     storage: localStorage,

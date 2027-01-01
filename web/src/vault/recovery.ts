@@ -45,8 +45,12 @@ export interface Keys {
   id: string;
   /** The 24 bytes behind note `number`. */
   noteSecret(number: number): Uint8Array;
-  /** The ed25519 seed of the hidden account of one market. */
+  /** The ML-DSA-44 seed of the hidden account of one market. */
   accountSeed(marketId: number): Uint8Array;
+  /** The Ed25519 seed of the account that pays the fees of that hidden account. */
+  feeSeed(marketId: number): Uint8Array;
+  /** The Ed25519 seed of the hidden account itself, as it was before ML-DSA. */
+  oldAccountSeed(marketId: number): Uint8Array;
 }
 
 /** Changing anything here loses the money of everybody who has a phrase. */
@@ -54,11 +58,17 @@ export function keysOf(phrase: string, passphrase: string, vaultId: string): Key
   const entropy = mnemonicToEntropy(phrase, wordlist);
   const salt = utf8ToBytes("stellar-prediction-market 1");
   // A JSON array, so that no two purposes, networks, vaults or numbers can spell the same bytes.
-  const derive = (purpose: "note" | "account" | "record", number: number, length: number) =>
+  const derive = (
+    purpose: "note" | "account" | "ml-dsa-44" | "fees" | "record",
+    number: number,
+    length: number,
+  ) =>
     hkdf(sha256, entropy, salt, utf8ToBytes(JSON.stringify([purpose, passphrase, vaultId, number])), length);
   return {
     id: bytesToHex(derive("record", 0, 8)),
     noteSecret: (number) => derive("note", number, 24),
-    accountSeed: (marketId) => derive("account", marketId, 32),
+    accountSeed: (marketId) => derive("ml-dsa-44", marketId, 32),
+    feeSeed: (marketId) => derive("fees", marketId, 32),
+    oldAccountSeed: (marketId) => derive("account", marketId, 32),
   };
 }

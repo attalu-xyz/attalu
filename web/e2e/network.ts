@@ -22,6 +22,7 @@ export const network = {
   marketId: settings.VITE_MARKET_ID as string,
   tokenId: settings.VITE_TOKEN_ID as string,
   vaultId: settings.VITE_VAULT_ID as string,
+  accountsId: settings.VITE_ACCOUNTS_ID as string,
   faucetId: settings.VITE_FAUCET_ID as string,
 };
 if (network.ready && settings.VITE_NETWORK_PASSPHRASE !== network.passphrase) {

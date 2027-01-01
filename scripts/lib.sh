@@ -40,8 +40,8 @@ config() { sed -n "s/^$1=//p" "$ENV_FILE"; }
 
 # Builds the contracts, deploys them with fresh keys and writes the app's settings.
 deploy() {
-  local package wasm=$CARGO_TARGET_DIR/wasm32v1-none/release token market vault faucet
-  for package in market vault faucet; do
+  local package wasm=$CARGO_TARGET_DIR/wasm32v1-none/release token market vault accounts faucet
+  for package in market vault account faucet; do
     "$STELLAR" contract build --package $package --optimize=false --manifest-path "$ROOT/Cargo.toml"
   done
 
@@ -52,6 +52,7 @@ deploy() {
     -- --token "$token" --admin "$(address admin)")
   vault=$("$STELLAR" contract deploy --wasm "$wasm/vault.wasm" --source-account pm-admin \
     -- --token "$token" --market "$market")
+  accounts=$("$STELLAR" contract deploy --wasm "$wasm/account.wasm" --source-account pm-admin)
   faucet=$("$STELLAR" contract deploy --wasm "$wasm/faucet.wasm" --source-account pm-admin -- --token "$token")
   send issuer "$token" set_admin --new_admin "$faucet"
 
@@ -61,6 +62,7 @@ VITE_NETWORK_PASSPHRASE=$PASSPHRASE
 VITE_TOKEN_ID=$token
 VITE_MARKET_ID=$market
 VITE_VAULT_ID=$vault
+VITE_ACCOUNTS_ID=$accounts
 VITE_FAUCET_ID=$faucet
 VITE_FRIENDBOT_URL=$FRIENDBOT
 END
@@ -75,7 +77,7 @@ relayer() {
   # Friendbot refuses an account that is there already.
   fund "$(address relayer)" 2>/dev/null || true
   local name
-  for name in VITE_RPC_URL VITE_NETWORK_PASSPHRASE VITE_VAULT_ID VITE_MARKET_ID; do
+  for name in VITE_RPC_URL VITE_NETWORK_PASSPHRASE VITE_VAULT_ID VITE_MARKET_ID VITE_ACCOUNTS_ID; do
     export "$name=$(config $name)"
   done
   cd "$ROOT/web"

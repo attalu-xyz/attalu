@@ -22,6 +22,8 @@ without showing your wallet.
 - **Private bets.** A shared vault pays for your bet, so the chain never shows your wallet next to it.
 - **Post-quantum ZK proofs.** You prove that you own money in the vault, not which deposit is yours. The proof rests on
   hash functions only: no elliptic curves for a quantum computer to break, and no trusted setup.
+- **Post-quantum signatures.** The hidden account that holds your private bet obeys an ML-DSA-44 key (FIPS 204), which
+  the chain checks with a host function of protocol 30.
 - **Verified on chain.** Your browser makes the proof, and the vault contract checks it in one Stellar transaction.
 - **A real order book.** Limit orders from 1¢ to 99¢, and you can sell before the result. A winning ticket pays $1.
 - **Anyone can open a market**, with written rules that never change. If the rules do not say YES, NO wins.
@@ -56,6 +58,10 @@ Three transactions from our end-to-end test:
 3. The hidden account [bets](https://stellar.expert/explorer/testnet/tx/c8f08bc13ff137c5836b400b0b0d6a6d40078215eee83b8f3823bbaa83c6e4ab).
    The wallet from step 1 appears nowhere in it.
 
+These were sent before hidden accounts had ML-DSA keys: the one in step 3 still signed with Ed25519. Now a contract
+account approves the bet with an ML-DSA-44 signature of 2,420 bytes, and a small account made for this market sends it
+and pays the fee.
+
 The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructions that a transaction may use.
 
 | Contract | Address |
@@ -66,7 +72,8 @@ The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructi
 ## What is not finished
 
 - **Nothing is audited**, and nobody has independently reviewed that the proofs hide the bettor.
-- **Only the proof is post-quantum.** Stellar accounts, hidden ones too, still sign with Ed25519.
+- **Not everything is post-quantum.** The proof and the hidden accounts are. Your wallet, the accounts that pay the
+  fees and Stellar itself still sign with Ed25519.
 - **An admin sets every result.** You have to trust that person. There is no appeal.
 - **Privacy depends on the crowd.** You hide among the depositors, and there are few today. The size, price and time of a
   bet stay public. [What else leaks](docs/privacy.md).
@@ -82,7 +89,7 @@ The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructi
 
 | Folder | |
 |---|---|
-| `contracts` | Market with order book, vault, proof verifier, test-dollar faucet |
+| `contracts` | Market with order book, vault, hidden account, proof verifier, test-dollar faucet |
 | [`prover`](prover/README.md) | Makes the proof, in Rust and WebAssembly |
 | `web` | The app. It talks straight to a Stellar RPC node, and to the optional relayer in `web/src/relayer` |
 | [`docs`](docs/guide/developers.md) | How it works, the contract functions, and why it was built this way |
