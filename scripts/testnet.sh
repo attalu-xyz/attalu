@@ -8,7 +8,13 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 RPC=https://soroban-testnet.stellar.org
 FRIENDBOT=https://friendbot.stellar.org/
 PASSPHRASE="Test SDF Network ; September 2015"
-# Without the admin key in here no market can be resolved: keep it. Fixed, so that no setting of the
+# An hour, so that one can watch a market being settled. On mainnet a day.
+WINDOW=3600
+# developers.stellar.org/docs/data/oracles/oracle-providers
+REFLECTOR=CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63
+REDSTONE=CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3
+CHAINLINK=CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4
+# The admins' keys in here decide disputed markets: keep them. Fixed, so that no setting of the
 # caller mixes these keys with those of the local network.
 export STELLAR_CONFIG_HOME=$HOME/.local/state/pm-testnet
 ENV_FILE=$ROOT/web/.env.testnet

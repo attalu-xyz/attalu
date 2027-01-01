@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts/account", "contracts/faucet", "contracts/market", "contracts/vault", "contracts/verifier"]
+members = ["contracts/account", "contracts/faucet", "contracts/market", "contracts/oracle", "contracts/vault", "contracts/verifier"]
 exclude = ["prover"]
 
 [profile.release]
