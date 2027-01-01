@@ -718,6 +718,11 @@ fn costs() {
     show(&t, &format!("book of {} prices with 480 orders", yes.len() + no.len()));
     t.c.orders(&t.p[0], &t.id);
     show(&t, "orders of a person with 49");
+    // Every entry it reads has to come back from the archive first.
+    t.env.ledger().set_sequence_number(t.env.ledger().sequence() + 3 * TTL);
+    let placed = t.c.bid(&t.p[11], &t.id, &NO, &99, &11, &false);
+    assert_eq!(placed, Placed { order: 0, unfilled: 1 });
+    show(&t, "bid with 10 fills once everything is archived, and the rest given back");
     // The largest book there can be: only cash can wait on both sides of every price.
     let t = setup_with(12, Some(&wasm));
     t.to_opening();

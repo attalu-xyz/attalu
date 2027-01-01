@@ -276,14 +276,19 @@ fn costs() {
     show("deposit of 1");
     t.deposit(&[2, 3, 4, 5, 6]);
     show("deposit of 5");
-    t.deposit(&(7..57).collect::<V<_>>());
-    show("deposit of 50");
-    t.deposit(&(57..107).collect::<V<_>>());
+    // The most the app puts in one deposit, MOST_NOTES in web/src/vault/vault.ts.
+    t.deposit(&(7..97).collect::<V<_>>());
+    show("deposit of 90");
+    t.deposit(&(97..107).collect::<V<_>>());
     assert_eq!(t.vault.leaves(&0, &u32::MAX).len(), PAGE);
     show("100 leaves read");
-    let proof = t.prove(3, 2, &t.b);
+    let (proof, later) = (t.prove(3, 2, &t.b), t.prove(4, 3, &t.b));
     t.env.set_auths(&[]);
     assert_eq!(t.spend(&t.b, &proof), Ok(()));
     show(&format!("spend with a proof of {} bytes", proof.1.len()));
     assert_eq!((t.bets(&t.b), t.spend(&t.b, &proof)), (NOTE, Err(Error::AlreadySpent)));
+    // Every entry it reads has to come back from the archive first.
+    t.env.ledger().set_sequence_number(t.env.ledger().sequence() + 3 * TTL);
+    assert_eq!(t.spend(&t.b, &later), Ok(()));
+    show("spend once everything is archived");
 }
