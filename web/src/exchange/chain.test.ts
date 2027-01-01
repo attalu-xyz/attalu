@@ -81,7 +81,7 @@ if (!process.env.CHAIN_TEST) {
     const id = await x.open(a, market);
     const order = { action: "buy", side: "yes", price: 30, qty: 1 } as const;
     const [first, second] = await Promise.all([x.place(a, id, order), x.place(b, id, order)]);
-    expect(first).not.toBe(second);
+    expect(first.order).not.toBe(second.order);
     expect((await x.book(id, "yes")).bids).toEqual([{ price: 30, qty: 2 }]);
   });
 
