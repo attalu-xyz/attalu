@@ -7,8 +7,9 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 RPC=https://soroban-testnet.stellar.org
 FRIENDBOT=https://friendbot.stellar.org/
 PASSPHRASE="Test SDF Network ; September 2015"
-# Without the admin key in here no market can be resolved: keep it.
-export STELLAR_CONFIG_HOME=${STELLAR_CONFIG_HOME:-$HOME/.local/state/pm-testnet}
+# Without the admin key in here no market can be resolved: keep it. Fixed, so that no setting of the
+# caller mixes these keys with those of the local network.
+export STELLAR_CONFIG_HOME=$HOME/.local/state/pm-testnet
 ENV_FILE=$ROOT/web/.env.testnet
 
 . "$ROOT/scripts/lib.sh"

@@ -11,8 +11,9 @@ HOST=http://127.0.0.1:$PORT
 RPC=$HOST/rpc
 FRIENDBOT=$HOST/friendbot
 PASSPHRASE="Standalone Network ; February 2017"
-# Keys of this throwaway network only, outside the repository.
-export STELLAR_CONFIG_HOME=${STELLAR_CONFIG_HOME:-$HOME/.local/state/pm-local-stellar}
+# Keys of this throwaway network only, outside the repository. Never taken from the caller, whose
+# STELLAR_CONFIG_HOME may hold the test network's keys: `up` writes new ones over them.
+export STELLAR_CONFIG_HOME=$HOME/.local/state/pm-local-stellar
 ENV_FILE=$ROOT/web/.env.local
 
 . "$ROOT/scripts/lib.sh"
