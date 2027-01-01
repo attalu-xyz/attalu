@@ -1,0 +1,5 @@
+# Every address is the app's: a reload of /markets must serve index.html, not a 404.
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ /index.html [L]
+AddType application/wasm .wasm
