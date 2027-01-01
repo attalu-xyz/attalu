@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { CENT, type Market } from "../../exchange/exchange";
+import { buttonClass } from "../../ui/Button/Button";
 import { cents, dollars, relativeDate } from "../../ui/format";
 import { Who } from "../../ui/Who/Who";
 import type { Holding, Line } from "./money";
@@ -39,7 +40,7 @@ function LineCells({ line, market }: { line: Line; market: Market }) {
       <td data-label="Pays if it wins">{dollars(line.paysIfRight)}</td>
       <td>
         {isOpen(market) && (
-          <Link to={`/m/${market.id}`} className={styles.trade}>
+          <Link to={`/m/${market.id}`} className={`${buttonClass("quiet")} ${styles.act}`}>
             Trade<span className="visually-hidden">: {market.question}</span>
           </Link>
         )}

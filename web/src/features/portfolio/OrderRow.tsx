@@ -35,6 +35,7 @@ export function OrderRow({ order, onCancelled, children }: Props) {
       <td>
         <Button
           variant="quiet"
+          className={styles.act}
           busy={cancel.busy}
           aria-label={`Cancel ${what}`}
           onClick={async () => {

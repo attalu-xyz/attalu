@@ -119,11 +119,10 @@
   color: var(--ink-soft);
   font-size: var(--text-s);
 }
-.trade {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-  font-weight: 600;
+/* Small, and still as high as a finger needs. Two classes, to win over the button's own. */
+.table .act {
+  padding-inline: var(--s3);
+  font-size: var(--text-s);
 }
 .yes {
   color: var(--yes);
