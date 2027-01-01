@@ -1,4 +1,4 @@
-/** `contracts/market` in memory: same matching, same money, same refusals. */
+/** `contracts/market` and `contracts/oracle` in memory: same matching, same money, same refusals. */
 import {
   type Account,
   type Book,
@@ -15,6 +15,7 @@ import {
   type Refusal,
   type Side,
   type Signer,
+  type Target,
   type Trade,
   type Usd,
 } from "./exchange";
@@ -26,9 +27,18 @@ const FILLS = 10;
 const LEVEL = 50;
 const MINE = 50;
 const MAX_QTY = 1_000_000;
+/** The oracle's numbers. */
+const BOND = 20n * DOLLAR;
+const ROUNDS = 5;
+const SETTLE_AFTER = 300;
+const bondOf = (round: number) => BOND << BigInt(round);
 
 export interface MemoryOptions {
-  admin: string;
+  admins?: string[];
+  /** Seconds an answer has to stand. */
+  window?: number;
+  /** What the price oracles agree on; null without a price. */
+  price?: (asset: string) => Usd | null;
   /** Unix seconds. */
   now?: () => number;
   /** Awaited before every call answers. */
@@ -55,6 +65,12 @@ interface Bid {
   byTicket: boolean;
 }
 type Stored = Omit<Market, "bestBid">;
+interface Claim {
+  answer: Side;
+  deadline: number;
+  bonds: string[];
+  votes: Map<string, Side>;
+}
 interface State {
   markets: Map<number, Stored>;
   /** Insertion order is age. */
@@ -64,6 +80,8 @@ interface State {
   wallet: Map<string, Usd>;
   tickets: Map<string, Record<Side, number>>;
   lastOrder: number;
+  targets: Map<number, Target>;
+  claims: Map<number, Claim>;
 }
 
 const refuse = (refusal: Refusal): never => {
@@ -171,11 +189,33 @@ function levels(orders: Bid[], price: (bid: Bid) => number, best: 1 | -1): Level
   return [...total].map(([price, qty]) => ({ price, qty })).sort((a, b) => best * (a.price - b.price));
 }
 
+/** Sets the result and shares the bonds among those who gave it, by what they put down. */
+function finish(s: State, market: Stored, result: Side) {
+  market.result = result;
+  const claim = s.claims.get(market.id);
+  if (!claim) return result;
+  s.claims.delete(market.id);
+  const last = claim.bonds.length - 1;
+  const right = claim.bonds
+    .map((who, round) => ({
+      who,
+      bond: bondOf(round),
+      side: (last - round) % 2 ? other(claim.answer) : claim.answer,
+    }))
+    .filter((b) => b.side === result);
+  const won = right.reduce((sum, b) => sum + b.bond, 0n);
+  const all = bondOf(claim.bonds.length) - BOND;
+  for (const { who, bond } of right) add(s.balance, who, (bond * all) / won);
+  return result;
+}
+
 export function memoryExchange({
-  admin,
+  admins = [],
+  window = 3600,
+  price = () => null,
   now = () => Math.floor(Date.now() / 1000),
   delay = async () => {},
-}: MemoryOptions): MemoryExchange {
+}: MemoryOptions = {}): MemoryExchange {
   let state: State = {
     markets: new Map(),
     orders: new Map(),
@@ -184,6 +224,8 @@ export function memoryExchange({
     wallet: new Map(),
     tickets: new Map(),
     lastOrder: 0,
+    targets: new Map(),
+    claims: new Map(),
   };
 
   async function read<T>(get: (s: State) => T): Promise<T> {
@@ -209,8 +251,14 @@ export function memoryExchange({
     return { ...m, bestBid: { yes: best("yes"), no: best("no") } };
   };
 
+  const peopleFrom = (s: State, m: Stored) => m.closesAt + (s.targets.has(m.id) ? DAY : 0);
+  const unsettled = (s: State, id: number) => {
+    const market = find(s, id);
+    check(market.result === null, "already-resolved");
+    return market;
+  };
+
   return {
-    admin: () => read(() => admin),
     markets: () => read((s) => [...s.markets.values()].reverse().map((m) => view(s, m))),
     market: (id) => read((s) => view(s, find(s, id))),
     book: (id, side) =>
@@ -248,7 +296,7 @@ export function memoryExchange({
         }),
       ),
 
-    open: (who, { question, rules, source, closesAt }: NewMarket) =>
+    open: (who, { question, rules, source, closesAt, target }: NewMarket) =>
       write(who, (s) => {
         const sized = bytes(question, 8, 200) && bytes(rules, 20, 2000) && bytes(source, 4, 200);
         const timed = Number.isInteger(closesAt) && closesAt > now() && closesAt - now() <= 366 * DAY;
@@ -265,6 +313,7 @@ export function memoryExchange({
           pairs: 0,
         };
         s.markets.set(id, market);
+        if (target) s.targets.set(id, target);
         return id;
       }),
     place: (who, marketId, order) => write(who, (s) => place(s, who.address, marketId, order, now())),
@@ -302,13 +351,60 @@ export function memoryExchange({
         add(s.wallet, to, amount);
         return amount;
       }),
-    resolve: (who, marketId, result) =>
+    resolution: (id) =>
+      read((s) => {
+        const claim = s.claims.get(id);
+        const round = claim?.bonds.length ?? 0;
+        return {
+          target: s.targets.get(id) ?? null,
+          answer: claim
+            ? { side: claim.answer, by: claim.bonds.at(-1) as string, deadline: claim.deadline }
+            : null,
+          bond: round < ROUNDS ? bondOf(round) : 0n,
+          peopleFrom: peopleFrom(s, find(s, id)),
+          window,
+          admins: admins.map((address) => ({ address, vote: claim?.votes.get(address) ?? null })),
+        };
+      }),
+    answer: (who, id, side) =>
       write(who, (s) => {
-        check(who.address === admin, "not-admin");
-        const market = find(s, marketId);
-        check(market.result === null, "already-resolved");
-        check(now() >= market.closesAt, "too-early");
-        market.result = result;
+        const market = unsettled(s, id);
+        const claim = s.claims.get(id);
+        if (claim) {
+          check(claim.bonds.length < ROUNDS && now() < claim.deadline, "too-late");
+          check(side !== claim.answer, "bad-input");
+        } else check(now() >= peopleFrom(s, market), "too-early");
+        const bonds = claim?.bonds ?? [];
+        const bond = bondOf(bonds.length);
+        check((s.wallet.get(who.address) ?? 0n) >= bond, "not-enough-money");
+        add(s.wallet, who.address, -bond);
+        const next = {
+          answer: side,
+          deadline: now() + window,
+          bonds: [...bonds, who.address],
+          votes: new Map(),
+        };
+        s.claims.set(id, next);
+      }),
+    settle: (who, id) =>
+      write(who, (s) => {
+        const market = unsettled(s, id);
+        const [claim, target] = [s.claims.get(id), s.targets.get(id)];
+        if (claim) {
+          check(claim.bonds.length < ROUNDS && now() >= claim.deadline, "too-early");
+          return finish(s, market, claim.answer);
+        }
+        if (!target || now() < market.closesAt + SETTLE_AFTER) return refuse("too-early");
+        return finish(s, market, (price(target.asset) ?? refuse("no-price")) >= target.price ? "yes" : "no");
+      }),
+    vote: (who, id, side) =>
+      write(who, (s) => {
+        check(admins.includes(who.address), "not-admin");
+        const market = unsettled(s, id);
+        const claim = s.claims.get(id);
+        if (claim?.bonds.length !== ROUNDS) return refuse("too-early");
+        claim.votes.set(who.address, side);
+        if ([...claim.votes.values()].filter((v) => v === side).length === 2) finish(s, market, side);
       }),
 
     mint: (address, amount) => void add(state.wallet, address, amount),

@@ -12,7 +12,7 @@ export interface Market {
   question: string;
   rules: string;
   source: string;
-  /** Unix seconds. No new pairs from then on, and the admin may resolve. */
+  /** Unix seconds. No new pairs from then on; the result may be known. */
   closesAt: number;
   result: Side | null;
   /** Pairs in existence; each holds $1. */
@@ -75,6 +75,27 @@ export interface NewMarket {
   rules: string;
   source: string;
   closesAt: number;
+  /** Makes it a market on a price, which the oracles settle. */
+  target?: Target;
+}
+
+/** YES wins if `asset` costs `price` or more at closing. */
+export interface Target {
+  asset: string;
+  price: Usd;
+}
+/** What is known about how a market without a result will get one. */
+export interface Resolution {
+  target: Target | null;
+  /** The last answer, which becomes the result unless somebody disagrees before `deadline`. */
+  answer: { side: Side; by: string; deadline: number } | null;
+  /** What the next answer puts down; 0 once the admins decide. */
+  bond: Usd;
+  /** Unix seconds from which anyone may answer. */
+  peopleFrom: number;
+  /** Seconds an answer has to stand. */
+  window: number;
+  admins: { address: string; vote: Side | null }[];
 }
 
 /** Somebody who can sign: a wallet extension or a key held by the app. */
@@ -111,6 +132,10 @@ export type Refusal =
   | "wrong-signer"
   | "not-found"
   | "not-admin"
+  /** Somebody else answered first, or the time to disagree is over. */
+  | "too-late"
+  /** The price oracles are silent or disagree. */
+  | "no-price"
   | "declined"
   /** Nobody pays the network fee of a hidden account right now. */
   | "no-fees"
@@ -145,7 +170,6 @@ export function buyPrice(bestBid: Market["bestBid"], side: Side): number | null 
 
 /** All methods reject with ExchangeError. Writes resolve once the change can be read back. */
 export interface Exchange {
-  admin(): Promise<string>;
   /** Newest first. */
   markets(): Promise<Market[]>;
   market(id: number): Promise<Market>;
@@ -167,5 +191,12 @@ export interface Exchange {
   claim(who: Signer, marketId: number): Promise<Usd>;
   /** The whole balance, to any address that can hold the dollars. */
   withdraw(who: Signer, to: string): Promise<Usd>;
-  resolve(admin: Signer, marketId: number, result: Side): Promise<void>;
+
+  resolution(marketId: number): Promise<Resolution>;
+  /** Says how a closed market ended, or disagrees with the last answer, and puts down the bond. */
+  answer(who: Signer, marketId: number, side: Side): Promise<void>;
+  /** Sets the result from the oracles, or from an answer that stood long enough. Anyone may. */
+  settle(who: Signer, marketId: number): Promise<Side>;
+  /** One of the admins, after the last round. */
+  vote(admin: Signer, marketId: number, side: Side): Promise<void>;
 }

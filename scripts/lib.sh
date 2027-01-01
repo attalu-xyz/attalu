@@ -1,4 +1,5 @@
-# Shared by local.sh and testnet.sh, which set ROOT, RPC, FRIENDBOT, PASSPHRASE, ENV_FILE and STELLAR_CONFIG_HOME.
+# Shared by local.sh and testnet.sh, which set ROOT, RPC, FRIENDBOT, PASSPHRASE, ENV_FILE, STELLAR_CONFIG_HOME,
+# WINDOW (seconds an answer has to stand) and, where there are price oracles, REFLECTOR, REDSTONE and CHAINLINK.
 STELLAR=${STELLAR:-$(command -v stellar || echo "$HOME/.local/share/stellar-cli-30/stellar")}
 export STELLAR_RPC_URL=$RPC STELLAR_NETWORK_PASSPHRASE=$PASSPHRASE STELLAR_NO_UPDATE_CHECK=true
 unset STELLAR_NETWORK STELLAR_ACCOUNT
@@ -38,22 +39,49 @@ send() {
 
 config() { sed -n "s/^$1=//p" "$ENV_FILE"; }
 
+build() {
+  local package
+  for package in "$@"; do
+    "$STELLAR" contract build --package "$package" --optimize=false --manifest-path "$ROOT/Cargo.toml"
+  done
+}
+deploy_wasm() { "$STELLAR" contract deploy --wasm "$CARGO_TARGET_DIR/wasm32v1-none/release/$1.wasm" --source-account pm-admin "${@:2}"; }
+
+# Deploys market, oracle and vault for a token and sets their names: market, oracle, vault.
+# Needs pm-admin; makes the other two admins.
+deploy_markets() {
+  local token=$1 salt feeds= asset id
+  person admin2
+  person admin3
+  # Market and oracle name each other, so the market's address is worked out first.
+  salt=$(openssl rand -hex 32)
+  market=$("$STELLAR" contract id wasm --salt "$salt" --source-account pm-admin)
+  # Chainlink's ids, the same on testnet and mainnet: docs.chain.link/files/json/feeds-stellar-testnet.json
+  while read -r asset id; do
+    feeds+="${feeds:+,}\"$asset\":{\"redstone\":\"$asset\",\"chainlink\":\"${id}000332000000000000000000000000000000000000000000000000\"}"
+  done <<<"BTC 01a0b4d920
+ETH 01d585327c
+XLM 017be2f55a"
+  # Without oracles the token stands in for them, which has no prices: then people answer.
+  oracle=$(deploy_wasm oracle -- --config "{\"token\":\"$token\",\"market\":\"$market\",\"window\":$WINDOW,
+    \"admins\":[\"$(address admin)\",\"$(address admin2)\",\"$(address admin3)\"],\"feeds\":{$feeds},
+    \"reflector\":\"${REFLECTOR:-$token}\",\"redstone\":\"${REDSTONE:-$token}\",\"chainlink\":\"${CHAINLINK:-$token}\"}")
+  [[ $(deploy_wasm market --salt "$salt" -- --token "$token" --admin "$oracle") == "$market" ]] ||
+    die "the market is not where the oracle looks for it"
+  vault=$(deploy_wasm vault -- --token "$token" --market "$market")
+}
+
 # Builds the contracts, deploys them with fresh keys and writes the app's settings.
 deploy() {
-  local package wasm=$CARGO_TARGET_DIR/wasm32v1-none/release token market vault accounts faucet
-  for package in market vault account faucet; do
-    "$STELLAR" contract build --package $package --optimize=false --manifest-path "$ROOT/Cargo.toml"
-  done
+  local token market oracle vault accounts faucet
+  build market oracle vault account faucet
 
   person issuer
   person admin
   token=$("$STELLAR" contract asset deploy --asset "USDC:$(address issuer)" --source-account pm-issuer)
-  market=$("$STELLAR" contract deploy --wasm "$wasm/market.wasm" --source-account pm-admin \
-    -- --token "$token" --admin "$(address admin)")
-  vault=$("$STELLAR" contract deploy --wasm "$wasm/vault.wasm" --source-account pm-admin \
-    -- --token "$token" --market "$market")
-  accounts=$("$STELLAR" contract deploy --wasm "$wasm/account.wasm" --source-account pm-admin)
-  faucet=$("$STELLAR" contract deploy --wasm "$wasm/faucet.wasm" --source-account pm-admin -- --token "$token")
+  deploy_markets "$token"
+  accounts=$(deploy_wasm account)
+  faucet=$(deploy_wasm faucet -- --token "$token")
   send issuer "$token" set_admin --new_admin "$faucet"
 
   cat >"$ENV_FILE" <<END
@@ -61,6 +89,7 @@ VITE_RPC_URL=$RPC
 VITE_NETWORK_PASSPHRASE=$PASSPHRASE
 VITE_TOKEN_ID=$token
 VITE_MARKET_ID=$market
+VITE_ORACLE_ID=$oracle
 VITE_VAULT_ID=$vault
 VITE_ACCOUNTS_ID=$accounts
 VITE_FAUCET_ID=$faucet

@@ -36,7 +36,7 @@ const STEP_MS: Record<VaultStep, number> = { deposit: 1500, proving: 3000, sendi
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 /**
- * `?demo` is the demo, `?demo=admin` signs in as the admin, and `&fail=deposit|proving|sending`
+ * `?demo` is the demo, `?demo=admin` signs in as one of the admins, and `&fail=deposit|proving|sending`
  * (repeatable) makes that vault step fail the first time.
  */
 async function demoServices(query: URLSearchParams): Promise<Services> {
@@ -80,16 +80,18 @@ function chainServices(): Services | null {
   const passphrase = import.meta.env.VITE_NETWORK_PASSPHRASE;
   const tokenId = import.meta.env.VITE_TOKEN_ID;
   const marketId = import.meta.env.VITE_MARKET_ID;
+  const oracleId = import.meta.env.VITE_ORACLE_ID;
   const vaultId = import.meta.env.VITE_VAULT_ID;
   const accountsId = import.meta.env.VITE_ACCOUNTS_ID;
   const relayerUrl = import.meta.env.VITE_RELAYER_URL;
-  if (!rpcUrl || !passphrase || !tokenId || !marketId || !vaultId || !accountsId || !relayerUrl) return null;
+  if (!rpcUrl || !passphrase || !tokenId || !marketId || !oracleId || !vaultId || !accountsId || !relayerUrl)
+    return null;
 
   const network = { rpcUrl, passphrase };
   const recovery = phraseRecovery(localStorage, `recovery:${JSON.stringify([passphrase, vaultId])}`);
   const chain = chainClient(network);
   const newWallet = friendbot(import.meta.env.VITE_FRIENDBOT_URL, (who) => chain.server.getAccount(who));
-  const exchange = chainExchange({ ...network, marketId, tokenId });
+  const exchange = chainExchange({ ...network, marketId, oracleId, tokenId });
   const vault = chainVault({
     chain,
     passphrase,

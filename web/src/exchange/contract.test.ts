@@ -6,7 +6,7 @@ import { memoryExchange } from "./memory";
 
 export interface Harness {
   exchange: Exchange;
-  admin: Signer;
+  admins: Signer[];
   /** A new person with $1000 in the wallet. */
   person(): Promise<Signer>;
   now(): number;
@@ -46,6 +46,13 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
     };
     const pairs = async () => (await x.market(id)).pairs;
     const close = () => h.until(closesAt);
+    /** Somebody else answers, and nobody disagrees. */
+    const resolve = async (side: Side) => {
+      const who = await h.person();
+      await x.answer(who, id, side);
+      await h.until((await x.resolution(id)).answer?.deadline as number);
+      expect(await x.settle(who, id)).toBe(side);
+    };
 
     beforeEach(async () => {
       h = await make();
@@ -59,7 +66,6 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
       const second = await open();
       expect((await x.markets()).slice(0, 2).map((m) => m.id)).toEqual([second, id]);
       expect(await x.market(id)).toMatchObject({ creator: a.address, result: null, pairs: 0, closesAt });
-      expect(await x.admin()).toBe(h.admin.address);
     });
 
     it("makes pairs from two bids and returns the better price", async () => {
@@ -166,15 +172,74 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
       expect(await has(a)).toEqual([20, 0]);
     });
 
-    it("is resolved once, by the admin, not before closing", async () => {
-      await refused(x.resolve(h.admin, id, "yes"), "too-early");
+    it("is resolved once, by an answer nobody disputes, not before closing", async () => {
+      await refused(x.answer(a, id, "yes"), "too-early");
       await refused(x.claim(a, id), "too-early");
       await close();
-      await refused(x.resolve(a, id, "yes"), "not-admin");
-      await x.resolve(h.admin, id, "yes");
-      expect((await x.market(id)).result).toBe("yes");
-      await refused(x.resolve(h.admin, id, "no"), "already-resolved");
+      await refused(x.settle(a, id), "too-early");
+      expect(await x.resolution(id)).toMatchObject({ target: null, answer: null, bond: 20n * DOLLAR });
+      await x.answer(a, id, "yes");
+      expect(await spent(a)).toBe(20n * DOLLAR);
+      await refused(x.answer(b, id, "yes"), "bad-input");
+      await refused(x.settle(a, id), "too-early");
+      const { answer, bond } = await x.resolution(id);
+      expect([answer?.side, answer?.by, bond]).toEqual(["yes", a.address, 40n * DOLLAR]);
+      await h.until(answer?.deadline as number);
+      await refused(x.answer(b, id, "no"), "too-late");
+      // Anyone may, and the bond comes back to the one who answered.
+      expect(await x.settle(c, id)).toBe("yes");
+      expect([(await x.market(id)).result, await spent(a)]).toEqual(["yes", 0n]);
+      await refused(x.settle(a, id), "already-resolved");
+      await refused(x.answer(b, id, "no"), "already-resolved");
       await refused(x.place(a, id, buy("yes", 50, 1)), "already-resolved");
+    });
+
+    it("lets two of three admins decide after five answers, and the losers pay", async () => {
+      await close();
+      const [first, second, third] = h.admins as [Signer, Signer, Signer];
+      for (const [who, side] of [
+        [a, "yes"],
+        [b, "no"],
+        [c, "yes"],
+        [b, "no"],
+        [a, "yes"],
+      ] as const) {
+        await refused(x.vote(first, id, "no"), "too-early");
+        await x.answer(who, id, side);
+      }
+      expect((await x.resolution(id)).bond).toBe(0n);
+      await refused(x.answer(b, id, "no"), "too-late");
+      await refused(x.vote(a, id, "yes"), "not-admin");
+      await x.vote(first, id, "no");
+      await x.vote(second, id, "yes");
+      expect((await x.resolution(id)).admins.map((z) => z.vote)).toEqual(["no", "yes", null]);
+      expect((await x.market(id)).result).toBeNull();
+      await x.vote(third, id, "no");
+      expect((await x.market(id)).result).toBe("no");
+      // Of $620 in all, $420 were on YES.
+      expect([await spent(a), await spent(b), await spent(c)]).toEqual(
+        [340, -420, 80].map((n) => BigInt(n) * DOLLAR),
+      );
+    });
+
+    it("keeps a price market for the oracles first", async () => {
+      const target = { asset: "BTC", price: 100_000n * DOLLAR };
+      const market = {
+        question: "Will BTC rise?",
+        rules: "r".repeat(20),
+        source: "oracles",
+        closesAt,
+        target,
+      };
+      id = await x.open(a, market);
+      expect(await x.market(id)).toMatchObject({ creator: a.address, closesAt });
+      expect(await x.resolution(id)).toMatchObject({ target, answer: null, peopleFrom: closesAt + 86_400 });
+      await refused(x.settle(a, id), "too-early");
+      await close();
+      await refused(x.answer(a, id, "yes"), "too-early");
+      // There are no oracles here.
+      await h.until(closesAt + 300);
+      await refused(x.settle(a, id), "no-price");
     });
 
     it("cancels the claimant's own leftover orders, then pays winners once", async () => {
@@ -184,7 +249,7 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
       await x.place(a, id, buy("no", 10, 20));
       const theirs = (await x.place(b, id, sell("no", 90, 30))).order as number;
       await close();
-      await x.resolve(h.admin, id, "yes");
+      await resolve("yes");
       expect([await x.claim(a, id), await x.claim(a, id)]).toEqual([100n * DOLLAR, 0n]);
       expect(await account(a)).toMatchObject({ balance: 102n * DOLLAR, orders: [] });
       // Nobody else's order is touched, but once settled anyone may hand its money back.
@@ -291,7 +356,7 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
 
       for (let step = 0; step < 200; step++) {
         if (step === 120) await close();
-        if (step === 160) await x.resolve(h.admin, id, below(2) ? "yes" : "no");
+        if (step === 160) await resolve(below(2) ? "yes" : "no");
         const who = people[below(people.length)] as Signer;
         const side: Side = below(2) ? "yes" : "no";
         const qty = 1 + below(40);
@@ -320,10 +385,10 @@ describeExchange("memory exchange", async () => {
   let at = 1_000_000;
   let people = 0;
   const signer = (address: string): Signer => ({ address, sign: async (xdr) => xdr });
-  const exchange = memoryExchange({ admin: "GADMIN", now: () => at });
+  const exchange = memoryExchange({ admins: ["GONE", "GTWO", "GTHREE"], now: () => at });
   return {
     exchange,
-    admin: signer("GADMIN"),
+    admins: ["GONE", "GTWO", "GTHREE"].map(signer),
     async person() {
       const who = signer(`GPERSON${++people}`);
       exchange.mint(who.address, START);

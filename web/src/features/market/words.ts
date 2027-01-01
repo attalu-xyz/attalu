@@ -1,6 +1,6 @@
 /** What the buttons and toasts say. */
-import type { Order, Side } from "../../exchange/exchange";
-import { cents, dollars } from "../../ui/format";
+import type { Order, Side, Target } from "../../exchange/exchange";
+import { assetPrice, cents, dollars } from "../../ui/format";
 import { NOTE } from "../../vault/vault";
 import type { Quote } from "./money";
 
@@ -33,3 +33,7 @@ export function partWords(order: Order, unfilled: number): string {
 /** One button for both: "Move $10.00 and buy 20 YES for $12.40". */
 export const moveAndWords = (notes: number, then: string) =>
   `Move ${dollars(BigInt(notes) * NOTE)} and ${then.charAt(0).toLowerCase()}${then.slice(1)}`;
+
+/** What makes YES win in a market on a price, read from the chain: the question may say anything. */
+export const condition = ({ asset, price }: Target) =>
+  `${asset} costs ${assetPrice(price)} or more at closing`;

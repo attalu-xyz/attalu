@@ -113,17 +113,22 @@ export function useWalletDollars(asked = false) {
   };
 }
 
-export function useIsAdmin(): boolean {
+export function useResolution(marketId: number) {
   const { exchange } = useServices();
-  const { wallet } = useSession();
-  const { data } = useQuery({ queryKey: ["admin"], queryFn: () => exchange.admin() });
-  return wallet !== null && wallet.address === data;
+  return useQuery({ queryKey: ["resolution", marketId], queryFn: () => exchange.resolution(marketId) });
 }
 
 function actions({ exchange, vault, recovery, testDollars }: Services, session: Session) {
   const wallet = (): Signer => {
     if (!session.wallet) throw new NotReady("Connect your wallet first.");
     return session.wallet;
+  };
+  /** For what the wallet itself signs, which next to a private bet would show whose that is. */
+  const openly = () => {
+    if (session.mode === "private") {
+      throw new NotReady("Your wallet signs this, for all to see. Switch to public first.");
+    }
+    return wallet();
   };
   const signer = async (marketId: number): Promise<Signer> => {
     if (session.mode === "public") return wallet();
@@ -138,12 +143,7 @@ function actions({ exchange, vault, recovery, testDollars }: Services, session: 
   return {
     connect: () => session.connect(),
     testDollars: async () => testDollars?.(wallet()),
-    open: async (market: NewMarket) => {
-      if (session.mode === "private") {
-        throw new NotReady("Your wallet signs a new market, for all to see. Switch to public to open one.");
-      }
-      return exchange.open(wallet(), market);
-    },
+    open: async (market: NewMarket) => exchange.open(openly(), market),
     place: async (marketId: number, order: Order) => exchange.place(await signer(marketId), marketId, order),
     cancel: async (marketId: number, orderId: number) => exchange.cancel(await signer(marketId), orderId),
     merge: async (marketId: number, qty: number) => exchange.merge(await signer(marketId), marketId, qty),
@@ -162,7 +162,9 @@ function actions({ exchange, vault, recovery, testDollars }: Services, session: 
       const from = marketId === EXIT ? await vault.account(EXIT) : await signer(marketId);
       return exchange.withdraw(from, to);
     },
-    resolve: async (marketId: number, result: Side) => exchange.resolve(wallet(), marketId, result),
+    answer: async (marketId: number, side: Side) => exchange.answer(openly(), marketId, side),
+    settle: async (marketId: number) => exchange.settle(openly(), marketId),
+    vote: async (marketId: number, side: Side) => exchange.vote(openly(), marketId, side),
     deposit: async (count: number) => {
       saved();
       await vault.deposit(wallet(), count);

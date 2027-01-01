@@ -6,7 +6,7 @@ import { DOLLAR, type Signer } from "../exchange/exchange";
 import { memoryExchange } from "../exchange/memory";
 import { localRecovery, memoryVault } from "../vault/memory";
 import { EXIT } from "../vault/vault";
-import { useAccount, useAccounts, useAction, useIsAdmin, useVault, useWalletDollars } from "./queries";
+import { useAccount, useAccounts, useAction, useVault, useWalletDollars } from "./queries";
 import { SessionProvider } from "./SessionProvider";
 import { type Services, ServicesProvider } from "./services";
 import type { Mode } from "./session";
@@ -26,7 +26,7 @@ const order = { action: "buy", side: "yes", price: 50, qty: 4 } as const;
 beforeEach(async () => {
   localStorage.clear();
   mode = "public";
-  const exchange = memoryExchange({ admin: "GADMIN" });
+  const exchange = memoryExchange();
   exchange.mint(me.address, 100n * DOLLAR);
   const recovery = localRecovery(localStorage);
   const vault = memoryVault({ exchange, recovery });
@@ -57,7 +57,6 @@ const app = () =>
       accounts: useAccounts(),
       vault: useVault(),
       dollars: useWalletDollars(),
-      admin: useIsAdmin(),
       place: useAction("place"),
       open: useAction("open"),
       deposit: useAction("deposit"),
@@ -77,7 +76,7 @@ describe("session and hooks", () => {
     await act(() => result.current.place.run(1, order));
     await waitFor(() => expect(result.current.account.data?.orders).toHaveLength(1));
     expect(result.current.accounts.data).toMatchObject([{ address: "GME", marketId: null }]);
-    expect([result.current.admin, result.current.dollars.data]).toEqual([false, 98n * DOLLAR]);
+    expect(result.current.dollars.data).toBe(98n * DOLLAR);
   });
 
   it("gives refusals in words and keeps the last one", async () => {

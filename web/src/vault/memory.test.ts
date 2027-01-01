@@ -16,7 +16,7 @@ const hidden = async (market: number) =>
 
 beforeEach(() => {
   localStorage.clear();
-  exchange = memoryExchange({ admin: "GADMIN" });
+  exchange = memoryExchange();
   exchange.mint(wallet.address, 100n * DOLLAR);
   recovery = localRecovery(localStorage);
   vault = memoryVault({ exchange, recovery });

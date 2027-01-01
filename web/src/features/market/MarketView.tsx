@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { chance, type Market, other, type Side } from "../../exchange/exchange";
-import { useBook, useIsAdmin, useTrades } from "../../session/queries";
+import { useBook, useTrades } from "../../session/queries";
 import { absoluteDate, relativeDate } from "../../ui/format";
 import { Notice } from "../../ui/Notice/Notice";
 import { PageHeader } from "../../ui/PageHeader/PageHeader";
@@ -28,7 +28,6 @@ export function MarketView({ market, at }: { market: Market; at: number }) {
   const [sheet, setSheet] = useState(false);
   const bet = useBet(id, () => setSheet(false));
   const phone = usePhone();
-  const admin = useIsAdmin();
   const trades = useTrades(id).data;
   const last = trades && (trades.at(-1)?.yesPrice ?? null);
   const books = { yes: useBook(id, "yes").data, no: useBook(id, "no").data };
@@ -63,7 +62,7 @@ export function MarketView({ market, at }: { market: Market; at: number }) {
             result
               ? `Resolved ${SIDE[result]}`
               : closed
-                ? `Closed ${relativeDate(closesAt)}. Waiting for the admin's result.`
+                ? `Closed ${relativeDate(closesAt)}. Waiting for its result.`
                 : `Closes ${relativeDate(closesAt)}, ${absoluteDate(closesAt)}`
           }
         >
@@ -88,12 +87,12 @@ export function MarketView({ market, at }: { market: Market; at: number }) {
           {/* Once there is a result, claiming is what people come for. */}
           {result && <Yours market={market} />}
           {!result && closed && (
-            <Notice title="Closed, waiting for the admin">
+            <Notice title="Closed, waiting for its result">
               No new pairs are made now. Only tickets that already exist can be bought and sold.
             </Notice>
           )}
+          {closed && !result && <Resolve market={market} at={at} />}
           <Rules market={market} />
-          {admin && closed && !result && <Resolve marketId={id} />}
           <History marketId={id} />
           {!result && (
             <Book marketId={id} side={draft.side} onSide={(side) => change({ side })} onPick={pick} />

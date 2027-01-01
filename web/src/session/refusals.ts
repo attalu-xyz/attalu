@@ -14,7 +14,10 @@ const WORDS: Record<Refusal, string> = {
   "wrong-signer":
     "The wallet signed with another account or for another network, so nothing was sent. Pick the connected account in your wallet and try again.",
   "not-found": "That market or order is no longer there. Refresh and try again.",
-  "not-admin": "Only the admin can do this.",
+  "not-admin": "Only one of the admins can do this.",
+  "too-late": "Somebody was faster, or the time to answer is over. Look at the market again.",
+  "no-price":
+    "The price oracles have no price for the closing time yet, or are too far apart. Try again in a few minutes. A day after closing, people answer instead.",
   declined: "The signature was declined, so nothing changed.",
   "no-fees":
     "The network fee of this private step could not be paid right now. Your money is where it was. Try again later.",

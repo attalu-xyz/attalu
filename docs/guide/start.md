@@ -7,7 +7,7 @@ You can bet in two modes:
 - **Public**: your wallet signs your bets, and anyone can see who bet.
 - **Private**: a shared vault pays for your bet, so the chain shows the bet but not which depositor is behind it. Read [what private mode does and does not hide](private-mode.md#what-still-leaks) before you rely on it.
 
-**A person, the admin, resolves every market.** You trust that person to read the rules honestly. See [who resolves a market](markets.md#who-resolves-a-market).
+**Three price oracles resolve markets on a price. In all others people answer, with money at stake**, and an answer that nobody disputes in time stands. See [who resolves a market](markets.md#who-resolves-a-market).
 
 In the demo (`?demo` at the end of the address) the money and the markets are made up, and a reload starts over: bets, claims and vault deposits are gone.
 

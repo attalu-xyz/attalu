@@ -26,7 +26,7 @@ beforeEach(async () => {
     this.open = false;
   };
   localStorage.clear();
-  exchange = memoryExchange({ admin: "GADMIN" });
+  exchange = memoryExchange();
   exchange.mint(me.address, 100n * DOLLAR);
   const recovery = localRecovery(localStorage);
   recovery.phrase();

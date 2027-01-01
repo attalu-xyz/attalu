@@ -12,9 +12,9 @@ Yes, if somebody buys your tickets, or if you hold both sides and [merge the pai
 
 No. Unless the rules say otherwise, NO wins.
 
-## The admin got it wrong. What now?
+## Somebody gave a wrong answer. What now?
 
-Nothing. The result is final. See [who resolves a market](markets.md#who-resolves-a-market).
+Disagree on the market page before its time runs out, with twice the bond. Once the market has its result, nothing can change it. See [who resolves a market](markets.md#who-resolves-a-market).
 
 ## Where did my bet go after I switched mode?
 

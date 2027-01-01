@@ -7,6 +7,7 @@ import {
   type Level,
   type Market,
   other,
+  type Resolution,
   type RestingOrder,
   type Side,
   type Trade,
@@ -14,6 +15,7 @@ import {
 
 export interface ChainConfig extends Network {
   marketId: string;
+  oracleId: string;
   tokenId: string;
 }
 
@@ -52,6 +54,14 @@ interface RawOrder {
   by_ticket: boolean;
 }
 
+interface RawClaim {
+  answer: number;
+  deadline: bigint;
+  bonds: string[];
+  votes: Record<string, number>;
+}
+type RawResolution = [{ asset: string; price: bigint } | null, RawClaim | null, bigint, bigint];
+
 /** The contract's numbers are unsigned whole ones; anything else cannot even be sent. */
 function whole(n: number, type: "u32" | "u64" | "i128"): xdr.ScVal {
   if (!Number.isSafeInteger(n) || n < 0) throw new ExchangeError("bad-input");
@@ -78,7 +88,22 @@ const BID: Refusals = {
 const highest = (bits: bigint) => (bits ? bits.toString(2).length - 1 : null);
 const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
-export function chainExchange({ marketId: contract, tokenId: token, ...network }: ChainConfig): Exchange {
+/** The oracle's own errors, from 101 on. Through it also come the token's: 10, balance too low; 13, no trustline. */
+const ORACLE: Refusals = {
+  1: "not-found",
+  2: "bad-input",
+  10: "not-enough-money",
+  13: "not-enough-money",
+  101: "bad-input",
+  102: "already-resolved",
+  103: "too-early",
+  104: "too-late",
+  105: "not-admin",
+  106: "no-price",
+};
+
+export function chainExchange(config: ChainConfig): Exchange {
+  const { marketId: contract, oracleId: oracle, tokenId: token, ...network } = config;
   const chain = chainClient(network);
   const rules = new Map<number, Promise<string>>();
   const history = new Map<number, { cursor: string; trades: Trade[] }>();
@@ -87,6 +112,16 @@ export function chainExchange({ marketId: contract, tokenId: token, ...network }
     (await chain.view(contract, method, args, refusals)) as T;
 
   const count = () => view<number>("count");
+
+  /** Fixed when the contract was deployed. */
+  let fixed: Promise<{ window: bigint; admins: string[] }> | undefined;
+  function oracleConfig() {
+    fixed ??= chain.view(oracle, "config") as NonNullable<typeof fixed>;
+    fixed.catch(() => {
+      fixed = undefined;
+    });
+    return fixed;
+  }
 
   /** Rules never change, so each is read once. */
   function rulesOf(id: number) {
@@ -143,7 +178,6 @@ export function chainExchange({ marketId: contract, tokenId: token, ...network }
   }
 
   return {
-    admin: () => view("admin"),
     markets: async () =>
       Promise.all(
         upTo(await count())
@@ -237,14 +271,13 @@ export function chainExchange({ marketId: contract, tokenId: token, ...network }
       };
     },
 
-    open: async (who, m) =>
-      (await chain.invoke(
-        who,
-        contract,
-        "open",
-        [address(who.address), text(m.question), text(m.rules), text(m.source), whole(m.closesAt, "u64")],
-        { 2: "bad-input" },
-      )) as number,
+    open: async (who, m) => {
+      const args = [address(who.address), text(m.question), text(m.rules), text(m.source)];
+      args.push(whole(m.closesAt, "u64"));
+      if (!m.target) return (await chain.invoke(who, contract, "open", args, { 2: "bad-input" })) as number;
+      args.push(xdr.ScVal.scvSymbol(m.target.asset), nativeToScVal(m.target.price, { type: "i128" }));
+      return (await chain.invoke(who, oracle, "open", args, ORACLE)) as number;
+    },
 
     place: async (who, id, order) => {
       // Selling a side at p is bidding 100 - p for the other one, paid with the ticket.
@@ -304,14 +337,33 @@ export function chainExchange({ marketId: contract, tokenId: token, ...network }
       return (await chain.invoke(who, contract, "withdraw", args, refusals)) as bigint;
     },
 
-    resolve: async (who, id, result) => {
-      // The contract would only ask for the admin's signature, which says less.
-      if (who.address !== (await view<string>("admin"))) throw new ExchangeError("not-admin");
-      await chain.invoke(who, contract, "resolve", [u32(id), sideArg(result)], {
-        1: "not-found",
-        3: "already-resolved",
-        5: "too-early",
-      });
+    resolution: async (id): Promise<Resolution> => {
+      const [{ admins, window }, raw] = await Promise.all([
+        oracleConfig(),
+        chain.view(oracle, "get", [u32(id)], ORACLE),
+      ]);
+      const [target, claim, bond, peopleFrom] = raw as RawResolution;
+      const vote = (a: string) => claim?.votes[a];
+      return {
+        target,
+        answer: claim && {
+          side: SIDES[claim.answer] as Side,
+          by: claim.bonds.at(-1) as string,
+          deadline: Number(claim.deadline),
+        },
+        bond,
+        peopleFrom: Number(peopleFrom),
+        window: Number(window),
+        admins: admins.map((a) => ({ address: a, vote: SIDES[vote(a) ?? -1] ?? null })),
+      };
+    },
+    answer: async (who, id, side) => {
+      await chain.invoke(who, oracle, "answer", [address(who.address), u32(id), sideArg(side)], ORACLE);
+    },
+    settle: async (who, id) =>
+      SIDES[(await chain.invoke(who, oracle, "settle", [u32(id)], ORACLE)) as number] as Side,
+    vote: async (who, id, side) => {
+      await chain.invoke(who, oracle, "vote", [address(who.address), u32(id), sideArg(side)], ORACLE);
     },
   };
 }

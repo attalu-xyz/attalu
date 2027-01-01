@@ -63,7 +63,7 @@ describeFund("memory vault", async () => {
     setItem: (k: string, v: string) => void items.set(k, v),
   } as Storage;
   const wallet: Signer = { address: "GWALLET", sign: async (xdr) => xdr };
-  const exchange = memoryExchange({ admin: "GADMIN" });
+  const exchange = memoryExchange();
   exchange.mint(wallet.address, 1000n * DOLLAR);
   const vault = memoryVault({ exchange, recovery: localRecovery(storage) });
   return {

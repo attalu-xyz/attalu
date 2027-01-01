@@ -10,6 +10,7 @@ const exchange = chainExchange({
   rpcUrl: "https://rpc.invalid",
   passphrase: "Test",
   marketId: "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
+  oracleId: "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
   tokenId: "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
 });
 /** Bytes that are not UTF-8, which the SDK hands over as they are. */

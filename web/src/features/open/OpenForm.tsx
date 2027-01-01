@@ -3,8 +3,9 @@ import { Button } from "../../ui/Button/Button";
 import { Field } from "../../ui/Field/Field";
 import { absoluteDate } from "../../ui/format";
 import { Notice } from "../../ui/Notice/Notice";
+import { Segmented } from "../../ui/Segmented/Segmented";
 import { TextArea } from "../../ui/TextArea/TextArea";
-import { bytes, closesAt, type Draft, LIMITS, problems } from "./draft";
+import { ASSETS, bytes, closesAt, type Draft, LIMITS, problems } from "./draft";
 import styles from "./OpenForm.module.css";
 
 interface Props {
@@ -22,7 +23,7 @@ export function OpenForm({ draft, onChange, onOpen, busy, refused }: Props) {
   const wrong = problems(draft, Date.now() / 1000);
 
   const input = (key: keyof Draft) => {
-    const tooLong = key !== "closes" && bytes(draft[key]) > LIMITS[key].max;
+    const tooLong = key in LIMITS && bytes(draft[key]) > LIMITS[key as keyof typeof LIMITS].max;
     return {
       name: key,
       value: draft[key],
@@ -41,14 +42,14 @@ export function OpenForm({ draft, onChange, onOpen, busy, refused }: Props) {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setJudged({ question: true, win: true, source: true, closes: true });
+    setJudged({ question: true, win: true, source: true, closes: true, level: true });
     const [first] = Object.keys(wrong);
     if (first) (event.currentTarget.elements.namedItem(first) as HTMLElement).focus();
     else onOpen();
   };
 
-  return (
-    <form className={styles.form} onSubmit={submit} noValidate>
+  const event = (
+    <>
       <Field
         label="Question"
         hint={room("question", "One question with a yes or no answer.")}
@@ -71,6 +72,39 @@ export function OpenForm({ draft, onChange, onOpen, busy, refused }: Props) {
         autoComplete="off"
         {...input("source")}
       />
+    </>
+  );
+  const price = (
+    <>
+      <Segmented
+        label="Asset"
+        value={draft.asset}
+        onChange={(asset) => onChange({ ...draft, asset })}
+        options={ASSETS.map((value) => ({ value, label: value }))}
+      />
+      <Field
+        label="YES wins at this price or more"
+        hint="In US dollars, at the moment betting closes."
+        placeholder="100,000"
+        inputMode="decimal"
+        autoComplete="off"
+        {...input("level")}
+      />
+    </>
+  );
+
+  return (
+    <form className={styles.form} onSubmit={submit} noValidate>
+      <Segmented
+        label="What is it about?"
+        value={draft.kind === "price" ? "price" : "event"}
+        onChange={(kind) => onChange({ ...draft, kind })}
+        options={[
+          { value: "event", label: "An event" },
+          { value: "price", label: "A price" },
+        ]}
+      />
+      {draft.kind === "price" ? price : event}
       <Field
         label="When does betting close?"
         type="datetime-local"
@@ -82,7 +116,10 @@ export function OpenForm({ draft, onChange, onOpen, busy, refused }: Props) {
         {...input("closes")}
       />
       <Notice title="Read it again before you sign">
-        The question and rules cannot be changed later. The admin, a person, resolves the market from them.
+        The question and rules cannot be changed later.{" "}
+        {draft.kind === "price"
+          ? "The mean price of three oracles decides."
+          : "After closing anyone can answer from them, with a bond, and anyone who disagrees can double it."}
       </Notice>
       {refused && (
         <Notice kind="problem" title="The market was not opened">

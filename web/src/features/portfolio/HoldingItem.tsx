@@ -12,7 +12,7 @@ const isOpen = ({ result, closesAt }: Market) => !result && closesAt * 1000 > Da
 
 function status(market: Market) {
   if (market.result) return `Resolved ${market.result.toUpperCase()}.`;
-  if (!isOpen(market)) return "Closed, waiting for the admin's result.";
+  if (!isOpen(market)) return "Closed, waiting for its result.";
   return `Closes ${relativeDate(market.closesAt)}.`;
 }
 

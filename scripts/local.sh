@@ -11,6 +11,7 @@ HOST=http://127.0.0.1:$PORT
 RPC=$HOST/rpc
 FRIENDBOT=$HOST/friendbot
 PASSPHRASE="Standalone Network ; February 2017"
+WINDOW=${PM_WINDOW:-20}
 # Keys of this throwaway network only, outside the repository. Never taken from the caller, whose
 # STELLAR_CONFIG_HOME may hold the test network's keys: `up` writes new ones over them.
 export STELLAR_CONFIG_HOME=$HOME/.local/state/pm-local-stellar
@@ -106,7 +107,9 @@ seed() {
   closes=$("$STELLAR" contract invoke --id "$MARKET" --source-account pm-admin -- get_market --id 2 |
     grep -o '"opens": *"\?[0-9]*' | grep -o '[0-9]*$')
   while (($(date +%s) <= closes + 5)); do sleep 2; done
-  send admin "$MARKET" resolve --id 1 --result 0
+  local oracle=$(config VITE_ORACLE_ID)
+  send alice "$oracle" answer --who "$(address alice)" --id 1 --side 0
+  wait_for 120 "the answer to stand" send alice "$oracle" settle --id 1
   echo "seeded: 6 markets (1 resolved YES, 2 waiting), 12 vault deposits, alice bob carol dan with \$5,000 each. token $token"
 }
 
@@ -118,7 +121,7 @@ down() {
 run_tests() {
   guard
   cd "$ROOT/web"
-  CHAIN_TEST=1 CHAIN_ADMIN_SECRET=$("$STELLAR" keys secret pm-admin) \
+  CHAIN_TEST=1 CHAIN_ADMIN_SECRETS="$(for a in admin admin2 admin3; do "$STELLAR" keys secret pm-$a; done | xargs)" \
     CHAIN_ISSUER_SECRET=$("$STELLAR" keys secret pm-issuer) \
     npx vitest run src/exchange/chain src/relayer "$@"
 }

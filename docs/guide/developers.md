@@ -12,16 +12,16 @@ Holds the markets, one order book each, and the balances.
 
 | Function | Who may call | What it does |
 |---|---|---|
-| `__constructor(token: Address, admin: Address)` | Runs once, at deployment | Fixes the dollar token and the admin. |
+| `__constructor(token: Address, admin: Address)` | Runs once, at deployment | Fixes the dollar token and the admin, which is the oracle contract. |
 | `open(creator: Address, question: String, rules: String, source: String, opens: u64) -> u32` | Anyone, signing as `creator` | Opens a market that closes at `opens` and returns its number. |
 | `bid(who: Address, id: u32, side: Side, price: u32, qty: i128, by_ticket: bool) -> Placed` | `who` | Matches the order against at most 10 waiting ones. Returns `Placed { order: u32, unfilled: i128 }`: the number of what waits in the book, or 0, and how many tickets it gave back because more orders would have matched; their cash goes to the balance, tickets to `who`. `by_ticket` pays with tickets of the other side, which is how selling works. |
 | `cancel(order: u32)` | The owner; anyone once the market is resolved | Removes a waiting order and gives its owner what it held. |
 | `merge(who: Address, id: u32, qty: i128)` | `who` | Turns pairs back into dollars in the balance. |
-| `resolve(id: u32, result: Side)` | The admin, once, from the closing time on | Sets the result. |
+| `resolve(id: u32, result: Side)` | The oracle contract, once, from the closing time on | Sets the result. |
 | `claim(who: Address, id: u32) -> i128` | Anyone, for anyone | Pays $1 per winning ticket of `who` into their balance. |
 | `deposit(from: Address, to: Address, amount: i128)` | `from` | Adds to the balance of `to` from the wallet of `from`. `to` may not be the market itself. |
 | `withdraw(who: Address, to: Address) -> i128` | `who` | Sends the whole balance of `who` to `to`, which may not be the market itself. |
-| `admin() -> Address` | Anyone (read) | The admin. |
+| `admin() -> Address` | Anyone (read) | The oracle contract. |
 | `get_market(id: u32) -> Market` | Anyone (read) | One market. |
 | `get_rules(id: u32) -> String` | Anyone (read) | Its rules. They never change. |
 | `count() -> u32` | Anyone (read) | How many markets there are. |
@@ -31,6 +31,22 @@ Holds the markets, one order book each, and the balances.
 | `holdings(who: Address, id: u32) -> (Pair, i128)` | Anyone (read) | Tickets of `who` in a market, and their balance. |
 
 It publishes the events `Opened`, `Traded` and `Resolved`.
+
+### Oracle
+
+Decides how markets end. It holds the bonds until then.
+
+| Function | Who may call | What it does |
+|---|---|---|
+| `__constructor(config: Config)` | Runs once, at deployment | Fixes the token, the market, three admins, how long an answer has to stand, the three price oracles and the assets they know. |
+| `open(creator: Address, question: String, rules: String, source: String, opens: u64, asset: Symbol, price: i128) -> u32` | Anyone, signing as `creator` | Opens a price market: YES wins if `asset` costs `price` or more at `opens`. Other markets are opened at the market contract. |
+| `settle(id: u32) -> Side` | Anyone | Sets the result: from the price oracles, or from an answer that has stood long enough. |
+| `answer(who: Address, id: u32, side: Side)` | `who` | Answers a closed market, or disagrees with its last answer, and takes the bond from the wallet of `who`. |
+| `vote(admin: Address, id: u32, side: Side)` | One of the admins, after five answers | The second vote for a side sets the result. |
+| `get(id: u32) -> (Option<Target>, Option<Claim>, i128, u64)` | Anyone (read) | The condition of a price market, the answer so far, the next bond, and from when on people may answer. |
+| `config() -> Config` | Anyone (read) | What was fixed at deployment. |
+
+From RedStone it reads the last 10 prices, from Chainlink at most the last 30 rounds, from Reflector its 5-minute price. Each of the three can be changed by whoever runs it, and this contract cannot switch to another one.
 
 ### Vault
 
@@ -116,18 +132,22 @@ Known weaknesses:
 - **Two deposits at the same moment** can take the same number. One of them fails and has to be sent again.
 - **Whoever runs a relayer pays for everybody.** Strangers with enough notes can use up its daily sum, and then it pays for nobody until midnight UTC. It also moves one note at a time, so people wait for each other.
 - **Somebody pays the rent of the code of hidden accounts.** All of them share it. The first call after it has less than 30 days left pays for 60: 4 XLM for the very first one on the test network, where opening an account costs 0.04 XLM otherwise. If nobody bets privately for weeks, that can pass the 3 XLM a relayer pays for one account in a day, and somebody has to call `open` with their own XLM once.
+- **A busy day can outrun the price oracles.** RedStone keeps 10 prices. If it writes more than that between the closing time and the settling, the price is gone and people have to answer.
+- **The issuer of the dollar could block results.** If it froze the oracle contract's balance, bonds could not be paid out, and a market that people answered would stay open.
+- **Nobody is paid to settle a market.** Whoever wants the winnings has to press the button and pay the network fee.
 - **The portfolio slows down with every market**, because it asks the node twice per market: 1.8 seconds with 81 markets on a local node.
 
 ## The test network today
 
 > **Everything in this section is true only before mainnet.**
 
-The contracts run on Stellar's public test network. The money is test money, the code is not audited, and an admin resolves every market. The project opened the first markets and placed the first orders itself. The project's key that issued the test dollar can still issue more of it without the faucet, and set the flags of anybody's trustline for it.
+The contracts run on Stellar's public test network. The money is test money, the code is not audited, the three admins of the oracle contract are keys of this project, and an answer stands after one hour instead of a day. The project opened the first markets and placed the first orders itself. The project's key that issued the test dollar can still issue more of it without the faucet, and set the flags of anybody's trustline for it.
 
 | Contract | Address |
 |---|---|
-| Market | `CDFIH42MFNQTXR4XB7HJ2A7KIEH4J7AB4R2HKTSZEQH7G2VEXYFICQJZ` |
-| Vault | `CDSLRKORWQAONNBWKU476GCPGHXB45I4N6AT5YXPIWPUG7V7PAROZK3Z` |
+| Market | `CDCX4IXN7W5FJV7DPOC6D2PQ36RPXWBXFDB7T5SE72OTCTUDRMDSC7ME` |
+| Oracle | `CDWU4PVMRQDKUVUO3NXZFVAK5TQJTV5W3GKS4HJ6E2FD6DJ5HN75RCQU` |
+| Vault | `CCVV2A2GT7YD3OTJQ3I3342WN2MFEUG7JLZP7FX2CI5TKQPW3E2FEA23` |
 | Account | `CDQTOQWGFTUITBHBI4VSRKM3QZ27GFZLXMHJIITYTEPMISDYLWSLAW5P` |
 | Test dollar | `CDJRGBV6JFJHFNWWLGWMUZWEFYFRM4LJXI3P5KIAXQZ7DOLOLNIY6II7` |
 | Faucet | `CB4NCVFSQXKMSTERQCNRSEV6BVP6XAKRWD5MVMSHN64LWPSVCJVURU4T` |
