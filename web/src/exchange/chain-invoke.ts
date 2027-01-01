@@ -151,7 +151,8 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
    * NOT_FOUND. A lost answer says nothing, so only the time bound ends the asking.
    */
   async function outcome(hash: string, tx: Transaction) {
-    const until = Number(tx.timeBounds?.maxTime);
+    // Ours always has a bound; one a wallet dropped would let the asking go on for ever.
+    const until = Number(tx.timeBounds?.maxTime) || Math.floor(Date.now() / 1000) + 300;
     for (;;) {
       try {
         const answer = await server.getTransaction(hash);
