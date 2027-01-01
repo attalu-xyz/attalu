@@ -38,6 +38,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s7);
 }
+/* A step under the question, which is the page's h1. */
+.column h2 {
+  font-size: var(--text-l);
+}
 .column section,
 .aside,
 .merge,

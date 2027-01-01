@@ -34,7 +34,8 @@
   gap: var(--s6);
 }
 .crowd h2,
-.cards h2 {
+.cards h2,
+.how > h2 {
   font-size: var(--text-l);
 }
 .crowd h3 {
