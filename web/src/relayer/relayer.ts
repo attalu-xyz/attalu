@@ -31,7 +31,7 @@ export interface RelayerOptions extends Network {
 
 /** What a hidden account does in a market. Opening one and resolving it are done in public. */
 const CALLS = ["bid", "cancel", "merge", "claim", "withdraw"];
-/** The most the calls of one account may cost in a day, in stroops: 3 XLM, some fifty bets. */
+/** The most the calls of one account may cost in a day, in stroops: 3 XLM, about ten bets at what the test network charged. */
 const MOST = 30_000_000n;
 /** Two base reserves, 1 XLM, held for every account. */
 const RESERVE = 10_000_000n;
