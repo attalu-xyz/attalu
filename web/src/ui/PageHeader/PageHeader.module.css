@@ -28,3 +28,17 @@
   gap: var(--s3);
   margin-top: var(--s2);
 }
+/* Title and lead share a line where there is room; whatever else the screen puts here goes under them. */
+.slim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--s5);
+  padding-block: var(--s5);
+}
+.slim .actions {
+  flex-basis: 100%;
+}
+.plain {
+  padding-block: var(--s6) 0;
+}

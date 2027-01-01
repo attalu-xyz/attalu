@@ -28,7 +28,11 @@ export function OpenMarketScreen() {
 
   return (
     <>
-      <PageHeader title="Open a market" lead="Ask a yes-or-no question and write down how it is decided." />
+      <PageHeader
+        variant="slim"
+        title="Open a market"
+        lead="Ask a yes-or-no question and write down how it is decided."
+      />
       <div className={`wrap ${styles.columns}`}>
         <div className={styles.gate}>
           <Gate />
