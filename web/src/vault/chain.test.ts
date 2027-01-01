@@ -5,7 +5,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Chain } from "../exchange/chain-invoke";
-import { ExchangeError, type Signer } from "../exchange/exchange";
+import { DOLLAR, ExchangeError, type Signer } from "../exchange/exchange";
 import { chainVault } from "./chain";
 import type { Prover } from "./prover/client";
 import { phraseRecovery } from "./recovery";
@@ -96,6 +96,7 @@ function device(kept = items, relayer?: Relayer) {
     storage,
     payFees: async (address) => void accounts.add(address),
     relayer,
+    balance: async (who) => BigInt(balances.get(who) ?? 0) * DOLLAR,
   });
   return { vault, recovery };
 }
@@ -203,6 +204,21 @@ describe("chain vault", () => {
     // Numbered within the one note asked for.
     expect(steps).toEqual(["proving 1", "sending 1"]);
     expect([await hidden(vault), await vault.notes(), underWay()]).toEqual([20, 3, []]);
+  });
+
+  it("does not move again a note whose spend landed after the screen read the balance", async () => {
+    // The first of two notes landed while the page reloaded; the screen still saw the balance before it.
+    await stopped();
+    const { vault } = device();
+    await vault.fund(1, 2, onStep, false, 0n);
+    expect([await hidden(vault), await vault.notes(), underWay()]).toEqual([20, 3, []]);
+  });
+
+  it("moves nothing when what the screen asked for has all arrived since", async () => {
+    await stopped();
+    const { vault } = device();
+    await vault.fund(1, 1, onStep, false, 0n);
+    expect([steps, await hidden(vault), await vault.notes(), underWay()]).toEqual([[], 10, 4, []]);
   });
 
   it("moves all a new request asks for after a reload, the job's notes first", async () => {

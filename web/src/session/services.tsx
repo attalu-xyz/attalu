@@ -93,6 +93,7 @@ function chainServices(): Services | null {
   const chain = chainClient(network);
   const payFees = friendbot(import.meta.env.VITE_FRIENDBOT_URL, (who) => chain.server.getAccount(who));
   const relayerUrl = import.meta.env.VITE_RELAYER_URL;
+  const exchange = chainExchange({ ...network, marketId, tokenId });
   const vault = chainVault({
     chain,
     passphrase,
@@ -102,6 +103,7 @@ function chainServices(): Services | null {
     storage: localStorage,
     payFees,
     relayer: relayerUrl ? relayerClient(relayerUrl, passphrase, chain.sequenceOf) : undefined,
+    balance: async (who, id) => (await exchange.account(who, id)).balance,
   });
   const faucetId = import.meta.env.VITE_FAUCET_ID;
   const testDollars = async (who: Signer) => {
@@ -121,7 +123,6 @@ function chainServices(): Services | null {
       sign: person.sign,
     });
   }
-  const exchange = chainExchange({ ...network, marketId, tokenId });
   return {
     demo: false,
     exchange,

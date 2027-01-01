@@ -149,7 +149,8 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
     const amount = page.getByRole("textbox", { name: "Amount" });
     // Only the first time: a reload comes back to the same wallet.
     const ask = page.getByRole("button", { name: "Check my wallet's balance" });
-    await expect(connect.or(amount).or(ask)).toBeVisible();
+    // The vault's page first reads the notes from the node, which takes seconds on the test network.
+    await expect(connect.or(amount).or(ask)).toBeVisible({ timeout: 30_000 });
     if (await connect.isVisible()) {
       await connect.click();
       await page.getByRole("button", { name: "xBull" }).click();

@@ -159,6 +159,7 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
         storage,
         payFees,
         relayer: client,
+        balance: async (who, id) => (await exchange.account(who, id)).balance,
       });
     };
     const storage = memory();

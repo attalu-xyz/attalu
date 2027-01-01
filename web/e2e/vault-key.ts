@@ -3,7 +3,8 @@ import { expect, type Locator, type Page } from "@playwright/test";
 /** In private mode the vault reads the wallet's balance only when asked. */
 export async function showBalance(page: Page, form: Locator) {
   const ask = page.getByRole("button", { name: "Check my wallet's balance" });
-  await expect(ask.or(form)).toBeVisible();
+  // The form waits for the wallet's balance, which is a few reads per market: seconds on the test network.
+  await expect(ask.or(form)).toBeVisible({ timeout: 30_000 });
   if (await ask.isVisible()) await ask.click();
 }
 

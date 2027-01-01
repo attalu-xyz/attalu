@@ -1,7 +1,7 @@
 /** What screens read and write. They never handle a signer or look at the mode. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import type { NewMarket, Order, Side, Signer } from "../exchange/exchange";
+import type { NewMarket, Order, Side, Signer, Usd } from "../exchange/exchange";
 import { EXIT, type FundStep } from "../vault/vault";
 import { explain, NotReady } from "./refusals";
 import { type Services, useServices } from "./services";
@@ -167,9 +167,10 @@ function actions({ exchange, vault, recovery, testDollars }: Services, session: 
       count: number,
       onStep: (step: FundStep, note: number) => void,
       again = false,
+      seen?: Usd,
     ) => {
       saved();
-      await vault.fund(marketId, count, onStep, again);
+      await vault.fund(marketId, count, onStep, again, seen);
     },
     /** Makes the secret on first use. Show it only when asked, and keep it out of URLs, logs and titles. */
     revealPhrase: async () => recovery.phrase(),
