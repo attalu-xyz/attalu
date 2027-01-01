@@ -31,9 +31,19 @@
 .button:active:not(:disabled, [aria-disabled]) {
   transform: translateY(1px);
 }
-.button:hover:not(:disabled, [aria-disabled]) {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+/* Hover tints, never underlines: a button is not a line of text. */
+.primary:hover:not(:disabled, [aria-disabled]) {
+  background: color-mix(in srgb, var(--action) 82%, var(--ground));
+}
+.quiet:hover:not(:disabled, [aria-disabled]) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+/* Towards the ink: the words on a side colour only gain contrast. */
+.yes:hover:not(:disabled, [aria-disabled]) {
+  background: color-mix(in srgb, var(--yes) 82%, var(--ink));
+}
+.no:hover:not(:disabled, [aria-disabled]) {
+  background: color-mix(in srgb, var(--no) 82%, var(--ink));
 }
 .button:disabled {
   cursor: not-allowed;
