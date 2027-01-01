@@ -100,8 +100,8 @@ The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructi
 
 ## Roadmap
 
-Testnet is done, and no single admin sets the results any more. Next come multi-outcome markets, then an audit and
-mainnet, and post-quantum signers for the rest as Stellar's own plan reaches accounts.
+Testnet is done, and no single admin sets the results any more. Next come multi-outcome markets, then mainnet once an
+independent audit is done, and post-quantum signers for the rest as Stellar's own plan reaches accounts.
 [The roadmap](docs/guide/roadmap.md) has the milestones and why they come in this order.
 
 ## Code

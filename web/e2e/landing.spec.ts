@@ -77,7 +77,11 @@ test("without a network the app says so", async ({ page }) => {
 test("what is only true before mainnet is said once, in the bar on top", async ({ page }) => {
   await page.goto("/?demo");
   await loaded(page);
-  await expect(page.getByText(/test money|audited|pretend|admin/i)).toHaveCount(1);
+  // The roadmap may name mainnet, the audit and the admin as milestones (CODING_STANDARDS.md); nothing else may.
+  const before = /test money|audited|pretend|admin/i;
+  const roadmap = page.getByRole("region", { name: "Where Attalu goes next" }).getByText(before);
+  const all = await page.getByText(before).count();
+  expect(all - (await roadmap.count())).toBe(1);
   await expect(page.getByRole("banner").getByText("Demo: pretend money")).toBeVisible();
 });
 
