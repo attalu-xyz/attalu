@@ -136,7 +136,7 @@ To try it:
 2. Press **Connect**, then press your address at the top.
 3. Press **Get $1,000 of test dollars**. It also funds a new wallet with test XLM.
 
-A new wallet and the fee accounts of private bets get their XLM from Stellar's test faucet (friendbot). Friendbot sees your IP address and the address of the fee account. Nobody hosts a relayer yet. Run from our own machine, it has carried [a bet on the test network](https://stellar.expert/explorer/testnet/tx/c43c21fbaceccacc02d765affda6c6030a10d4671fe986e46c42b897b256670c).
+A new wallet gets its XLM from Stellar's test faucet (friendbot). The fees of hidden accounts are paid by our relayer, `https://relayer.attalu.xyz`, on rented web hosting. It pays up to 100 XLM a day, and the count starts over whenever the host restarts it. While it is down, nobody can place a private bet, move notes or take money out. [What it sees](../privacy.md) is in the privacy notes.
 
 ## Run it yourself
 
