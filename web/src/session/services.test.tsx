@@ -43,3 +43,12 @@ it("signs with the key from the environment on the local network only", async ()
   vi.stubEnv("VITE_NETWORK_PASSPHRASE", "Test SDF Network ; September 2015");
   expect(await names()).toEqual(["Varial", "xBull", "Albedo"]);
 });
+
+it("waits after friendbot until the node has the account", async () => {
+  vi.stubGlobal("fetch", async () => new Response("{}"));
+  const { friendbot } = await import("./services");
+  const find = vi.fn().mockRejectedValueOnce(new Error("Account not found: G")).mockResolvedValue({});
+  await friendbot("http://friendbot.example", find)("G");
+  expect(find.mock.calls).toEqual([["G"], ["G"]]);
+  vi.unstubAllGlobals();
+});

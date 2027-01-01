@@ -51,8 +51,11 @@ async function demoServices(query: URLSearchParams): Promise<Services> {
 /** The network of `scripts/local.sh`, the only one a key from the environment may sign for. */
 const LOCAL = "Standalone Network ; February 2017";
 
-/** Test money for fees. The request says nothing but the address. */
-function friendbot(url: string | undefined) {
+/**
+ * Test money for fees. The request says nothing but the address. Friendbot answers before our node
+ * has the account, so this waits until `find` does.
+ */
+export function friendbot(url: string | undefined, find: (address: string) => Promise<unknown>) {
   return async (address: string) => {
     if (!url) {
       throw new NotReady(
@@ -64,6 +67,14 @@ function friendbot(url: string | undefined) {
       throw new ExchangeError("offline", { cause });
     });
     if (!answer.ok) throw new ExchangeError("offline");
+    for (let left = 30; ; left--) {
+      try {
+        return void (await find(address));
+      } catch (cause) {
+        if (!left) throw new ExchangeError("offline", { cause });
+        await sleep(500);
+      }
+    }
   };
 }
 
@@ -79,7 +90,7 @@ function chainServices(): Services | null {
   const network = { rpcUrl, passphrase };
   const recovery = phraseRecovery(localStorage, `recovery:${JSON.stringify([passphrase, vaultId])}`);
   const chain = chainClient(network);
-  const payFees = friendbot(import.meta.env.VITE_FRIENDBOT_URL);
+  const payFees = friendbot(import.meta.env.VITE_FRIENDBOT_URL, (who) => chain.server.getAccount(who));
   const vault = chainVault({
     chain,
     passphrase,

@@ -68,6 +68,8 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   /** XLM, a trustline and `dollars` for a key of this test. */
   async function person(key: Keypair, dollars: number) {
     expect((await fetch(`${friendbot}?addr=${key.publicKey()}`)).ok).toBe(true);
+    // Friendbot answers before the node has the account.
+    await expect(() => server.getAccount(key.publicKey())).toPass({ timeout: 30_000 });
     await classic(key, Operation.changeTrust({ asset: usdc }));
     if (dollars) {
       const payment = { destination: key.publicKey(), asset: usdc, amount: String(dollars) };
