@@ -19,7 +19,9 @@ export function Preview({ draft }: { draft: Draft }) {
         placeholder
       />
       <h3 className={styles.part}>Rules</h3>
-      <p className={styles.rules}>{draft.win.trim() ? rules : "Say above what makes YES win."}</p>
+      <p className={styles.rules}>
+        {draft.kind === "price" || draft.win.trim() ? rules : "Say above what makes YES win."}
+      </p>
       <h3 className={styles.part}>Source</h3>
       <p>{source || "Not named yet"}</p>
     </section>

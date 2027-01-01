@@ -43,7 +43,7 @@ export function WaitingRow({ item, onDone }: { item: Waiting; onDone: () => void
             </Link>
             <span className={styles.soft}>
               {item.kind === "claim"
-                ? `Resolved ${item.result.toUpperCase()} by the admin.`
+                ? `Resolved ${item.result.toUpperCase()}.`
                 : "Balance of this market's hidden account."}
             </span>
           </>

@@ -13,7 +13,7 @@ import { keysOf } from "../src/vault/recovery";
 import { network, standInWallet } from "./network";
 import { firstDeposit, showBalance } from "./vault-key";
 
-const { passphrase, rpcUrl, friendbot, vaultId, accountsId, marketId, tokenId, faucetId } = network;
+const { passphrase, rpcUrl, friendbot, vaultId, accountsId, marketId, oracleId, tokenId, faucetId } = network;
 
 test.use({ viewport: { width: 1280, height: 900 }, contextOptions: { reducedMotion: "reduce" } });
 
@@ -21,7 +21,7 @@ test("a private bet whose accounts never have XLM", async ({ page }) => {
   test.skip(!network.ready || !process.env.VITE_RELAYER_URL, "no relayer");
   test.setTimeout(400_000);
   const server = new rpc.Server(rpcUrl, { allowHttp: true });
-  const exchange = chainExchange({ rpcUrl, passphrase, marketId, tokenId });
+  const exchange = chainExchange({ rpcUrl, passphrase, marketId, oracleId, tokenId });
   const wallet = Keypair.random();
   const person = keySigner(wallet, passphrase);
   await server.fundAddress(person.address, friendbot);

@@ -127,7 +127,7 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
     };
     const server = new rpc.Server(rpcUrl, { allowHttp: true });
     const chain = chainClient({ rpcUrl, passphrase });
-    const exchange = chainExchange({ rpcUrl, passphrase, marketId, tokenId });
+    const exchange = chainExchange({ rpcUrl, passphrase, marketId, oracleId: "", tokenId });
     const xlm = async (address: string) => {
       const accountId = Keypair.fromPublicKey(address).xdrPublicKey();
       const entry = await server.getLedgerEntries(

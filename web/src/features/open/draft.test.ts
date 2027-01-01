@@ -1,8 +1,19 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { bytes, type Draft, EMPTY, LIMITS, loadDraft, problems, saveDraft, toNewMarket } from "./draft";
+import {
+  bytes,
+  type Draft,
+  EMPTY,
+  LIMITS,
+  level,
+  loadDraft,
+  problems,
+  saveDraft,
+  toNewMarket,
+} from "./draft";
 
 const now = new Date("2027-01-01T00:00").getTime() / 1000;
 const good: Draft = {
+  ...EMPTY,
   question: "Will it rain in Hanoi?",
   win: "The city station reports any rain that day.",
   source: "weather.example",
@@ -25,6 +36,23 @@ describe("open a market", () => {
     }
     expect(toNewMarket({ ...good, win: "Yes iffy weather ends." }).rules).toContain("if: Yes iffy");
     expect(problems({ ...good, win: "YES if it rains there." }, now).win).toBeDefined();
+  });
+
+  it("writes a price market itself, and asks only for the price and the time", () => {
+    const draft: Draft = { ...EMPTY, kind: "price", level: "$100,000.5", closes: "2027-02-01T12:00" };
+    expect(problems(draft, now)).toEqual({});
+    const market = toNewMarket(draft);
+    expect(market.target).toEqual({ asset: "BTC", price: 1_000_005_000_000n });
+    expect(market.question).toMatch(/^Will BTC cost \$100,000\.5 or more at 2027-\d\d-\d\d \d\d:\d\d UTC\?$/);
+    expect(market.rules).toContain("In every other case, NO wins.");
+    for (const part of [market.question, market.source]) expect(bytes(part)).toBeLessThanOrEqual(200);
+    for (const bad of ["", "0", "abc", "-5", "1.12345678", "1e5"]) {
+      expect(Object.keys(problems({ ...draft, level: bad }, now)), bad).toEqual(["level"]);
+    }
+    expect(level("0.105")).toBe(1_050_000n);
+    // The preview reads it while it is still empty.
+    expect(toNewMarket({ ...EMPTY, kind: "price" }).question).toContain("at the closing time?");
+    expect(toNewMarket(good).target).toBeUndefined();
   });
 
   it("counts bytes, not letters", () => {

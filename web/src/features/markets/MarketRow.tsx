@@ -29,7 +29,7 @@ export function MarketRow({ market, status }: { market: Market; status: Show }) 
         }
         odds={status === "open" ? { chance: chance(bestBid), yes: buy("yes"), no: buy("no") } : undefined}
       >
-        {status === "waiting" && <p className={styles.state}>Waiting for the admin's result</p>}
+        {status === "waiting" && <p className={styles.state}>Waiting for its result</p>}
         {result && (
           <p className={`${styles.answer} ${styles[result]}`}>{result === "yes" ? "Yes won" : "No won"}</p>
         )}

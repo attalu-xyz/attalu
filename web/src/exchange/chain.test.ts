@@ -24,7 +24,7 @@ if (!process.env.CHAIN_TEST) {
   const passphrase = env.VITE_NETWORK_PASSPHRASE as string;
   if (passphrase !== LOCAL) throw new Error("only the local network");
   const server = new rpc.Server(rpcUrl, { allowHttp: true });
-  const admin = Keypair.fromSecret(process.env.CHAIN_ADMIN_SECRET as string);
+  const admins = (process.env.CHAIN_ADMIN_SECRETS as string).split(" ").map((s) => Keypair.fromSecret(s));
   const issuer = Keypair.fromSecret(process.env.CHAIN_ISSUER_SECRET as string);
 
   const signer = (key: Keypair): Signer => ({
@@ -69,6 +69,7 @@ if (!process.env.CHAIN_TEST) {
       rpcUrl,
       passphrase,
       marketId: env.VITE_MARKET_ID as string,
+      oracleId: env.VITE_ORACLE_ID as string,
       tokenId: env.VITE_TOKEN_ID as string,
     });
 
@@ -108,13 +109,13 @@ if (!process.env.CHAIN_TEST) {
     // Ledger time cannot be moved, so the tests' clock runs behind and "in an hour" is soon.
     const soon = /random operations/.test(test)
       ? 240
-      : /closing time|resolved once|pays winners/.test(test)
+      : /closing time|resolved once|pays winners|three admins|price market/.test(test)
         ? 45
         : 3600;
     const now = () => Math.floor(Date.now() / 1000) - 3600 + soon;
     return {
       exchange: exchange(),
-      admin: signer(admin),
+      admins: admins.map(signer),
       person,
       now,
       // A few ledgers past it, so that the ledger's clock is past it too.

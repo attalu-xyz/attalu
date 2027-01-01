@@ -42,13 +42,32 @@ Once the market is resolved, press **Claim** on the market page or in **Portfoli
 
 ## Who resolves a market
 
-**One admin, a person, sets the result: YES or NO.** This can happen only from the closing time on, only once, and it cannot be undone. There is no appeal and no way to void a market. An admin who holds tickets in a market could decide it in their own favor, and if the admin's key is lost, unresolved markets stay frozen.
+The market page says under **Resolved by** which of the two ways applies. Either way the result is set once and cannot be undone. There is no way to void a market. The market price never has a say.
 
-The written rules are what the admin has to judge by, and what you can hold the admin to. YES wins only if the rules say so. **In every other case NO wins**, also when the event is cancelled or late. The source says where anyone can look up the result.
+### A price: three oracles
+
+A price market asks whether BTC, ETH or XLM costs a given price or more at the closing time. A contract reads the last price from before that moment from **Reflector, RedStone and Chainlink** and takes the mean. The market page shows the exact condition the contract checks. If the question says something else, the condition counts.
+
+Anyone can press **Settle by the oracles**, from one minute after closing. Who presses it makes no difference to the result. The three prices must be within 2% of each other and at most 25 hours old. If that does not work out within a day of closing, people answer instead, as below.
+
+Do it soon after closing: the oracles remember prices for less than a day.
+
+### Anything else: an answer with a bond
+
+1. After closing, anyone can answer YES or NO and puts down a **$20 bond**.
+2. Whoever disagrees gives the other answer and puts down **twice** the last bond: $40, $80, $160, $320. Each answer starts the clock again. The market page shows until when.
+3. If nobody disagrees in time, anyone can press **Resolve** and the last answer is the result.
+4. After the fifth answer, **two of three admins** decide.
+
+Everyone who gave the right answer gets the bond back and shares the bonds of those who were wrong, in proportion to what they put down. The money goes to your [balance](#your-balance).
+
+The written rules are what everybody has to judge by. YES wins only if they say so. **In every other case NO wins**, also when the event is cancelled or late. The source says where anyone can look up the result.
+
+**What you have to trust:** that somebody disagrees with a wrong answer in time, because an answer nobody disputes stands, true or not. If you hold tickets, look at the market once it has closed. After five answers you trust two of the three admins, who may hold tickets themselves. Answers are signed by your wallet, for all to see.
 
 ## Open a market
 
-Anyone can open a market. You need public mode and a connected wallet, because your wallet signs it for all to see. Press **Open a market** on the **Markets** page and fill in:
+Anyone can open a market. You need public mode and a connected wallet, because your wallet signs it for all to see. Press **Open a market** on the **Markets** page. For **A price**, pick the asset, the price and the closing time; the app writes the question and the rules. For **An event**, fill in:
 
 | Field | What to write |
 |---|---|

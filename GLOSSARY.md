@@ -6,7 +6,11 @@
 - **Order**: "buy" or "sell" some tickets of a side at a price of 1 to 99 cents. On chain every order is a bid; selling YES at 40¢ is a bid for NO at 60¢ paid with the ticket. Only the exchange adapter knows that.
 - **Resting order**: the part of an order that is not matched yet.
 - **Balance**: dollars an account holds inside the market contract, free to bet or withdraw.
-- **Resolve**: the admin sets the result. Temporary; a staking dispute may replace it.
+- **Resolve**: a market gets its result, once and for good. The oracle contract does it.
+- **Price market**: a market on whether an asset costs a given price or more at closing. The mean of three price oracles decides.
+- **Answer**: a statement of how a closed market ended, made with a **bond**. It becomes the result if nobody disagrees in time. _Avoid_: proposal, claim.
+- **Bond**: the money put down with an answer. Whoever is right gets it back with a share of what the others put down.
+- **Admin**: one of three people of whom two decide a market after five answers.
 - **Vault**: the contract that pays for bets without showing which depositor paid.
 - **Note**: $10 in the vault, spendable once with a zero-knowledge proof. _Avoid_: coin, UTXO.
 - **Public mode**: bets are signed by the user's own wallet; anyone can see who bet.

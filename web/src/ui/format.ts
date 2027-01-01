@@ -13,6 +13,21 @@ export function dollars(units: bigint): string {
   return `${whole < 0n ? "-" : ""}$${(abs / 100n).toLocaleString("en-US")}.${rest}`;
 }
 
+/** An asset's price, to all the digits it has: "$100,000", "$0.105". */
+export const assetPrice = (units: bigint) =>
+  `$${(Number(units) / 1e7).toLocaleString("en-US", { maximumFractionDigits: 7 })}`;
+
+/** Seconds -> "20 seconds", "1 hour", "24 hours". */
+export function duration(seconds: number): string {
+  const [n, unit] =
+    seconds < 60
+      ? [seconds, "second"]
+      : seconds < 3600
+        ? [Math.round(seconds / 60), "minute"]
+        : [Math.round(seconds / 3600), "hour"];
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
+}
+
 const absolute = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 

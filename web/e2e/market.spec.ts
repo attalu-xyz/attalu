@@ -134,14 +134,41 @@ test("phone: the bar opens the ticket in a sheet", async ({ page }) => {
   expect((said?.y ?? 0) + (said?.height ?? 0)).toBeLessThanOrEqual(button?.y ?? 0);
 });
 
-test("the admin types the result to confirm it", async ({ page }) => {
+test("answer a closed market with a bond, then see what disagreeing costs", async ({ page }) => {
+  await page.goto(`${CLOSED}?demo`);
+  const result = page.getByRole("region", { name: "The result" });
+  await result.getByText("No wins", { exact: true }).click();
+  await result.getByRole("button", { name: "Answer NO for $20.00" }).click();
+  await expect(result.getByText("It becomes the result unless somebody disagrees by")).toBeVisible();
+  await expect(result.getByRole("button", { name: "Answer YES for $40.00" })).toBeVisible();
+  await shot(page, "answered-1280");
+  expect(await problems(page)).toEqual([]);
+  await flip(page);
+  await expect(result.getByText("Switch to public to settle this market.")).toBeVisible();
+});
+
+test("two admins decide after five answers", async ({ page }) => {
   await page.goto(`${CLOSED}?demo=admin`);
-  const confirm = page.getByRole("button", { name: "Resolve as NO, for good" });
-  await page.getByText("No wins", { exact: true }).click();
-  await expect(confirm).toBeDisabled();
-  await page.getByRole("textbox", { name: "Type NO to confirm" }).fill("no");
-  await confirm.click();
-  await expect(page.getByText("NO won")).toBeVisible();
+  // The demo's admin has no dollars of their own.
+  await page.getByRole("button", { name: /GDEM/ }).click();
+  await page.getByRole("button", { name: /test dollars/ }).click();
+  await page.keyboard.press("Escape");
+  const result = page.getByRole("region", { name: "The result" });
+  await result.getByRole("button", { name: "Answer YES for $20.00" }).click();
+  for (const [side, bond] of [
+    ["NO", 40],
+    ["YES", 80],
+    ["NO", 160],
+    ["YES", 320],
+  ]) {
+    await result.getByRole("button", { name: `Answer ${side} for $${bond}.00` }).click();
+  }
+  await expect(result.getByText("Two of three admins now decide, for good.")).toBeVisible();
+  await result.getByText("No wins", { exact: true }).click();
+  await result.getByRole("button", { name: "Vote NO" }).click();
+  await expect(result.getByText("Voted NO", { exact: true })).toBeVisible();
+  await shot(page, "admins-1280");
+  expect(await problems(page)).toEqual([]);
 });
 
 test("keyboard alone: walk the chart and buy", async ({ page }) => {

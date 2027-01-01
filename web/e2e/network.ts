@@ -20,6 +20,7 @@ export const network = {
   rpcUrl: settings.VITE_RPC_URL as string,
   friendbot: settings.VITE_FRIENDBOT_URL as string,
   marketId: settings.VITE_MARKET_ID as string,
+  oracleId: settings.VITE_ORACLE_ID as string,
   tokenId: settings.VITE_TOKEN_ID as string,
   vaultId: settings.VITE_VAULT_ID as string,
   accountsId: settings.VITE_ACCOUNTS_ID as string,

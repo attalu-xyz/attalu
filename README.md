@@ -27,6 +27,8 @@ without showing your wallet.
   the chain checks with a host function of protocol 30.
 - **Verified on chain.** Your browser makes the proof, and the vault contract checks it in one Stellar transaction.
 - **A real order book.** Limit orders from 1¢ to 99¢, and you can sell before the result. A winning ticket pays $1.
+- **No single judge.** The mean of Reflector, RedStone and Chainlink settles markets on a price. In all others people
+  answer with a bond, whoever disagrees doubles it, and after five answers two of three admins decide.
 - **Anyone can open a market**, with written rules that never change. If the rules do not say YES, NO wins.
 
 Built for Stellar Hacks: Full Orbit. It runs on testnet, with test money.
@@ -74,7 +76,8 @@ The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructi
 - **Nothing is audited**, and nobody has independently reviewed that the proofs hide the bettor.
 - **Not everything is post-quantum.** The proof and the hidden accounts are. Your wallet, the accounts that pay the
   fees and Stellar itself still sign with Ed25519.
-- **An admin sets every result.** You have to trust that person. There is no appeal.
+- **A wrong answer stands if nobody disputes it in time**, and after five answers you trust two of three admins, whose
+  keys are all ours today. [How markets are resolved](docs/guide/markets.md#who-resolves-a-market).
 - **Privacy depends on the crowd.** You hide among the depositors, and there are few today. The size, price and time of a
   bet stay public. [What else leaks](docs/privacy.md).
 - **We host the only relayer**, for https://attalu.xyz. [It](docs/adr/0004-a-relayer-pays-for-hidden-accounts.md) pays
@@ -94,7 +97,7 @@ Each milestone closes gaps listed above.
 |---|---|---|
 | **1. Testnet** | YES/NO markets with an order book. Private bets through a vault that checks a hash-only zero-knowledge proof on chain. Hidden accounts that sign with ML-DSA-44, and a relayer that pays their fees. The app at attalu.xyz. | Done, 1 January 2027 |
 | **2. Multi-outcome markets** | One question with several answers, such as "Who wins the final?". Each answer is a YES/NO market in one group, and the written rules name exactly one winner: that answer resolves YES, every other NO. One screen shows the whole group, each answer with its price. | Next |
-| **3. Results without one admin** | An oracle for questions a public data source answers, and a dispute for the rest, with no judge, and where the market price never decides a result. The staking design in `sim/dispute.py` is the starting point; [ADR 0003](docs/adr/0003-an-admin-resolves.md) says why it waits. | Planned |
+| **3. Results without one admin** | Three price oracles settle markets on a price, and bonded answers all others ([ADR 0006](docs/adr/0006-oracles-and-bonds-resolve.md)). Still to come: admins who are not us, more assets, and markets that settle without anybody pressing a button. | First version done, 1 January 2027 |
 | **4. Ready for mainnet** | An independent audit of the contracts and the proof. Relayers run by others, so that private bets go on when ours is down. A larger crowd in the vault. Wallets tried by hand on mainnet. | Planned |
 | **5. Post-quantum all the way** | Wallets, fee accounts and the relayer move to post-quantum signers as [Stellar's Quantum Preparedness Plan](https://stellar.org/blog/foundation-news/introducing-the-quantum-preparedness-plan) reaches accounts, in its second stage, planned for 2027. | Follows Stellar |
 
@@ -102,7 +105,7 @@ Each milestone closes gaps listed above.
 
 | Folder | |
 |---|---|
-| `contracts` | Market with order book, vault, hidden account, proof verifier, test-dollar faucet |
+| `contracts` | Market with order book, oracle, vault, hidden account, proof verifier, test-dollar faucet |
 | [`prover`](prover/README.md) | Makes the proof, in Rust and WebAssembly |
 | `web` | The app. It talks straight to a Stellar RPC node, and to the relayer in `web/src/relayer`, which runs on its own |
 | [`docs`](docs/guide/developers.md) | How it works, the contract functions, and why it was built this way |

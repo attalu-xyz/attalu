@@ -39,9 +39,12 @@ seed() {
   open bob "$(until_date 2027-04-15)" "Will Hanoi reach 35 °C before 15 April 2027?" \
     "YES if the daily maximum temperature at 21.03 N, 105.85 E is 35.0 °C or more on any day from 1 January to 14 April 2027, Hanoi time." \
     "archive-api.open-meteo.com, temperature_2m_max"
-  open alice "$(until_date 2027-02-01)" "Will Bitcoin close above \$100,000 on 31 January 2027?" \
-    "YES if the BTC-USD daily candle of 31 January 2027, UTC, closes above 100000.00." \
-    "Coinbase Exchange, BTC-USD daily candles"
+  # A price market, in the words the app uses for one.
+  send alice "$(config VITE_ORACLE_ID)" open --creator "$(address alice)" --asset BTC --price 600000000000 \
+    --opens "$(date -ud 2027-02-01 +%s)" --question "Will BTC cost \$60,000 or more at 2027-02-01 00:00 UTC?" \
+    --rules "YES wins only if: the mean price of BTC in US dollars given by the oracles Reflector, RedStone and Chainlink on Stellar is \$60,000 or more at the closing time, 2027-02-01 00:00 UTC.
+
+In every other case, NO wins." --source "Reflector, RedStone and Chainlink on Stellar"
   open bob "$(until_date 2028-01-01)" "Will Artemis III lift off before 2028?" \
     "YES if the rocket of NASA's Artemis III mission leaves the pad before 00:00 UTC on 1 January 2028." "nasa.gov"
 

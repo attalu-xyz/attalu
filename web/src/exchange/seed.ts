@@ -107,6 +107,7 @@ const STORIES: Story[] = [
 
 export interface DemoWorld {
   exchange: MemoryExchange;
+  /** One of the three. */
   admin: Signer;
   /** The demo user's wallet. */
   me: Signer;
@@ -119,7 +120,8 @@ export async function demoWorld(latency = 0): Promise<DemoWorld> {
   const today = Math.floor(Date.now() / 1000);
   let past: number | null = today;
   const exchange = memoryExchange({
-    admin: admin.address,
+    admins: [admin.address, "GDEMOADMINTWO", "GDEMOADMINTHREE"],
+    price: (asset) => ({ BTC: 49_480n, ETH: 1_617n })[asset]?.valueOf() ?? null,
     now: () => past ?? Math.floor(Date.now() / 1000),
     delay: () => new Promise((done) => (past === null && latency ? setTimeout(done, latency) : done())),
   });
@@ -165,7 +167,10 @@ export async function demoWorld(latency = 0): Promise<DemoWorld> {
     }
     if (story.result) {
       past = closesAt + HOUR;
-      await exchange.resolve(admin, id, story.result);
+      const who = trader(m + 2);
+      await exchange.answer(who, id, story.result);
+      past += 2 * HOUR;
+      await exchange.settle(who, id);
     }
   }
   past = null;

@@ -121,7 +121,7 @@ down() {
 run_tests() {
   guard
   cd "$ROOT/web"
-  CHAIN_TEST=1 CHAIN_ADMIN_SECRET=$("$STELLAR" keys secret pm-admin) \
+  CHAIN_TEST=1 CHAIN_ADMIN_SECRETS="$(for a in admin admin2 admin3; do "$STELLAR" keys secret pm-$a; done | xargs)" \
     CHAIN_ISSUER_SECRET=$("$STELLAR" keys secret pm-issuer) \
     npx vitest run src/exchange/chain src/relayer "$@"
 }

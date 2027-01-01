@@ -11,9 +11,9 @@ async function start(address: string) {
   return result.current;
 }
 
-it("starts the demo from the address, with the admin and a step that fails", async () => {
+it("starts the demo from the address, with an admin and a step that fails", async () => {
   const { demo, exchange, vault, wallet } = await start("/?demo=admin&fail=deposit");
-  expect([demo, wallet?.address]).toEqual([true, await exchange.admin()]);
+  expect([demo, wallet?.address]).toEqual([true, (await exchange.resolution(1)).admins[0]?.address]);
   await expect(vault.deposit(wallet as never, 1)).rejects.toMatchObject({ refusal: "offline" });
 });
 
@@ -25,6 +25,7 @@ it("offers the wallets that can sign for the network", async () => {
     VITE_NETWORK_PASSPHRASE: "Standalone Network ; February 2017",
     VITE_TOKEN_ID: "token",
     VITE_MARKET_ID: "market",
+    VITE_ORACLE_ID: "oracle",
     VITE_VAULT_ID: "vault",
     VITE_ACCOUNTS_ID: "accounts",
   };

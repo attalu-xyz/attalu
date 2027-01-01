@@ -1,6 +1,6 @@
 /**
  * One private bet from deposit to payout, in the real app: on the local network of `scripts/local.sh`,
- * or with NETWORK=testnet on the test network. Needs CHAIN_ADMIN_SECRET and CHAIN_ISSUER_SECRET of it.
+ * or with NETWORK=testnet on the test network. Needs CHAIN_ISSUER_SECRET of it.
  */
 import { expect, type Page, test } from "@playwright/test";
 import {
@@ -23,7 +23,7 @@ import { EXIT } from "../src/vault/vault";
 import { network, shortOf, standInWallet } from "./network";
 import { firstDeposit, showBalance } from "./vault-key";
 
-const { passphrase: NET, rpcUrl, friendbot, vaultId, accountsId, marketId, tokenId } = network;
+const { passphrase: NET, rpcUrl, friendbot, vaultId, accountsId, marketId, oracleId, tokenId } = network;
 /** How long the market stays open, long enough for three bets. */
 const OPEN_SECONDS = network.testnet ? 480 : 150;
 
@@ -47,13 +47,12 @@ const mentions = (parts: Buffer[], address: string) => {
 };
 
 test("a private bet from deposit to payout", async ({ browser, page }) => {
-  const { CHAIN_ADMIN_SECRET, CHAIN_ISSUER_SECRET } = process.env;
-  test.skip(!network.ready || !CHAIN_ADMIN_SECRET || !CHAIN_ISSUER_SECRET, "no network keys");
+  const { CHAIN_ISSUER_SECRET } = process.env;
+  test.skip(!network.ready || !CHAIN_ISSUER_SECRET, "no network keys");
   test.setTimeout(1_200_000);
 
   const server = new rpc.Server(rpcUrl, { allowHttp: true });
-  const exchange = chainExchange({ rpcUrl, passphrase: NET, marketId, tokenId });
-  const admin = Keypair.fromSecret(CHAIN_ADMIN_SECRET as string);
+  const exchange = chainExchange({ rpcUrl, passphrase: NET, marketId, oracleId, tokenId });
   const issuer = Keypair.fromSecret(CHAIN_ISSUER_SECRET as string);
   const wallet = Keypair.random();
   const maker = Keypair.random();
@@ -87,11 +86,13 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   await person(payout, 0);
 
   const closesAt = Math.floor(Date.now() / 1000) + OPEN_SECONDS;
-  const market = await exchange.open(keySigner(admin, NET), {
+  const market = await exchange.open(keySigner(maker, NET), {
     question: "Does a private bet go through?",
     rules: "YES if this test reaches the payout. Every other case is NO.",
     source: "e2e/private-bet.spec.ts",
     closesAt,
+    // On the test network the oracles are real and quick; an answer has to stand for an hour there.
+    target: network.testnet ? { asset: "BTC", price: DOLLAR } : undefined,
   });
   // Somebody to buy from: NO at 40, so YES costs 60.
   await exchange.place(keySigner(maker, NET), market, { action: "buy", side: "no", price: 40, qty: 200 });
@@ -274,7 +275,11 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   // Resolve, claim, pay out to an address that has never been near any of this.
   await again.waitForTimeout(Math.max(0, closesAt * 1000 - Date.now()));
   // The ledger's clock decides, and it may trail ours.
-  await expect(() => exchange.resolve(keySigner(admin, NET), market, "yes")).toPass({ timeout: 90_000 });
+  const teller = keySigner(maker, NET);
+  if (!network.testnet) {
+    await expect(() => exchange.answer(teller, market, "yes")).toPass({ timeout: 90_000 });
+  }
+  await expect(() => exchange.settle(teller, market)).toPass({ timeout: 300_000, intervals: [5000] });
   console.log(`resolved ${Math.round(Date.now() / 1000) - closesAt}s after closing`);
   await again.reload();
   await again.getByRole("button", { name: "Claim $74.00" }).click({ timeout: 90_000 });

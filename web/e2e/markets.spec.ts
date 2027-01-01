@@ -2,6 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 const toggle = (page: Page) => page.getByRole("switch", { name: "Private" });
+const shot = async (page: Page, name: string) => {
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true });
+};
 const rows = (page: Page) => page.getByRole("main").getByRole("listitem");
 
 async function problems(page: Page) {
@@ -52,7 +55,7 @@ test("browse, search, filter, and go to a market with the side chosen", async ({
   await expect(rows(page)).toHaveCount(open);
 
   await page.getByText(/^Waiting \d/).click();
-  await expect(rows(page).first()).toContainText("Waiting for the admin's result");
+  await expect(rows(page).first()).toContainText("Waiting for its result");
   await expect(page.getByRole("link", { name: /^Buy / })).toHaveCount(0);
   await page.getByText(/^Resolved \d/).click();
   await expect(rows(page).first()).toContainText(/(Yes|No) won/);
@@ -75,6 +78,8 @@ test("opens a market by keyboard alone", async ({ page }) => {
     await page.keyboard.press("Tab");
     await page.keyboard.type(text);
   };
+  // First what it is about: an event, already chosen.
+  await page.keyboard.press("Tab");
   await type("Will it snow in Hanoi this winter?");
   await type("The city station reports any snow before March.");
   await type("weather.example/hanoi");
@@ -84,6 +89,20 @@ test("opens a market by keyboard alone", async ({ page }) => {
   await page.getByRole("button", { name: "Open this market" }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/m\/\d+$/);
+});
+
+test("opens a market on a price, and shows the condition the contract checks", async ({ page }) => {
+  await page.goto("/new?demo");
+  await page.getByText("A price", { exact: true }).click();
+  await page.getByText("ETH", { exact: true }).click();
+  await page.getByLabel("YES wins at this price or more").fill("2,500");
+  const next = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 16);
+  await page.getByLabel("When does betting close?").fill(next);
+  expect(await problems(page)).toEqual([]);
+  await shot(page, "new-price");
+  await page.getByRole("button", { name: "Open this market" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Will ETH cost $2,500 or more at");
+  await expect(page.getByText("YES wins if ETH costs $2,500 or more at closing.")).toBeVisible();
 });
 
 test("refuses vague input, keeps the draft, and previews the rules as signed", async ({ page }) => {

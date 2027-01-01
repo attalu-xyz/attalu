@@ -37,7 +37,7 @@ beforeEach(async () => {
   localStorage.clear();
   // 20 YES at 50¢, to wait in the book.
   sessionStorage.setItem("ticket:1", JSON.stringify({ unit: "tickets", tickets: 20, own: 50 }));
-  exchange = memoryExchange({ admin: "GADMIN" });
+  exchange = memoryExchange();
   exchange.mint(me.address, 100n * DOLLAR);
   const recovery = localRecovery(localStorage);
   vault = memoryVault({ exchange, recovery });
