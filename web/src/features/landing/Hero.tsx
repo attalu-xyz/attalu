@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { buttonClass } from "../../ui/Button/Button";
+import { Decode } from "./Decode";
 import { Either } from "./Either";
 import styles from "./Hero.module.css";
 import { Sun } from "./Sun";
@@ -13,8 +14,10 @@ export function Hero() {
             The market sees every future. <Either day="It sees you too." night="It doesn't see you." />
           </h1>
           <p className={styles.what}>
-            Yes-or-no bets on anything people ask, on Stellar, and a winning ticket pays $1. A private bet is
-            paid from a shared vault, unlocked by a post-quantum zero-knowledge proof made in your browser.
+            <Decode
+              day="Yes-or-no bets on anything people ask, on Stellar."
+              night="Private bets, paid from a shared vault and unlocked by a post-quantum zero-knowledge proof made in your browser."
+            />
           </p>
           <Link to="/markets" className={buttonClass()}>
             See the markets
