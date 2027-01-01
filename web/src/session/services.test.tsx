@@ -20,7 +20,6 @@ it("starts the demo from the address, with an admin and a step that fails", asyn
 it("offers the wallets that can sign for the network", async () => {
   sessionStorage.clear();
   const env = {
-    VITE_DEMO: "",
     VITE_RPC_URL: "http://localhost:1/rpc",
     VITE_NETWORK_PASSPHRASE: "Standalone Network ; February 2017",
     VITE_TOKEN_ID: "token",

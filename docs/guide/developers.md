@@ -162,4 +162,4 @@ A new wallet gets its XLM from Stellar's test faucet (friendbot). On https://att
 
 ## Run it yourself
 
-The [README](../../README.md) has the commands for the demo, a local network and the tests. The words used here are defined in the [glossary](../../GLOSSARY.md).
+The [README](../../README.md) has the commands for a local network and the tests. The words used here are defined in the [glossary](../../GLOSSARY.md).

@@ -42,11 +42,8 @@ configure.
 cd web && npm ci && npm run dev -- --mode testnet
 ```
 
-Then open either one, each in its own tab:
-
-- **Demo**, http://localhost:5173/?demo: no wallet needed. The money, the markets and the vault's proofs are simulated.
-- **Testnet**, http://localhost:5173: the real contracts and real proofs. Set Varial (formerly Freighter) to the test
-  network, connect it, press your address at the top, then **Get $1,000 of test dollars**.
+Then open http://localhost:5173, with the real contracts and real proofs. Set Varial (formerly Freighter) to the test
+network, connect it, press your address at the top, then **Get $1,000 of test dollars**.
 
 The sun at the top right switches between public and private mode.
 

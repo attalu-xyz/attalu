@@ -123,11 +123,14 @@ function chainServices(): Services | null {
 
 let chosen: Promise<Services> | undefined;
 async function choose(): Promise<Services> {
-  const query = new URLSearchParams(location.search);
-  // Links inside the app drop the query, and a reload must not end the demo.
-  if (query.has("demo")) sessionStorage.setItem("demo", query.get("demo") ?? "");
-  else query.set("demo", sessionStorage.getItem("demo") ?? "");
-  if (sessionStorage.getItem("demo") !== null || import.meta.env.VITE_DEMO) return demoServices(query);
+  // The demo is for the browser tests: a build that people use has none.
+  if (import.meta.env.DEV) {
+    const query = new URLSearchParams(location.search);
+    // Links inside the app drop the query, and a reload must not end the demo.
+    if (query.has("demo")) sessionStorage.setItem("demo", query.get("demo") ?? "");
+    else query.set("demo", sessionStorage.getItem("demo") ?? "");
+    if (sessionStorage.getItem("demo") !== null) return demoServices(query);
+  }
   const services = chainServices();
   if (services) return services;
   throw new Error("This app is not configured for a network yet.");
@@ -167,8 +170,7 @@ export function ServicesProvider({ children, services }: { children: ReactNode; 
     return (
       <main className="wrap" style={{ paddingBlock: "var(--s7)" }}>
         <Notice kind="problem" title="Nothing to connect to">
-          {failure} {/* A full load: the services are chosen once. */}
-          <a href="/?demo">Try it with pretend money</a>.
+          {failure}
         </Notice>
       </main>
     );
