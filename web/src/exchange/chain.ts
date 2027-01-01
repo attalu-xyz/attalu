@@ -19,10 +19,14 @@ export interface ChainConfig extends Network {
 
 const SIDES = ["yes", "no"] as const;
 
+/** The SDK gives a string that is not UTF-8 as its bytes. */
+type RawText = string | Uint8Array;
+const decode = (t: RawText) => (typeof t === "string" ? t : new TextDecoder().decode(t));
+
 interface RawMarket {
   creator: string;
-  question: string;
-  source: string;
+  question: RawText;
+  source: RawText;
   opens: bigint;
   pairs: bigint;
   yes_cash: bigint;
@@ -85,7 +89,7 @@ export function chainExchange({ marketId: contract, tokenId: token, ...network }
   function rulesOf(id: number) {
     let known = rules.get(id);
     if (!known) {
-      known = view<string>("get_rules", [u32(id)], NOT_FOUND);
+      known = view<RawText>("get_rules", [u32(id)], NOT_FOUND).then(decode);
       rules.set(id, known);
       known.catch(() => rules.delete(id));
     }
@@ -100,9 +104,9 @@ export function chainExchange({ marketId: contract, tokenId: token, ...network }
     return {
       id,
       creator: m.creator,
-      question: m.question,
+      question: decode(m.question),
       rules: itsRules,
-      source: m.source,
+      source: decode(m.source),
       closesAt: Number(m.opens),
       result: m.result === null ? null : (SIDES[m.result] as Side),
       pairs: Number(m.pairs),
