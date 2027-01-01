@@ -36,7 +36,7 @@ export function OrderBook({ book, side, onPick }: Props) {
     </ol>
   );
   return (
-    <div className={styles.book}>
+    <div className={`${styles.book} ${styles[side]}`}>
       <h3>To buy from</h3>
       {ask ? (
         // Highest first, so the best price sits against the spread.
