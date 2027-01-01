@@ -69,7 +69,7 @@ The wallet signs what you do in public. Hidden accounts sign inside the app, and
 | `contracts/vault` | Takes $10 notes, pays hidden accounts |
 | `contracts/verifier` | Checks the proof; a library compiled into the vault |
 | `contracts/faucet` | Hands out test dollars |
-| `prover` | Makes the proof that `verifier` checks, natively or as WebAssembly |
+| [`prover`](prover/README.md) | Makes the proof that `verifier` checks, natively or as WebAssembly |
 | `web` | The app. No server of ours: it talks to a Stellar RPC node |
 | `scripts` | The local network, and the deployment on the test network |
 | `sim` | Attack simulation of a parked design, settling disputes by staking |

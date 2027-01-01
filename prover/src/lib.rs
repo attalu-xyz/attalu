@@ -2,6 +2,8 @@
 //! "I know a secret whose leaf is in the tree with this root, and this is its
 //! nullifier", bound to a context. Research code, not audited.
 //!
+//! The README has an example, the byte formats and the limits.
+//!
 //! `circuit` makes the witness, `masks` the randomness, `protocol` the proof;
 //! the argument that the proof hides the secret is in `protocol`.
 #![forbid(unsafe_code)]
@@ -13,6 +15,10 @@ mod protocol;
 #[cfg(test)]
 mod test;
 mod transcript;
+/// Runs the README's example as a test.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;
 
 use field::F;
 use masks::{Masks, Rng};
@@ -20,8 +26,10 @@ use p3_field::PrimeCharacteristicRing;
 use transcript::Transcript;
 use verifier::params::{LOGW, PUBLICS, TAG_LEAF, TAG_NF};
 
-/// Nine field elements, 4 bytes little endian each.
+/// Nine field elements, 4 bytes little endian each: a leaf, a nullifier, a tree node or a
+/// context. Canonical if each is below p = 2130706433.
 pub type Words = [u8; 36];
+/// Levels of the tree, and siblings in a path.
 pub const DEPTH: usize = verifier::params::DEPTH;
 const CAMPAIGN: u32 = 1;
 const SIDE: u32 = 0;
@@ -45,13 +53,20 @@ fn check(what: &str, w: &Words) -> Result<(), String> {
     }
 }
 
-/// The leaf of a secret: six words, each reduced mod p.
+/// The leaf of a secret, which a deposit puts into the tree. The secret is 24 random
+/// bytes, read as six words and each reduced mod p.
 pub fn leaf(sk: &[u8; 24]) -> Words {
     digest(sk, SIDE, &TAG_LEAF)
 }
+/// The nullifier of a secret, which the vault records so that a note is spent once. Nobody
+/// without the secret can tell which leaf it belongs to, as far as the hash hides its input.
 pub fn nullifier(sk: &[u8; 24]) -> Words {
     digest(sk, CAMPAIGN, &TAG_NF)
 }
+/// The node above two nodes, hashed as the vault does it. An empty leaf is all zeros.
+///
+/// # Errors
+/// If a word is not below p.
 pub fn parent(left: &Words, right: &Words) -> Result<Words, String> {
     check("left", left)?;
     check("right", right)?;
@@ -87,6 +102,13 @@ fn witness(sk: &[u8; 24], index: u32, siblings: &[Words], ctx: &Words) -> Result
 
 /// Proves membership of the secret's leaf at `index`, whose `siblings` go from the leaf
 /// up. Returns the public words (root, nullifier, campaign, side, ctx) and the proof.
+///
+/// The root is computed from the path: a wrong `index` or sibling gives a valid proof for
+/// another root, so compare the first 36 bytes with the root you expect.
+///
+/// # Errors
+/// If there are not [`DEPTH`] siblings, a word is not below p, or the system has no
+/// randomness. Two further ones have a negligible probability; calling again draws new masks.
 pub fn prove(
     sk: &[u8; 24],
     index: u32,
