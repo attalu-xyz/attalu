@@ -10,6 +10,7 @@ Private mode hides which depositor paid for a bet. It hides nothing else. The co
 - Your deposit: your wallet, how many $10 notes, when.
 - Each move from the vault: which hidden account got $10, when, and a tree root. The root shows that the note
   was deposited before that moment.
+- Which fee account sends the calls of a hidden account. Each has its own, so this ties no two of them.
 
 **What narrows the crowd**
 
@@ -22,7 +23,7 @@ Private mode hides which depositor paid for a bet. It hides nothing else. The co
 
 The app reads the chain through an RPC node, and that node can learn much more than the chain shows.
 
-- It sees your IP address. It gets your deposit, signed by your wallet, and the moves signed by your hidden
+- It sees your IP address. It gets your deposit, signed by your wallet, and the moves and calls of your hidden
   accounts from the same place, so it can tie them together.
 - It is asked whether each of your unspent notes is spent, by the vault screen and by the ticket of a private bet,
   never beside a public one. When one of them is spent later, it knows that the note was yours.
@@ -42,10 +43,11 @@ never asked about hidden accounts.
 **Fees**
 
 Your wallet never pays for a hidden account. Either friendbot does, on local and test networks, with a little XLM for
-each new account, or a relayer, if the app is set up with one. The chain shows the account being created just before
-its first move, and by whom.
+each new fee account, or a relayer, if the app is set up with one. The chain shows the fee account being created just
+before the first move, and by whom.
 
-- Friendbot sees your IP address and the hidden address, once for each account.
+- Friendbot sees your IP address and the address of the fee account, which the chain ties to one hidden account, once
+  for each.
 - The relayer sees your IP address and everything your hidden accounts send: moves from the vault, bets, claims and
   withdrawals. So it can tie your hidden accounts to each other. It is not told about your wallet or your deposits, but
   a withdrawal names the address it goes to, as it does on the chain. It cannot take your money or change a bet,

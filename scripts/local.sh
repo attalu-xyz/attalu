@@ -107,9 +107,7 @@ seed() {
     grep -o '"opens": *"\?[0-9]*' | grep -o '[0-9]*$')
   while (($(date +%s) <= closes + 5)); do sleep 2; done
   send admin "$MARKET" resolve --id 1 --result 0
-  # Dev builds sign with this instead of a wallet extension, on this network only.
-  echo "VITE_DEV_WALLET_SECRET=$("$STELLAR" keys secret pm-alice)" >>"$ENV_FILE"
-  echo "seeded: 6 markets (1 resolved YES, 2 waiting), 12 vault deposits, alice bob carol dan with \$5,000 each, the app signs as alice. token $token"
+  echo "seeded: 6 markets (1 resolved YES, 2 waiting), 12 vault deposits, alice bob carol dan with \$5,000 each. token $token"
 }
 
 down() {

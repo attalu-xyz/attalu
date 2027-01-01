@@ -5,8 +5,8 @@ import { ExchangeError, type Refusal, type Signer } from "../exchange/exchange";
 import type { Proof } from "./prover/client";
 
 export interface Relayer {
-  /** Spends a note into the market balance of `hidden`, and opens its account first if there is none. */
-  spend(hidden: Signer, proof: Proof): Promise<void>;
+  /** Spends a note into the market balance of `to`, and first opens the account of `payer`, which sends its calls. */
+  spend(to: string, payer: Signer, proof: Proof): Promise<void>;
   /** As `Signer.relay`. */
   pay(transactionXdr: string): Promise<"sent" | "busy" | "yourself">;
 }
@@ -15,10 +15,11 @@ export interface Relayer {
 export type Denial = { refusal: Refusal | "busy" | "yourself" };
 export interface SpendRequest {
   to: string;
+  payer: string;
   /** Both in hex. */
   publics: string;
   proof: string;
-  /** `openingOf` signed by `to`, when it has no account yet. */
+  /** `openingOf` signed by `payer`, when it has no account yet. */
   opening?: string;
 }
 
@@ -65,20 +66,21 @@ export function relayerClient(
   }
 
   return {
-    async spend(hidden, { publics, proof }) {
+    async spend(to, payer, { publics, proof }) {
       const request: SpendRequest = {
-        to: hidden.address,
+        to,
+        payer: payer.address,
         publics: bytesToHex(publics),
         proof: bytesToHex(proof),
       };
       for (let left = 5; ; left--) {
-        if ((await sequenceOf(hidden.address)) === null) {
+        if ((await sequenceOf(payer.address)) === null) {
           const { address = "" } = await ask("/");
           const sequence = await sequenceOf(address);
           if (sequence === null) throw new ExchangeError("no-fees");
           const until = Math.floor(Date.now() / 1000) + 120;
-          request.opening = await hidden.sign(
-            openingOf(address, sequence, hidden.address, until, passphrase).toXDR(),
+          request.opening = await payer.sign(
+            openingOf(address, sequence, payer.address, until, passphrase).toXDR(),
           );
         } else delete request.opening;
         const { refusal } = await ask("/spend", JSON.stringify(request));

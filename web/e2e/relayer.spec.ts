@@ -7,16 +7,17 @@ import { expect, test } from "@playwright/test";
 import { Address, Keypair, rpc } from "@stellar/stellar-sdk";
 import { chainExchange } from "../src/exchange/chain";
 import { chainClient } from "../src/exchange/chain-invoke";
+import { accountOf } from "../src/vault/account";
 import { keySigner } from "../src/vault/chain";
 import { keysOf } from "../src/vault/recovery";
 import { network, standInWallet } from "./network";
 import { firstDeposit, showBalance } from "./vault-key";
 
-const { passphrase, rpcUrl, friendbot, vaultId, marketId, tokenId, faucetId } = network;
+const { passphrase, rpcUrl, friendbot, vaultId, accountsId, marketId, tokenId, faucetId } = network;
 
 test.use({ viewport: { width: 1280, height: 900 }, contextOptions: { reducedMotion: "reduce" } });
 
-test("a private bet whose hidden account never has XLM", async ({ page }) => {
+test("a private bet whose accounts never have XLM", async ({ page }) => {
   test.skip(!network.ready || !process.env.VITE_RELAYER_URL, "no relayer");
   test.setTimeout(400_000);
   const server = new rpc.Server(rpcUrl, { allowHttp: true });
@@ -61,9 +62,10 @@ test("a private bet whose hidden account never has XLM", async ({ page }) => {
     await expect(page.getByText("Bought 8 YES")).toBeVisible({ timeout: 10_000 });
   }).toPass({ timeout: 180_000 });
 
-  const seed = keysOf(words.join(" "), passphrase, vaultId).accountSeed(market);
-  const hidden = Keypair.fromRawEd25519Seed(seed as Buffer).publicKey();
+  const keys = keysOf(words.join(" "), passphrase, vaultId);
+  const hidden = accountOf(keys.accountSeed(market), passphrase, accountsId).address;
+  const payer = Keypair.fromRawEd25519Seed(keys.feeSeed(market) as Buffer).publicKey();
   expect((await exchange.account(hidden, market)).positions).toEqual([{ marketId: market, yes: 8, no: 0 }]);
-  expect((await server.getAccountEntry(hidden)).balance.toString()).toBe("0");
+  expect((await server.getAccountEntry(payer)).balance.toString()).toBe("0");
   expect(friendbotAsked).toEqual([]);
 });

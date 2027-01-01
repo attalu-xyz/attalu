@@ -7,8 +7,9 @@ What a reviewer checks by judgement. Formatting, types and the direction of impo
 - **Every screen reads as the mainnet product.** What is true only before mainnet (test money, no audit) goes in the
   bar on top, `web/src/app/NetworkBar.tsx`, and in "The test network today" of `docs/guide/developers.md`.
 - **A privacy claim names what is hidden and what is not**: who paid for the bet is hidden, among the vault's depositors;
-  the bet itself is public. The proof is post-quantum, because it rests on hash functions only; the accounts are not, so
-  say it of the proof and never of the whole app. Nobody has checked that the app is anonymous or audited, or how many
+  the bet itself is public. The proof is post-quantum, because it rests on hash functions only, and so are the signatures
+  of hidden accounts, which are ML-DSA. Wallets, fee accounts and Stellar itself are not, so say it of those two and
+  never of the whole app. Nobody has checked that the app is anonymous or audited, or how many
   bits of security it has, so it claims none of these.
 - The words are those of [GLOSSARY.md](GLOSSARY.md), in the app, the docs and the code.
 - The theme borrows a mood from Dune, and none of its names, images or quotes.

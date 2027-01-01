@@ -2,13 +2,13 @@
 /** The note bookkeeping against a pretend contract; `e2e/private-bet.spec.ts` runs the real one. */
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { scValToNative, type xdr } from "@stellar/stellar-sdk";
+import { Keypair, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Chain } from "../exchange/chain-invoke";
 import { DOLLAR, ExchangeError, type Signer } from "../exchange/exchange";
 import { chainVault } from "./chain";
 import type { Prover } from "./prover/client";
-import { phraseRecovery } from "./recovery";
+import { keysOf, phraseRecovery } from "./recovery";
 import type { Relayer } from "./relayer";
 import { describeFund } from "./vault.test";
 
@@ -24,11 +24,15 @@ const prover: Prover = {
   prove: async (sk) => ({ publics: await prover.nullifier(sk), proof: new Uint8Array(1) }),
 };
 
+const VAULT = "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM";
+
 /** What the pretend contract holds. */
 let leaves: string[];
 let spent: Set<string>;
 let balances: Map<string, number>;
 let accounts: Set<string>;
+/** Keys whose hidden account is on chain. */
+let opened: string[];
 /**
  * Each entry breaks one spend: before it lands, after, with the answer lost, or because an earlier spend of
  * the note landed just before.
@@ -46,6 +50,7 @@ const chain = {
   async view(_: string, method: string, args: xdr.ScVal[] = []) {
     const [a, b] = args.map(scValToNative);
     if (method === "count") return leaves.length;
+    if (method === "is_open") return opened.includes(bytesToHex(a));
     if (method === "leaves") return leaves.slice(a, a + b).map((l) => Buffer.from(l, "hex"));
     if (method === "spent") {
       if (deaf > 0 && !breaks.length) {
@@ -63,6 +68,11 @@ const chain = {
   },
   async invoke(who: Signer, _: string, method: string, args: xdr.ScVal[]) {
     const [first, second] = args.map(scValToNative);
+    if (method === "open") {
+      expect(accounts).toContain(who.address);
+      opened.push(bytesToHex(first as Uint8Array));
+      return;
+    }
     if (method === "deposit") {
       const added = (second as Uint8Array[]).map((l) => bytesToHex(new Uint8Array(l)));
       if (added.some((l) => leaves.includes(l))) throw new ExchangeError("bad-input");
@@ -75,7 +85,7 @@ const chain = {
     if (broken === "taken") spent.add(nullifier);
     if (spent.has(nullifier)) throw new ExchangeError("unknown");
     spent.add(nullifier);
-    expect(who.address).toBe(first);
+    expect(accounts).toContain(who.address);
     balances.set(first as string, (balances.get(first as string) ?? 0) + 10);
     if (broken === "after") throw new ExchangeError("offline");
   },
@@ -90,7 +100,8 @@ function device(kept = items, relayer?: Relayer) {
   const vault = chainVault({
     chain,
     passphrase: "Test",
-    vaultId: "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
+    vaultId: VAULT,
+    accountsId: VAULT,
     prover,
     recovery,
     storage,
@@ -108,7 +119,7 @@ const hidden = async (vault: ReturnType<typeof device>["vault"], market = 1) =>
 const underWay = () => [...items.values()].flatMap((v) => Object.keys(JSON.parse(v).moves ?? {}));
 
 beforeEach(() => {
-  [leaves, spent, balances, accounts] = [[], new Set(), new Map(), new Set()];
+  [leaves, spent, balances, accounts, opened] = [[], new Set(), new Map(), new Set(), []];
   [breaks, deaf, steps, items, stall] = [[], 0, [], new Map(), { count: 0 }];
 });
 
@@ -137,7 +148,7 @@ describe("chain vault", () => {
   it("leaves the spends and the fees to a relayer, if there is one", async () => {
     const paid: string[] = [];
     const relayer: Relayer = {
-      async spend({ address }, { publics }) {
+      async spend(_, { address }, { publics }) {
         // Our node hears of the spend a little later.
         setTimeout(() => {
           spent.add(bytesToHex(publics));
@@ -153,9 +164,39 @@ describe("chain vault", () => {
     await vault.deposit(wallet, 2);
     await vault.fund(1, 1, onStep);
     const hiddenAccount = await vault.account(1);
-    expect([await vault.notes(), [...accounts], underWay()]).toEqual([1, [hiddenAccount.address], []]);
+    expect([await vault.notes(), [...accounts], underWay()]).toEqual([
+      1,
+      [hiddenAccount.contract?.source],
+      [],
+    ]);
     await hiddenAccount.relay?.("a bid");
     expect(paid).toEqual(["a bid"]);
+  });
+
+  it("bets from an ML-DSA account, opened once, that somebody else pays for", async () => {
+    const { vault } = device();
+    await vault.deposit(wallet, 1);
+    await vault.fund(1, 1, onStep);
+    const { address, contract } = await vault.account(1);
+    expect([address[0], [...accounts], await hidden(vault)]).toEqual(["C", [contract?.source], 10]);
+    // The money may be there first; the account opens before its first call.
+    expect(opened).toHaveLength(0);
+    await contract?.open();
+    await contract?.open();
+    await (await device().vault.account(1)).contract?.open();
+    expect(opened).toHaveLength(1);
+    expect((await vault.account(2)).contract?.source).not.toBe(contract?.source);
+  });
+
+  it("keeps the Ed25519 account of a market that has one", async () => {
+    const { vault, recovery } = device();
+    const seed = keysOf(recovery.phrase(), "Test", VAULT).oldAccountSeed(1);
+    const old = Keypair.fromRawEd25519Seed(seed as Buffer).publicKey();
+    accounts.add(old);
+    await vault.deposit(wallet, 1);
+    await vault.fund(1, 1, onStep);
+    expect([(await vault.account(1)).address, balances.get(old), [...accounts]]).toEqual([old, 10, [old]]);
+    expect((await vault.account(2)).address[0]).toBe("C");
   });
 
   it("takes later numbers when another device was first", async () => {

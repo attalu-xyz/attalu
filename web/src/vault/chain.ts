@@ -6,6 +6,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { Address, Keypair, nativeToScVal, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import type { Chain, Refusals } from "../exchange/chain-invoke";
 import { ExchangeError, type Signer, type Usd } from "../exchange/exchange";
+import { accountOf } from "./account";
 import type { Prover } from "./prover/client";
 import { createTree } from "./prover/tree";
 import { type Keys, keysOf } from "./recovery";
@@ -28,12 +29,14 @@ export interface ChainVaultOptions {
   chain: Chain;
   passphrase: string;
   vaultId: string;
+  /** The contract that opens hidden accounts. */
+  accountsId: string;
   prover: Prover;
   recovery: Recovery;
   storage: Storage;
-  /** Gets a new hidden account the money for its fees. Never from a known wallet. */
+  /** Gets the account that pays for a new hidden one its money. Never from a known wallet. */
   payFees(address: string): Promise<void>;
-  /** Pays the fees of hidden accounts instead, which then need no money of their own. */
+  /** Pays the fees instead, and then no account needs money of its own. */
   relayer?: Relayer;
   /** The balance of `who` in market `marketId`, as the node has it now. */
   balance(who: string, marketId: number): Promise<Usd>;
@@ -71,6 +74,7 @@ export function chainVault({
   chain,
   passphrase,
   vaultId,
+  accountsId,
   prover,
   recovery,
   storage,
@@ -177,11 +181,40 @@ export function chainVault({
   const alone = <T>(name: string, task: () => Promise<T>): Promise<T> =>
     typeof navigator !== "undefined" && navigator.locks ? navigator.locks.request(name, task) : task();
 
-  const hiddenKey = (keys: Keys, marketId: number) => {
+  // The SDK's types ask for a Buffer; any 32 bytes do.
+  const ed25519 = (seed: Uint8Array) =>
+    keySigner(Keypair.fromRawEd25519Seed(seed as Buffer), passphrase, relayer?.pay);
+
+  /** The hidden account of a market, and who sends its notes and pays. */
+  async function makeHidden(keys: Keys, marketId: number): Promise<{ hidden: Signer; payer: Signer }> {
+    // An account from before ML-DSA keeps its market: its bets and tickets cannot move to another.
+    const old = ed25519(keys.oldAccountSeed(marketId));
+    if (await exists(old.address)) return { hidden: old, payer: old };
+
+    const payer = ed25519(keys.feeSeed(marketId));
+    const { address, publicKey, approve } = accountOf(keys.accountSeed(marketId), passphrase, accountsId);
+    let opened = false;
+    async function open() {
+      if (opened) return;
+      const key = [bytes(publicKey)];
+      if (!(await chain.view(accountsId, "is_open", key))) await chain.invoke(payer, accountsId, "open", key);
+      opened = true;
+    }
+    const hidden = { ...payer, address, contract: { source: payer.address, approve, open } };
+    return { hidden, payer };
+  }
+  const accounts = new Map<string, ReturnType<typeof makeHidden>>();
+  async function hiddenOf(keys: Keys, marketId: number) {
     whole(marketId, 0);
-    // The SDK's types ask for a Buffer; any 32 bytes do.
-    return Keypair.fromRawEd25519Seed(keys.accountSeed(marketId) as Buffer);
-  };
+    const name = `${keys.id}/${marketId}`;
+    let made = accounts.get(name);
+    if (!made) {
+      made = makeHidden(keys, marketId);
+      accounts.set(name, made);
+      made.catch(() => accounts.delete(name));
+    }
+    return made;
+  }
 
   return {
     crowd: () => view<number>("count"),
@@ -189,7 +222,7 @@ export function chainVault({
     // No phrase, no notes: asking must not make one.
     notes: async () => (recovery.exists() ? (await unspent(mine())).size : 0),
 
-    account: async (marketId) => keySigner(hiddenKey(mine(), marketId), passphrase, relayer?.pay),
+    account: async (marketId) => (await hiddenOf(mine(), marketId)).hidden,
 
     async deposit(from, count) {
       whole(count, 1);
@@ -222,8 +255,7 @@ export function chainVault({
       const keys = mine();
       // One at a time in all tabs, so that each sees which notes the others spent.
       return alone(recordKey(keys), async () => {
-        const key = hiddenKey(keys, marketId);
-        const hidden = keySigner(key, passphrase, relayer?.pay);
+        const { hidden, payer } = await hiddenOf(keys, marketId);
 
         const left = await unspent(keys);
         const { moves } = read(keys);
@@ -254,10 +286,10 @@ export function chainVault({
           const step = Math.max(1, i + 1 - Math.max(0, numbers.length - count));
           return at === undefined ? [] : [{ number, at, step }];
         });
-        if (!relayer && todo.length && !(await exists(hidden.address))) {
-          await payFees(hidden.address).catch(async (error) => {
+        if (!relayer && todo.length && !(await exists(payer.address))) {
+          await payFees(payer.address).catch(async (error) => {
             // Another tab may have been first.
-            if (!(await exists(hidden.address))) throw error;
+            if (!(await exists(payer.address))) throw error;
           });
         }
         const context = new Uint8Array(await view<Uint8Array>("context", [address(hidden.address)]));
@@ -270,11 +302,11 @@ export function chainVault({
           onStep("sending", step);
           try {
             if (relayer) {
-              await relayer.spend(hidden, { publics, proof });
-              await landed(keys, number, hidden.address);
+              await relayer.spend(hidden.address, payer, { publics, proof });
+              await landed(keys, number, payer.address);
             } else {
               const args = [address(hidden.address), bytes(publics), bytes(proof)];
-              await chain.invoke(hidden, vaultId, "spend", args);
+              await chain.invoke(payer, vaultId, "spend", args);
             }
           } catch (error) {
             // Spent after all: the answer got lost, or another tab moved it here; not if that tab was
