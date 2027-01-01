@@ -3,8 +3,8 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import {
   Account,
   Address,
+  authorizeEntry,
   BASE_FEE,
-  Contract,
   Keypair,
   Operation,
   rpc,
@@ -119,6 +119,34 @@ function reserve(
     .setResourceFee(resourceFee + BigInt(AHEAD * 10_000));
 }
 
+/**
+ * For how many ledgers a contract's approval holds, 2.5 minutes of 5 seconds each. Everybody can read it in
+ * a call that failed, and send it again.
+ */
+const APPROVED = 30;
+interface Approval {
+  entry: xdr.SorobanAuthorizationEntry;
+  until: number;
+}
+
+/**
+ * Whether `entry` asks the contract `who` to approve the call in `tx`. The entry comes from the node, which
+ * could ask for another call; what it names inside this one only works if the called contract does it.
+ */
+function asksFor(tx: Transaction, { address }: Signer, entry: xdr.SorobanAuthorizationEntry) {
+  const { credentials, rootInvocation } = entry;
+  const [op] = tx.operations;
+  return (
+    (credentials.type === "sorobanCredentialsAddress" ||
+      credentials.type === "sorobanCredentialsAddressV2") &&
+    Address.fromScAddress(credentials.value.address).toString() === address &&
+    op?.type === "invokeHostFunction" &&
+    op.func.type === "hostFunctionTypeInvokeContract" &&
+    rootInvocation.function.type === "sorobanAuthorizedFunctionTypeContractFn" &&
+    rootInvocation.function.value.toXDR("base64") === op.func.invokeContract.toXDR("base64")
+  );
+}
+
 /** Reads need a source account that signs nothing and need not exist. */
 const NOBODY = Keypair.fromRawEd25519Seed(new Uint8Array(32)).publicKey();
 
@@ -130,9 +158,15 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
   const build = (source: Account, fee = BASE_FEE) =>
     // Long enough for a person to read what their wallet shows.
     new TransactionBuilder(source, { fee, networkPassphrase: passphrase }).setTimeout(300);
-  const call = (source: Account, contract: string, method: string, args: xdr.ScVal[]) =>
+  const call = (
+    source: Account,
+    contract: string,
+    method: string,
+    args: xdr.ScVal[],
+    auth: xdr.SorobanAuthorizationEntry[] = [],
+  ) =>
     build(source)
-      .addOperation(new Contract(contract).call(method, ...args))
+      .addOperation(Operation.invokeContractFunction({ contract, function: method, args, auth }))
       .build();
 
   async function simulate(tx: Transaction, refusals: Refusals) {
@@ -205,10 +239,12 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
     refusals: Refusals,
     counted?: string,
     again = 2,
+    approval?: Approval,
   ): Promise<unknown> {
-    const seq = await sequence(who.address);
-    const source = () => new Account(who.address, seq);
-    const tx = call(source(), contract, method, args);
+    const sender = who.contract?.source ?? who.address;
+    const seq = await sequence(sender);
+    const source = () => new Account(sender, seq);
+    const tx = call(source(), contract, method, args, approval && [approval.entry]);
     const simulation = await simulate(tx, refusals);
 
     if (rpc.Api.isSimulationRestore(simulation)) {
@@ -218,10 +254,24 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
         .addOperation(Operation.restoreFootprint({}))
         .build();
       if ((await submit(who, restore))?.status !== "SUCCESS") throw new ExchangeError("unknown");
-      return send(who, contract, method, args, refusals, counted, again);
+      return send(who, contract, method, args, refusals, counted, again, approval);
+    }
+    const needed = simulation.result?.auth ?? [];
+    if (who.contract && !approval && needed.length) {
+      const [asked] = needed;
+      // One approval for one call: a second could be used to make the call twice.
+      if (!asked || needed.length > 1 || !asksFor(tx, who, asked)) throw new ExchangeError("declined");
+      const { approve } = who.contract;
+      const until = simulation.latestLedger + APPROVED;
+      const sign = async (_: unknown, payload: Uint8Array) => ({
+        signatureScVal: xdr.ScVal.scvBytes(approve(payload)),
+      });
+      const entry = await authorizeEntry(asked, sign, until, passphrase);
+      // Afresh: only now does the node count what checking the approval takes.
+      return send(who, contract, method, args, refusals, counted, again, { entry, until });
     }
     // Somebody else would have to sign too: this is not theirs to do.
-    if (simulation.result?.auth.some((a) => a.credentials.type !== "sorobanCredentialsSourceAccount")) {
+    if (!who.contract && needed.some((a) => a.credentials.type !== "sorobanCredentialsSourceAccount")) {
       throw new ExchangeError("declined");
     }
 
@@ -235,24 +285,31 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
     // Else it passed when simulated, so somebody else got in first: beyond the numbers `counted`
     // keeps free, or a market number. Nothing happened, so try afresh, which also says what stands
     // in the way if something now does. A wallet asks its owner again.
-    if (again > 0) return send(who, contract, method, args, refusals, counted, again - 1);
+    if (again > 0) {
+      // The same approval as long as it holds: it works once, so nobody gets the failed call through beside
+      // this one.
+      const holds = approval && approval.until > (await ask(server.getLatestLedger())).sequence;
+      return send(who, contract, method, args, refusals, counted, again - 1, holds ? approval : undefined);
+    }
     throw new ExchangeError("unknown", { cause: done });
   }
 
   return {
     server,
-    sequenceOf,
+    sequenceOf: (address) => reading(() => sequenceOf(address)),
     view: (contract, method, args = [], refusals = {}) =>
       reading(async () => {
         const simulation = await simulate(call(new Account(NOBODY, "0"), contract, method, args), refusals);
         const value = simulation.result?.retval;
         return value && scValToNative(value);
       }),
-    invoke: (who, contract, method, args, refusals = {}, counted) => {
-      const run = Promise.allSettled([turns.get(who.address)]).then(() =>
+    invoke: async (who, contract, method, args, refusals = {}, counted) => {
+      await who.contract?.open();
+      const sender = who.contract?.source ?? who.address;
+      const run = Promise.allSettled([turns.get(sender)]).then(() =>
         send(who, contract, method, args, refusals, counted),
       );
-      turns.set(who.address, run);
+      turns.set(sender, run);
       return run;
     },
   };

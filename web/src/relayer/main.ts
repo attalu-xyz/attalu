@@ -16,6 +16,7 @@ const answer = relayer({
   passphrase: setting("VITE_NETWORK_PASSPHRASE"),
   vaultId: setting("VITE_VAULT_ID"),
   marketId: setting("VITE_MARKET_ID"),
+  accountsId: setting("VITE_ACCOUNTS_ID"),
   daily: BigInt(setting("RELAYER_DAILY_XLM", "100")) * 10_000_000n,
 });
 /** A proof is about 41 KB, and hex doubles it. */

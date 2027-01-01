@@ -27,6 +27,10 @@ const who: Signer = {
 
 /** Each answer of `getTransaction` in turn: a status, or `null` for a request that never got one. */
 let answers: (string | null)[];
+/** What has to be authorized, as the simulation says. */
+let needed: xdr.SorobanAuthorizationEntry[];
+/** The newest ledger. */
+let ledger: number;
 /** Whether the signer's account exists; null when the node cannot be reached. */
 let funded: boolean | null;
 let sent: number;
@@ -40,14 +44,15 @@ function pretend(data = new SorobanDataBuilder().setResourceFee(100_000), stateC
     if (funded === null) throw new TypeError("fetch failed");
     return { latestLedger: 1, entries: funded ? [{ val: { type: "account", value: { seqNum: 1n } } }] : [] };
   };
+  server.getLatestLedger = async () => ({ sequence: ledger });
   server.simulateTransaction = async () => ({
     _parsed: true,
     id: "1",
-    latestLedger: 1,
+    latestLedger: ledger,
     events: [],
     minResourceFee: String(data.build().resourceFee),
     transactionData: data,
-    result: { auth: [], retval: xdr.ScVal.scvU32(7) },
+    result: { auth: needed, retval: xdr.ScVal.scvU32(7) },
     stateChanges,
   });
   server.sendTransaction = async (tx: Transaction) => {
@@ -67,7 +72,7 @@ function pretend(data = new SorobanDataBuilder().setResourceFee(100_000), stateC
 
 beforeEach(() => {
   vi.useFakeTimers();
-  [answers, sent, funded] = [[], 0, true];
+  [answers, sent, funded, ledger, needed] = [[], 0, true, 100, []];
   chain = chainClient({ rpcUrl: "https://rpc.invalid", passphrase });
   pretend();
 });
@@ -113,6 +118,95 @@ describe("chain client", () => {
     await expect(invoke()).rejects.toMatchObject({ refusal: "not-enough-money" });
     funded = null;
     await expect(invoke()).rejects.toMatchObject({ refusal: "offline" });
+  });
+
+  describe("for a contract account", () => {
+    const ACCOUNT = "CC2TFJQ2BPRVDLNZLUR2O7SYUKPKGKBAONMC3FZIOV54W27VIOMGPOQ3";
+    const open = vi.fn(async () => {});
+    const approve = vi.fn((payload: Uint8Array) => payload);
+    const account: Signer = { ...who, address: ACCOUNT, contract: { source: who.address, approve, open } };
+    const approvals: string[] = [];
+    const asks = (address: string, method = "bid", args = [xdr.ScVal.scvU32(1)]) =>
+      new xdr.SorobanAuthorizationEntry({
+        credentials: xdr.SorobanCredentials.sorobanCredentialsAddressV2(
+          new xdr.SorobanAddressCredentials({
+            address: new Address(address).toScAddress(),
+            nonce: BigInt(Math.floor(Math.random() * 1e9)),
+            signatureExpirationLedger: 0,
+            signature: xdr.ScVal.scvVoid(),
+          }),
+        ),
+        rootInvocation: new xdr.SorobanAuthorizedInvocation({
+          function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+            new xdr.InvokeContractArgs({
+              contractAddress: new Address(CONTRACT).toScAddress(),
+              functionName: method,
+              args,
+            }),
+          ),
+          subInvocations: [],
+        }),
+      });
+    const bid = async (between = () => {}) => {
+      approvals.length = 0;
+      needed = [asks(ACCOUNT)];
+      const server = chain.server as unknown as Record<string, (tx: Transaction) => unknown>;
+      const send = server.sendTransaction as (tx: Transaction) => unknown;
+      server.sendTransaction = (tx) => {
+        const [op] = tx.operations;
+        if (op?.type !== "invokeHostFunction") throw new Error("not a call");
+        approvals.push(...(op.auth ?? []).map((entry) => entry.toXDR("base64")));
+        between();
+        return send(tx);
+      };
+      return settle(chain.invoke(account, CONTRACT, "bid", [xdr.ScVal.scvU32(1)]));
+    };
+
+    it("sends from the account that pays, with the approval of the contract for this call", async () => {
+      answers = ["SUCCESS"];
+      expect(await bid()).toMatchObject({ status: "fulfilled" });
+      expect([last.source, last.signatures.length, approvals.length]).toEqual([who.address, 1, 1]);
+      const { credentials, rootInvocation } = xdr.SorobanAuthorizationEntry.fromXDR(
+        approvals[0] as string,
+        "base64",
+      );
+      if (credentials.type !== "sorobanCredentialsAddressV2") throw new Error(credentials.type);
+      const { address, signature, signatureExpirationLedger } = credentials.value;
+      expect([Address.fromScAddress(address).toString(), signatureExpirationLedger]).toEqual([ACCOUNT, 130]);
+      expect(new Uint8Array(scValToNative(signature))).toEqual(approve.mock.lastCall?.[0]);
+      expect(rootInvocation.toXDR("base64")).toBe(asks(ACCOUNT).rootInvocation.toXDR("base64"));
+      expect(open).toHaveBeenCalled();
+    });
+
+    it("approves only the call it makes, whatever the node asks for", async () => {
+      approve.mockClear();
+      for (const asked of [
+        [asks(ACCOUNT, "withdraw")],
+        [asks(ACCOUNT, "bid", [xdr.ScVal.scvU32(2)])],
+        [asks(CONTRACT)],
+        [asks(ACCOUNT), asks(ACCOUNT)],
+      ]) {
+        needed = asked;
+        expect(await settle(chain.invoke(account, CONTRACT, "bid", [xdr.ScVal.scvU32(1)]))).toMatchObject({
+          reason: { refusal: "declined" },
+        });
+      }
+      expect([approve.mock.calls.length, sent]).toEqual([0, 0]);
+    });
+
+    it("tries again with the same approval, so that the failed call cannot be sent beside it", async () => {
+      answers = ["FAILED", "SUCCESS"];
+      await bid();
+      expect([approvals.length, new Set(approvals).size]).toEqual([2, 1]);
+    });
+
+    it("approves anew once the old approval has run out", async () => {
+      answers = ["FAILED", "SUCCESS"];
+      await bid(() => {
+        ledger += 30;
+      });
+      expect([approvals.length, new Set(approvals).size]).toEqual([2, 2]);
+    });
   });
 
   describe("a footprint that names the next order", () => {

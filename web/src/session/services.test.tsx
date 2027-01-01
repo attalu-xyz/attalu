@@ -28,6 +28,7 @@ it("signs with the key from the environment on the local network only", async ()
     VITE_TOKEN_ID: "token",
     VITE_MARKET_ID: "market",
     VITE_VAULT_ID: "vault",
+    VITE_ACCOUNTS_ID: "accounts",
     VITE_DEV_WALLET_SECRET: key.secret(),
   };
   for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);

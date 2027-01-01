@@ -86,6 +86,15 @@ export interface Signer {
    * used, "yourself" for an account that has XLM of its own. Without it the signer sends and pays.
    */
   relay?(signedXdr: string): Promise<"sent" | "busy" | "yourself">;
+  /** When `address` is a contract, which cannot send: then `sign` is the key of another account, which can. */
+  contract?: {
+    /** The account that sends the calls and pays for them. It decides nothing. */
+    source: string;
+    /** The contract's own signature of what it approves. */
+    approve(payload: Uint8Array): Uint8Array;
+    /** Puts the contract on chain, if it is not there yet. */
+    open(): Promise<void>;
+  };
 }
 
 /** Every refusal the app must be able to explain. Adapters map their own errors to these. */

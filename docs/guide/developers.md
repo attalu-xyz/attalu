@@ -49,6 +49,17 @@ Sells $10 notes and pays for a note once, on proof.
 
 The proof checker in `contracts/verifier` is a library compiled into the vault, not a contract of its own.
 
+### Account
+
+A hidden account, and the contract that opens them: the one deployed first has no key and can approve nothing.
+
+| Function | Who may call | What it does |
+|---|---|---|
+| `__constructor(key: Option<BytesN<1312>>)` | Runs once, at deployment | Fixes the ML-DSA-44 public key. |
+| `open(key: BytesN<1312>) -> Address` | Anyone | Puts the account of `key` on chain, if it is not there yet. Its address is a hash of the key. |
+| `is_open(key: BytesN<1312>) -> bool` | Anyone (read) | Whether it is there. |
+| `__check_auth(payload, signature: BytesN<2420>, calls)` | Stellar, when a call needs the account | Accepts the call if the key signed it. |
+
 ### Faucet
 
 Test networks only. `__constructor(token: Address)` runs at deployment. `drip(who: Address)`, signed by `who`, opens their trustline for the test dollar and mints them $1,000.
@@ -58,20 +69,21 @@ Test networks only. `__constructor(token: Address)` runs at deployment. `drip(wh
 1. The browser derives note secrets and hidden accounts from the vault key.
 2. A deposit puts one leaf per note, a hash of its secret, into a Merkle tree in the vault.
 3. To bet, the browser rebuilds the tree from `leaves` and proves that one leaf in it is its own.
-4. The hidden account sends `spend` with the proof. The vault records the note's nullifier, a second hash of the secret, so the note cannot be spent again, and pays $10 into that account's market balance.
-5. The hidden account sends `bid`.
+4. The fee account, an ordinary Stellar account for this market only, sends `spend` with the proof. The vault records the note's nullifier, a second hash of the secret, so the note cannot be spent again, and pays $10 into the hidden account's market balance.
+5. Before the first bet the fee account sends `open`, which puts the hidden account on chain.
+6. The browser signs the bet with the hidden account's ML-DSA key, and the fee account sends `bid` with that signature.
 
-Notes taken out without a bet go the same way into the hidden account of market number 0, which does not exist, and that account sends `withdraw`.
+Notes taken out without a bet go the same way into the hidden account of market number 0, which does not exist, and that account approves `withdraw`.
 
 ## Who pays the fees
 
-A hidden account must not get XLM from a known wallet. The relayer in `web/src/relayer` pays in its place, when the app is built with its address in `VITE_RELAYER_URL`:
+A hidden account is a contract, so it cannot send or pay. Its fee account does, with an Ed25519 key that has no say over the money. That account must not get XLM from a known wallet. The relayer in `web/src/relayer` pays in its place, when the app is built with its address in `VITE_RELAYER_URL`:
 
-1. It opens the hidden account with 0 XLM and holds its reserve, 1 XLM, as a sponsor. The account signs that too.
-2. It sends `spend` with the proof, which works for that account only.
-3. The account signs its calls to the market, and the relayer wraps each in a fee-bump transaction.
+1. It opens the fee account with 0 XLM and holds its reserve, 1 XLM, as a sponsor. The account signs that too.
+2. It sends `spend` with the proof, which works for that hidden account only.
+3. The fee account signs the transactions that open the hidden account and call the market, and the relayer wraps each in a fee-bump transaction.
 
-It opens an account only for a note that is good and pays only for accounts it opened. Two notes with a new account cost about 0.06 XLM in fees on a local network, and a bet about as much. Without a relayer the app asks friendbot, which exists on test networks only.
+It opens an account only for a note that is good and pays only for accounts it opened. Two notes with a new account cost about 0.06 XLM in fees on a local network, and the first bet, which also opens the hidden account, about 0.18 XLM. Without a relayer the app asks friendbot, which exists on test networks only.
 
 `scripts/local.sh relayer` runs one on port 8787. It pays at most `RELAYER_DAILY_XLM` a day, 100 if unset, reserves included. Put no more XLM into its key than you can lose, and keep the key: it pays only for the accounts it opened itself.
 
@@ -120,7 +132,7 @@ To try it:
 2. Press **Connect**, then press your address at the top.
 3. Press **Get $1,000 of test dollars**. It also funds a new wallet with test XLM.
 
-A hidden account needs a little XLM for fees, which comes from Stellar's test faucet (friendbot). Friendbot sees your IP address and the hidden address. The relayer is built and tried on a local network, and not running on the test network.
+A fee account needs a little XLM, which comes from Stellar's test faucet (friendbot). Friendbot sees your IP address and the address of the fee account. The relayer is built and tried on a local network, and not running on the test network.
 
 ## Run it yourself
 

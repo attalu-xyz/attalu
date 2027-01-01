@@ -4,6 +4,7 @@
  */
 import { expect, type Page, test } from "@playwright/test";
 import {
+  Address,
   Asset,
   BASE_FEE,
   Keypair,
@@ -15,13 +16,14 @@ import {
 } from "@stellar/stellar-sdk";
 import { chainExchange } from "../src/exchange/chain";
 import { DOLLAR } from "../src/exchange/exchange";
+import { accountOf } from "../src/vault/account";
 import { keySigner } from "../src/vault/chain";
 import { keysOf } from "../src/vault/recovery";
 import { EXIT } from "../src/vault/vault";
 import { network, shortOf, standInWallet } from "./network";
 import { firstDeposit, showBalance } from "./vault-key";
 
-const { passphrase: NET, rpcUrl, friendbot, vaultId, marketId, tokenId } = network;
+const { passphrase: NET, rpcUrl, friendbot, vaultId, accountsId, marketId, tokenId } = network;
 /** How long the market stays open, long enough for three bets. */
 const OPEN_SECONDS = network.testnet ? 480 : 150;
 
@@ -37,8 +39,12 @@ function bytesOf(value: unknown, out: Buffer[] = []): Buffer[] {
   }
   return out;
 }
-const mentions = (parts: Buffer[], address: string) =>
-  parts.some((p) => p.includes(address) || p.includes(StrKey.decodeEd25519PublicKey(address)));
+const mentions = (parts: Buffer[], address: string) => {
+  const raw = address.startsWith("C")
+    ? StrKey.decodeContract(address)
+    : StrKey.decodeEd25519PublicKey(address);
+  return parts.some((p) => p.includes(address) || p.includes(raw));
+};
 
 test("a private bet from deposit to payout", async ({ browser, page }) => {
   const { CHAIN_ADMIN_SECRET, CHAIN_ISSUER_SECRET } = process.env;
@@ -177,7 +183,9 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   expect(words).toHaveLength(12);
   const phrase = words.join(" ");
   const keys = keysOf(phrase, NET, vaultId);
-  const hidden = Keypair.fromRawEd25519Seed(keys.accountSeed(market) as Buffer).publicKey();
+  const hiddenOf = (id: number) => accountOf(keys.accountSeed(id), NET, accountsId).address;
+  const payerOf = (id: number) => Keypair.fromRawEd25519Seed(keys.feeSeed(id) as Buffer).publicKey();
+  const [hidden, payer] = [hiddenOf(market), payerOf(market)];
   const of = (who: string) => exchange.account(who);
   const tickets = async (who: string) =>
     (await of(who)).positions.find((p) => p.marketId === market)?.yes ?? 0;
@@ -296,9 +304,10 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   await fresh.close();
 
   // Nothing the browser sent names the wallet together with a hidden account.
-  const everyHidden = [EXIT, ...(await exchange.markets()).map(({ id }) => id)].map((id) =>
-    Keypair.fromRawEd25519Seed(keys.accountSeed(id) as Buffer).publicKey(),
-  );
+  const everyHidden = [EXIT, ...(await exchange.markets()).map(({ id }) => id)].flatMap((id) => [
+    hiddenOf(id),
+    payerOf(id),
+  ]);
   for (const request of requests) {
     const parts = bytesOf(request);
     if (mentions(parts, wallet.publicKey())) {
@@ -306,7 +315,7 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
     }
   }
   expect(requests.some((r) => mentions(bytesOf(r), hidden))).toBe(true);
-  for (const line of said) for (const secret of [phrase, hidden]) expect(line).not.toContain(secret);
+  for (const line of said) for (const secret of [phrase, hidden, payer]) expect(line).not.toContain(secret);
 
   // Nor does any transaction, in its source, signatures, arguments, events or changes.
   const transactions: Record<string, unknown>[] = [];
@@ -329,7 +338,8 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   const sources: Record<string, number> = {};
   for (const t of transactions) {
     const parts = bytesOf(t);
-    const [h, w] = [mentions(parts, hidden), mentions(parts, wallet.publicKey())];
+    const h = mentions(parts, hidden) || mentions(parts, payer);
+    const w = mentions(parts, wallet.publicKey());
     expect(h && w).toBe(false);
     own.hidden += h ? 1 : 0;
     own.wallet += w ? 1 : 0;
@@ -337,17 +347,23 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
     const envelope = xdr.TransactionEnvelope.fromXDR(t.envelopeXdr as string, "base64");
     expect(envelope.type).toBe("envelopeTypeTx");
     const tx = TransactionBuilder.fromXDR(t.envelopeXdr as string, NET);
-    if (!("source" in tx) || tx.source !== hidden) continue;
-    // Its own fee, its own single signature, and nobody else asked to authorize anything.
-    const hint = Buffer.from(Keypair.fromPublicKey(hidden).signatureHint()).toString("hex");
+    if (!("source" in tx) || tx.source !== payer) continue;
+    // One account pays and signs, and only the hidden account authorizes what happens in the market.
+    const hint = Buffer.from(Keypair.fromPublicKey(payer).signatureHint()).toString("hex");
     expect(tx.signatures.map((s) => s.hint.toString())).toEqual([hint]);
     const [op] = tx.operations;
     if (op?.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") continue;
-    expect((op.auth ?? []).map((a) => a.credentials.type)).not.toContain("sorobanCredentialsAddress");
     const name = op.func.invokeContract.functionName.toString();
+    const approvals = (op.auth ?? []).map(({ credentials }) =>
+      credentials.type === "sorobanCredentialsAddress" || credentials.type === "sorobanCredentialsAddressV2"
+        ? [Address.fromScAddress(credentials.value.address).toString(), credentials.value.signature.type]
+        : credentials.type,
+    );
+    // Anybody may send the other three.
+    expect(approvals).toEqual(["bid", "withdraw"].includes(name) ? [[hidden, "scvBytes"]] : []);
     if (t.status === "SUCCESS") sources[name] = (sources[name] ?? 0) + 1;
   }
-  expect(sources).toEqual({ spend: 5, bid: 3, claim: 1, withdraw: 1 });
+  expect(sources).toEqual({ spend: 5, open: 1, bid: 3, claim: 1, withdraw: 1 });
   console.log(timed.join("\n"));
   console.log(
     `transactions read ${transactions.length}, naming the hidden account ${own.hidden}, the wallet ${own.wallet}, both 0; requests checked ${requests.length}`,

@@ -24,6 +24,7 @@ export interface RelayerOptions extends Network {
   key: Keypair;
   vaultId: string;
   marketId: string;
+  accountsId: string;
   /** The most it pays out in a day, reserves included, in stroops. */
   daily: bigint;
 }
@@ -44,7 +45,7 @@ function deny(refusal: Denial["refusal"]): never {
   throw new Denied(refusal);
 }
 
-export function relayer({ key, vaultId, marketId, daily, ...network }: RelayerOptions) {
+export function relayer({ key, vaultId, marketId, accountsId, daily, ...network }: RelayerOptions) {
   const chain = chainClient(network);
   const own = keySigner(key, network.passphrase);
 
@@ -90,14 +91,14 @@ export function relayer({ key, vaultId, marketId, daily, ...network }: RelayerOp
     if (done.status !== "SUCCESS") deny("no-fees");
   }
 
-  async function spend({ to, publics, proof, opening }: SpendRequest) {
-    if (!StrKey.isValidEd25519PublicKey(to) || to === own.address) deny("bad-input");
+  async function spend({ to, payer: sender, publics, proof, opening }: SpendRequest) {
+    if (!StrKey.isValidEd25519PublicKey(sender) || sender === own.address) deny("bad-input");
     const bytes = (hex: string) => nativeToScVal(hexToBytes(hex), { type: "bytes" });
     const args = [new Address(to).toScVal(), bytes(publics), bytes(proof)];
-    if ((await chain.sequenceOf(to)) === null) {
+    if ((await chain.sequenceOf(sender)) === null) {
       // Only for a note that is good now: every account it holds a reserve for has cost one.
       await chain.view(vaultId, "spend", args);
-      await open(to, opening);
+      await open(sender, opening);
     }
     await chain.invoke(payer, vaultId, "spend", args);
   }
@@ -130,10 +131,10 @@ export function relayer({ key, vaultId, marketId, daily, ...network }: RelayerOp
       op?.type === "invokeHostFunction" && op.func.type === "hostFunctionTypeInvokeContract"
         ? op.func.invokeContract
         : null;
+    const contract = call && Address.fromScAddress(call.contractAddress).toString();
+    const method = call?.functionName.toString() ?? "";
     const ours =
-      call &&
-      Address.fromScAddress(call.contractAddress).toString() === marketId &&
-      CALLS.includes(call.functionName.toString());
+      (contract === marketId && CALLS.includes(method)) || (contract === accountsId && method === "open");
     // A call on entries that were archived has to bring them back first.
     if (!ours && op?.type !== "restoreFootprint") deny("bad-input");
     // Before anything is counted: nobody uses up the calls of somebody else's account.

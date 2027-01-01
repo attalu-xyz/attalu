@@ -26,7 +26,9 @@ To use your vault on another device, open **Vault**, press **I already have a ke
 
 ## One hidden account per market
 
-A hidden account is a fresh key that your browser derives from the vault key, one for each market. It signs your bets in that market, so your bets in different markets share no account.
+A hidden account obeys a fresh key that your browser derives from the vault key, one for each market. That key signs your bets in that market, so your bets in different markets share no account.
+
+The key is an ML-DSA key, a kind of signature made to withstand quantum computers. Your own wallet, and the small account that pays the network fees of a hidden account, still use Stellar's usual signatures. If you bet privately in a market before hidden accounts had such keys, you keep your old account there.
 
 ## Place a private bet
 
