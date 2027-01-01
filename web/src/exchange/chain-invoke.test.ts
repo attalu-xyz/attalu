@@ -34,7 +34,7 @@ let sent: number;
 let last: Transaction;
 let chain: ReturnType<typeof chainClient>;
 
-function pretend(data = new SorobanDataBuilder().setResourceFee(100_000)) {
+function pretend(data = new SorobanDataBuilder().setResourceFee(100_000), stateChanges?: unknown[]) {
   const server = chain.server as unknown as Record<string, unknown>;
   server.getLedgerEntries = async () => {
     if (funded === null) throw new TypeError("fetch failed");
@@ -48,6 +48,7 @@ function pretend(data = new SorobanDataBuilder().setResourceFee(100_000)) {
     minResourceFee: String(data.build().resourceFee),
     transactionData: data,
     result: { auth: [], retval: xdr.ScVal.scvU32(7) },
+    stateChanges,
   });
   server.sendTransaction = async (tx: Transaction) => {
     last = tx;
@@ -138,8 +139,14 @@ describe("chain client", () => {
         k.type === "contractData" ? scValToNative(k.value.key)[1] : 0,
       );
 
-    it("also names the ten after it, so that orders elsewhere do not spoil this one", async () => {
-      pretend(simulated());
+    /** What the simulation reports: `before` null for a key it creates, anything else for one it changes. */
+    const changes = (created: number[], changed: number[]) => [
+      ...changed.map((n) => ({ type: 2, key: order(n), before: {}, after: {} })),
+      ...created.map((n) => ({ type: 1, key: order(n), before: null, after: {} })),
+    ];
+
+    it("also names the ten after the order it creates, so that orders elsewhere do not spoil this one", async () => {
+      pretend(simulated(), changes([7], [3]));
       answers = ["SUCCESS"];
       await settle(chain.invoke(who, CONTRACT, "bid", [], {}, "Order"));
       expect(numbers()).toEqual([3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
@@ -149,8 +156,23 @@ describe("chain client", () => {
       expect(Number(last.fee)).toBe(100 + 200_000);
     });
 
-    it("names nothing more for other calls", async () => {
+    it("counts from the order it creates, not from a newer one it meets", async () => {
+      // A bid filled at once: it meets orders 3 and 7 and creates none. The numbers after 7 may wait in the book.
+      pretend(simulated(), changes([], [3, 7]));
+      answers = ["SUCCESS"];
+      await settle(chain.invoke(who, CONTRACT, "bid", [], {}, "Order"));
+      expect([numbers(), data().resourceFee]).toEqual([[3, 7], 100_000n]);
+    });
+
+    it("names nothing more when the node does not say what it would create", async () => {
       pretend(simulated());
+      answers = ["SUCCESS"];
+      await settle(chain.invoke(who, CONTRACT, "bid", [], {}, "Order"));
+      expect(numbers()).toEqual([3, 7]);
+    });
+
+    it("names nothing more for other calls", async () => {
+      pretend(simulated(), changes([7], [3]));
       answers = ["SUCCESS"];
       await settle(chain.invoke(who, CONTRACT, "deposit", []));
       expect([numbers(), data().resourceFee]).toEqual([[3, 7], 100_000n]);

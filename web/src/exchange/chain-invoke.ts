@@ -80,12 +80,20 @@ function refused(error: string, refusals: Refusals): ExchangeError {
 const AHEAD = 10;
 
 /**
- * Adds the next `AHEAD` numbers of `name` after the highest one the simulation names, so that a call
- * still lands when somebody else took that number first, and pays for them. Each may be read and
+ * Adds the next `AHEAD` numbers of `name` after the one the simulation creates, so that a call still
+ * lands when somebody else took that number first, and pays for them. Only a created key counts: the
+ * others it names are orders it meets, and the numbers after those belong to orders that wait. A call
+ * that creates none, such as a bid filled at once, gets nothing added. Each added key may be read and
  * written; mainnet charges 1,563 and 2,500 stroops for that, and some instructions.
  */
-function reserve(data: SorobanDataBuilder, contract: string, name: string) {
-  const numbers = data.getReadWrite().flatMap((key) => {
+function reserve(
+  data: SorobanDataBuilder,
+  changes: rpc.Api.LedgerEntryChange[] | undefined,
+  contract: string,
+  name: string,
+) {
+  const numbers = (changes ?? []).flatMap(({ key, before }) => {
+    if (before !== null) return [];
     if (key.type !== "contractData" || Address.fromScAddress(key.value.contract).toString() !== contract) {
       return [];
     }
@@ -212,7 +220,7 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
       throw new ExchangeError("declined");
     }
 
-    if (counted) reserve(simulation.transactionData, contract, counted);
+    if (counted) reserve(simulation.transactionData, simulation.stateChanges, contract, counted);
     const done = await submit(who, rpc.assembleTransaction(tx, simulation).build());
     if (done?.status === "SUCCESS") return done.returnValue && scValToNative(done.returnValue);
     // Its time ran out before a ledger took it: nothing happened.
