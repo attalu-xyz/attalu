@@ -1,6 +1,7 @@
 /**
  * A private bet paid by a running relayer: `scripts/local.sh relayer`, then with its address in
- * VITE_RELAYER_URL `npx playwright test relayer`. `private-bet.spec.ts` plays the rest, without one.
+ * VITE_RELAYER_URL `npx playwright test relayer`. With `scripts/testnet.sh relayer` and NETWORK=testnet on
+ * the test network. `private-bet.spec.ts` plays the rest, without one.
  */
 import { expect, test } from "@playwright/test";
 import { Address, Keypair, rpc } from "@stellar/stellar-sdk";
@@ -17,7 +18,7 @@ test.use({ viewport: { width: 1280, height: 900 }, contextOptions: { reducedMoti
 
 test("a private bet whose hidden account never has XLM", async ({ page }) => {
   test.skip(!network.ready || !process.env.VITE_RELAYER_URL, "no relayer");
-  test.setTimeout(180_000);
+  test.setTimeout(400_000);
   const server = new rpc.Server(rpcUrl, { allowHttp: true });
   const exchange = chainExchange({ rpcUrl, passphrase, marketId, tokenId });
   const wallet = Keypair.random();
@@ -30,7 +31,7 @@ test("a private bet whose hidden account never has XLM", async ({ page }) => {
     question: "Does the relayer pay for a bet?",
     rules: "YES if this test passes. Every other case is NO.",
     source: "e2e/relayer.spec.ts",
-    closesAt: Math.floor(Date.now() / 1000) + 3600,
+    closesAt: Math.floor(Date.now() / 1000) + 900,
   });
   await exchange.place(person, market, { action: "buy", side: "no", price: 40, qty: 20 });
 
@@ -45,7 +46,7 @@ test("a private bet whose hidden account never has XLM", async ({ page }) => {
   await amount.fill("20");
   await amount.blur();
   const words = await firstDeposit(page, 20);
-  await expect(page.getByText("2 notes left, $20.00")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("2 notes left, $20.00")).toBeVisible({ timeout: 120_000 });
 
   await page.getByRole("switch", { name: "Private" }).click();
   await page.goto(`/m/${market}`);
@@ -53,7 +54,12 @@ test("a private bet whose hidden account never has XLM", async ({ page }) => {
   await ticket.getByRole("textbox", { name: "Amount" }).fill("5");
   await ticket.getByRole("textbox", { name: "Amount" }).blur();
   await ticket.getByRole("button", { name: /^Move \$10\.00 and buy 8 YES/ }).click();
-  await expect(page.getByText("Bought 8 YES")).toBeVisible({ timeout: 90_000 });
+  // Requests to a public network get lost, and then the app offers to go on from there.
+  await expect(async () => {
+    const again = ticket.getByRole("button", { name: "Try again" });
+    if (await again.isVisible()) await again.click();
+    await expect(page.getByText("Bought 8 YES")).toBeVisible({ timeout: 10_000 });
+  }).toPass({ timeout: 180_000 });
 
   const seed = keysOf(words.join(" "), passphrase, vaultId).accountSeed(market);
   const hidden = Keypair.fromRawEd25519Seed(seed as Buffer).publicKey();
