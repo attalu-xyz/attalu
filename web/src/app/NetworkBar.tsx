@@ -10,7 +10,7 @@ export function NetworkBar() {
   return (
     <p className={styles.network}>
       {demo
-        ? "Demo: pretend money and invented markets."
+        ? "Demo: pretend money and invented markets. A reload starts over."
         : "Testnet: test money, unaudited code, and an admin sets the results."}
     </p>
   );

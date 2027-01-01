@@ -9,6 +9,8 @@ You can bet in two modes:
 
 **A person, the admin, resolves every market.** You trust that person to read the rules honestly. See [who resolves a market](markets.md#who-resolves-a-market).
 
+In the demo (`?demo` at the end of the address) the money and the markets are made up, and a reload starts over: bets, claims and vault deposits are gone.
+
 ## Your first bet
 
 ### 1. Connect a wallet
