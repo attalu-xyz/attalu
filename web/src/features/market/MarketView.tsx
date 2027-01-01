@@ -31,10 +31,8 @@ export function MarketView({ market, at }: { market: Market; at: number }) {
   const admin = useIsAdmin();
   const trades = useTrades(id).data;
   const last = trades && (trades.at(-1)?.yesPrice ?? null);
-  const ask = {
-    yes: useBook(id, "yes").data?.asks[0]?.price ?? null,
-    no: useBook(id, "no").data?.asks[0]?.price ?? null,
-  };
+  const books = { yes: useBook(id, "yes").data, no: useBook(id, "no").data };
+  const ask = { yes: books.yes?.asks[0]?.price ?? null, no: books.no?.asks[0]?.price ?? null };
   const closed = at >= closesAt;
 
   const open = (side?: Side) => {
@@ -80,6 +78,7 @@ export function MarketView({ market, at }: { market: Market; at: number }) {
               chance={closed ? (last ?? null) : chance(market.bestBid)}
               last={last}
               ask={ask}
+              loaded={!!books.yes && !!books.no}
             />
           )}
           <Rules market={market} />

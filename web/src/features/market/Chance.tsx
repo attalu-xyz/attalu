@@ -8,16 +8,19 @@ interface Props {
   last: number | null | undefined;
   /** What one ticket of each side costs right now, null when nobody offers it. */
   ask: { yes: number | null; no: number | null };
+  /** False until both books have been read: until then nothing is known about offers. */
+  loaded: boolean;
 }
 
 const price = (p: number | null) => (p === null ? "not offered" : cents(p));
 
-export function Chance({ chance, last, ask }: Props) {
+export function Chance({ chance, last, ask, loaded }: Props) {
   return (
     <section aria-label="Chance" className={styles.chance}>
       <Odds chance={chance} size="l" />
       <p>
-        To buy now: YES {price(ask.yes)}, NO {price(ask.no)}. {last === null && "No recent trades."}
+        {loaded && `To buy now: YES ${price(ask.yes)}, NO ${price(ask.no)}. `}
+        {last === null && "No recent trades."}
         {last && `The last trade was YES at ${cents(last)}.`}
       </p>
     </section>
