@@ -81,6 +81,13 @@ It uses only hash functions and needs no trusted setup. It is about 41 KB, takes
 | One deposit in the app | 90 notes. |
 | Notes in the vault | The tree has 32 levels. |
 
+Known weaknesses:
+
+- **Small orders can get in the way.** Ten tiny orders in front of a large one use up the ten matches of an order, so the buyer has to place the rest again and pay another fee. Fifty small orders fill a price and turn others away there.
+- **A copied leaf stops a deposit.** Somebody who sees a deposit on its way can deposit one of its leaves first, for $10 that its owner can then spend. The whole deposit then fails with `LeafUsed`.
+- **Two deposits at the same moment** can take the same number. One of them fails and has to be sent again.
+- **The portfolio slows down with every market**, because it asks the node twice per market: 1.8 seconds with 81 markets on a local node.
+
 ## The test network today
 
 > **Everything in this section is true only before mainnet.**
