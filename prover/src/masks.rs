@@ -1,5 +1,5 @@
 //! All randomness of a proof, drawn once and before anything else.
-use crate::field::{F, P};
+use crate::field::{F, P, bytes};
 use crate::transcript::{candidate, sha};
 use verifier::params::*;
 
@@ -18,7 +18,7 @@ impl Rng {
         let mut b = b"ticket prover masks v1".to_vec();
         b.extend_from_slice(system);
         b.extend_from_slice(publics);
-        witness.iter().for_each(|x| b.extend_from_slice(&x.bytes()));
+        witness.iter().for_each(|x| b.extend_from_slice(&bytes(*x)));
         Rng {
             key: sha(&b),
             ctr: 0,

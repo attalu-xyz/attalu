@@ -67,7 +67,7 @@ Notes taken out without a bet go the same way into the hidden account of market 
 
 The proof says: I know the secret of a leaf under this root, and this is its nullifier. It is bound to one network, one vault and one receiver, so a copied proof is useless to anybody else.
 
-It uses only hash functions and needs no trusted setup. It is about 41 KB, takes a few seconds or less to make in the browser, and costs about 161M of the 400M CPU instructions a Stellar transaction may use to check. The prover is from Logos Blockchain; the circuit and the checker are this project's.
+It uses only hash functions and needs no trusted setup. It is about 41 KB, takes a few seconds or less to make in the browser, and costs about 161M of the 400M CPU instructions a Stellar transaction may use to check. The design follows the proof circuits of Logos Blockchain; the prover, the circuit and the checker are this project's code, and the prover's arithmetic is Plonky3's.
 
 ## Limits
 

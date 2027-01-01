@@ -1,5 +1,6 @@
 //! The prover's side of the verifier's Fiat–Shamir transcript, and the proof's bytes.
-use crate::field::{E, F, P};
+use crate::field::{E, F, P, bytes};
+use p3_field::PrimeField32;
 use sha2::{Digest, Sha256};
 use verifier::params::STATE0;
 
@@ -48,7 +49,7 @@ impl Transcript {
     }
     pub fn send(&mut self, e: E) {
         for x in e.0 {
-            self.send_bytes(&x.bytes());
+            self.send_bytes(&bytes(x));
         }
     }
     fn base(&mut self) -> F {
@@ -78,7 +79,7 @@ impl Transcript {
         E(std::array::from_fn(|_| self.base()))
     }
     pub fn index(&mut self, bits: usize) -> usize {
-        self.base().canonical() as usize & ((1 << bits) - 1)
+        self.base().as_canonical_u32() as usize & ((1 << bits) - 1)
     }
     /// Sends the least nonce after which `index(bits)` is 0. It is a function of what
     /// was already sent, so neither it nor the time to find it tells anything new.
@@ -99,7 +100,7 @@ impl Transcript {
             // A nonce whose first word is refused is passed over; the verifier would
             // look at the second.
             candidate(&squeeze(&state, 0), 0)
-                .is_some_and(|x| x.canonical().trailing_zeros() as usize >= bits)
+                .is_some_and(|x| x.as_canonical_u32().trailing_zeros() as usize >= bits)
         };
         let nonce = (0..P).find(good).ok_or("no grinding nonce")?;
         self.send_bytes(&nonce.to_le_bytes());

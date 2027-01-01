@@ -2,9 +2,10 @@ use crate::field::*;
 use crate::masks::{Masks, Rng};
 use crate::transcript::{Transcript, sha};
 use crate::{
-    DEPTH, Witness, Words, bytes, circuit, elements, leaf, nullifier, parent, protocol, prove,
-    witness,
+    DEPTH, Witness, Words, bytes, circuit, elements, field, leaf, nullifier, parent, protocol,
+    prove, witness,
 };
+use p3_field::{PrimeCharacteristicRing, PrimeField32};
 use std::collections::HashSet;
 use verifier::params::{CELLS, K, LOGW, PUBLICS, ROWS, SALT, STAGES};
 
@@ -63,7 +64,7 @@ fn accepted_and_bound_to_every_public_word() {
         for w in 0..PUBLICS {
             let mut other = publics;
             let x: [F; 1] = elements(&publics[4 * w..][..4]);
-            other[4 * w..][..4].copy_from_slice(&(x[0] + F::new(1)).bytes());
+            other[4 * w..][..4].copy_from_slice(&field::bytes(x[0] + F::ONE));
             assert!(!accepts(&other, &proof), "public word {w}");
         }
     }
@@ -190,7 +191,7 @@ fn field_agrees_with_the_verifiers() {
         let mut e = || {
             E([(); K].map(|()| {
                 if i < 5000 {
-                    edge[r.element().canonical() as usize % 5]
+                    edge[r.element().as_canonical_u32() as usize % 5]
                 } else {
                     r.element()
                 }
@@ -201,7 +202,7 @@ fn field_agrees_with_the_verifiers() {
         assert_eq!(E::from_centred(a.centred()), a);
     }
     for x in [0, 1, P - 1, P, P + 1, 2 * P - 1, 2 * P, 2 * P + 1, u32::MAX] {
-        assert_eq!(F::new(x).canonical(), x % P);
+        assert_eq!(F::new(x).as_canonical_u32(), x % P);
     }
 }
 
@@ -363,7 +364,7 @@ fn rank(mut m: Vec<Vec<F>>) -> usize {
             row[column..]
                 .iter_mut()
                 .zip(&pivot[column..])
-                .for_each(|(x, &p)| *x = *x - c * p);
+                .for_each(|(x, &p)| *x -= c * p);
         }
         rank += 1;
     }
@@ -538,7 +539,9 @@ fn randomness_is_hedged_and_unbiased() {
     }
     // Reducing 31 bits mod p would hit the lowest 2²⁴ values twice as often.
     let (r, n) = (&mut rng(6), 1 << 20);
-    let low = (0..n).filter(|_| r.element().canonical() < 1 << 24).count() as f64;
+    let low = (0..n)
+        .filter(|_| r.element().as_canonical_u32() < 1 << 24)
+        .count() as f64;
     let mean = n as f64 * (1u32 << 24) as f64 / P as f64;
     assert!(
         (low - mean).abs() < 6.0 * mean.sqrt(),

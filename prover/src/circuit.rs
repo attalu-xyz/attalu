@@ -5,7 +5,8 @@
 //! nullifier, the leaf, then the parents upwards. A call has two cells and two rows
 //! for each cube: s·s = c₀, c₀·s = c₁. A level first has the rows bit·bit = bit and
 //! bit·(sibling − node) = left − node, with the nine words of `left` as cells.
-use crate::field::{F, centred};
+use crate::field::{F, centred, from_centred};
+use p3_field::PrimeCharacteristicRing;
 use verifier::params::*;
 
 pub const SIBLINGS: usize = 6;
@@ -24,11 +25,11 @@ fn external(s: &mut [F; 24]) {
         for i in 0..4 {
             let next = x[(i + 1) % 4];
             b[i] = sum + x[i] + next + next;
-            sums[i] = sums[i] + b[i];
+            sums[i] += b[i];
         }
     }
     for i in 0..24 {
-        s[i] = s[i] + sums[i % 4];
+        s[i] += sums[i % 4];
     }
 }
 
@@ -58,7 +59,7 @@ impl Walk<'_> {
     }
     /// x := (x + c)³.
     fn cube(&mut self, x: &mut F, c: i32) {
-        let s = *x + F::from_centred(c);
+        let s = *x + from_centred(c);
         let square = self.cell(s * s);
         self.row(s, s, square);
         *x = self.cell(square * s);
@@ -79,7 +80,7 @@ impl Walk<'_> {
             self.cube(&mut s[0], c);
             let sum: F = s.iter().copied().sum();
             for (x, &d) in s.iter_mut().zip(&DIAG) {
-                *x = sum + *x * F::from_centred(d);
+                *x = sum + *x * from_centred(d);
             }
         }
         self.full(s, &RC_FULL[4..]);
@@ -88,7 +89,7 @@ impl Walk<'_> {
         let mut s = [F::ZERO; 24];
         s[0] = F::new(7);
         for (x, &t) in s[1..9].iter_mut().zip(tag) {
-            *x = F::from_centred(t);
+            *x = from_centred(t);
         }
         s[9..15].copy_from_slice(sk);
         s[15] = last;

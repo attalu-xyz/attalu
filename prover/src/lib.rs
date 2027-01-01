@@ -16,6 +16,7 @@ mod transcript;
 
 use field::F;
 use masks::{Masks, Rng};
+use p3_field::PrimeCharacteristicRing;
 use transcript::Transcript;
 use verifier::params::{LOGW, PUBLICS, TAG_LEAF, TAG_NF};
 
@@ -31,7 +32,7 @@ fn elements<const N: usize>(b: &[u8]) -> [F; N] {
     std::array::from_fn(|i| F::new(u32::from_le_bytes(words[i])))
 }
 fn bytes(v: &[F]) -> Vec<u8> {
-    v.iter().flat_map(|x| x.bytes()).collect()
+    v.iter().flat_map(|x| field::bytes(*x)).collect()
 }
 fn digest(sk: &[u8; 24], last: u32, tag: &[i32; 8]) -> Words {
     let d = circuit::hash(&elements(sk), last, tag);

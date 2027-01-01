@@ -6,6 +6,10 @@ publish = false
 
 [dependencies]
 getrandom = "0.4"
+p3-dft = "0.8"
+p3-field = "0.8"
+p3-koala-bear = "0.8"
+p3-matrix = "0.8"
 sha2 = "0.11"
 verifier = { path = "../contracts/verifier" }
 

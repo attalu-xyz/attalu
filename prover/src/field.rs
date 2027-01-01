@@ -1,87 +1,18 @@
-//! KoalaBear in Montgomery form and its extension F[X]/(X⁶ + X³ + 1).
-//! Reductions are branch-free, because most operands are secret.
+//! KoalaBear from Plonky3, and its extension F[X]/(X⁶ + X³ + 1), which Plonky3 lacks.
+//! Plonky3's `F::new` and `Sum` reduce with `%`, here also on secret words: how long that takes may depend on them.
+use p3_field::{PrimeCharacteristicRing, PrimeField32};
 use std::iter::Sum;
 use std::ops::{Add, AddAssign, Mul, Sub};
 use verifier::params::K;
 
-pub const P: u32 = verifier::P as u32;
-/// p⁻¹ mod 2³², by Newton's iteration.
-const P_INV: u32 = {
-    let (mut x, mut i) = (1u32, 0);
-    while i < 5 {
-        x = x.wrapping_mul(2u32.wrapping_sub(P.wrapping_mul(x)));
-        i += 1;
-    }
-    x
-};
-/// 2⁶⁴ mod p.
-const R2: u64 = ((1u128 << 64) % P as u128) as u64;
-/// The bound of what `redc` takes, itself a multiple of p.
-const M: u64 = (P as u64) << 32;
+pub use p3_koala_bear::KoalaBear as F;
+pub const P: u32 = F::ORDER_U32;
 
-/// x·2⁻³² mod p for x < M.
-#[inline(always)]
-fn redc(x: u64) -> u32 {
-    let m = (x as u32).wrapping_mul(P_INV);
-    let t = (m as u64 * P as u64) >> 32;
-    let (r, under) = ((x >> 32) as u32).overflowing_sub(t as u32);
-    r.wrapping_add(P & (under as u32).wrapping_neg())
+pub fn from_centred(x: i32) -> F {
+    F::new(x.wrapping_add((P as i32) & (x >> 31)) as u32)
 }
-/// a + b mod M for a, b < M: if the sum is below M, the difference wraps above it.
-#[inline(always)]
-fn add_wide(a: u64, b: u64) -> u64 {
-    let s = a + b;
-    s.min(s.wrapping_sub(M))
-}
-
-#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
-pub struct F(u32);
-impl F {
-    pub const ZERO: F = F(0);
-    /// Any 32-bit word, reduced.
-    pub fn new(x: u32) -> F {
-        F(redc(x as u64 * R2))
-    }
-    pub fn from_centred(x: i32) -> F {
-        F::new(x.wrapping_add((P as i32) & (x >> 31)) as u32)
-    }
-    pub fn canonical(self) -> u32 {
-        redc(self.0 as u64)
-    }
-    pub fn bytes(self) -> [u8; 4] {
-        self.canonical().to_le_bytes()
-    }
-}
-impl Add for F {
-    type Output = F;
-    #[inline(always)]
-    fn add(self, o: F) -> F {
-        let s = self.0 + o.0;
-        F(s.min(s.wrapping_sub(P)))
-    }
-}
-impl Sub for F {
-    type Output = F;
-    #[inline(always)]
-    fn sub(self, o: F) -> F {
-        let d = self.0.wrapping_sub(o.0);
-        F(d.min(d.wrapping_add(P)))
-    }
-}
-impl Mul for F {
-    type Output = F;
-    #[inline(always)]
-    fn mul(self, o: F) -> F {
-        F(redc(self.0 as u64 * o.0 as u64))
-    }
-}
-impl Sum for F {
-    fn sum<I: Iterator<Item = F>>(it: I) -> F {
-        it.fold(F::ZERO, F::add)
-    }
-}
-pub fn powers(x: F) -> impl Iterator<Item = F> {
-    std::iter::successors(Some(F::new(1)), move |y| Some(*y * x))
+pub fn bytes(x: F) -> [u8; 4] {
+    x.as_canonical_u32().to_le_bytes()
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
@@ -94,12 +25,12 @@ impl E {
     /// Xⁱ.
     pub fn basis(i: usize) -> E {
         let mut e = E::ZERO;
-        e.0[i] = F::new(1);
+        e.0[i] = F::ONE;
         e
     }
     /// The verifier's representation.
     pub fn from_centred(x: [i32; K]) -> E {
-        E(x.map(F::from_centred))
+        E(x.map(from_centred))
     }
     pub fn centred(self) -> [i32; K] {
         self.0.map(centred)
@@ -107,7 +38,7 @@ impl E {
 }
 /// The residue of least absolute value, as the verifier keeps it.
 pub fn centred(x: F) -> i32 {
-    let x = x.canonical();
+    let x = x.as_canonical_u32();
     x.wrapping_sub(P & (((P / 2).wrapping_sub(x) as i32) >> 31) as u32) as i32
 }
 /// Elements from their coordinates.
@@ -156,23 +87,15 @@ impl Mul for E {
     type Output = E;
     #[inline]
     fn mul(self, o: E) -> E {
-        let mut c = [0u64; 2 * K - 1];
-        for i in 0..K {
-            for j in 0..K {
-                c[i + j] = add_wide(c[i + j], self.0[i].0 as u64 * o.0[j].0 as u64);
-            }
-        }
-        // X⁶ = −X³ − 1 and X⁹ = 1.
-        let sub = |a, b| add_wide(a, M - b);
-        E([
-            add_wide(sub(c[0], c[6]), c[9]),
-            add_wide(sub(c[1], c[7]), c[10]),
-            sub(c[2], c[8]),
-            sub(c[3], c[6]),
-            sub(c[4], c[7]),
-            sub(c[5], c[8]),
-        ]
-        .map(|x| F(redc(x))))
+        // Coordinate i is Σ_j a_j·(coordinate i of X^j·b), with X⁶ = −X³ − 1 and X⁹ = 1.
+        let [b0, b1, b2, b3, b4, b5] = o.0;
+        let low = [b2, b1, b0, -b5, -b4, -b3, b5 - b2, b4 - b1];
+        let high = [b5, b4, b3, b2 - b5, b1 - b4, b0 - b3, -b2, -b1];
+        E(std::array::from_fn(|i| {
+            let row = if i < 3 { &low } else { &high };
+            let row = row[2 - i % 3..].first_chunk().expect("six");
+            F::dot_product::<K>(&self.0, row)
+        }))
     }
 }
 impl Sum for E {

@@ -1,6 +1,10 @@
 //! Reed–Solomon encoding on the coset 3·⟨ω⟩ and the salted Merkle tree over it.
-use crate::field::{F, powers};
+use crate::field::{F, bytes};
 use crate::transcript::{Transcript, sha};
+use p3_dft::{Radix2Bowers, TwoAdicSubgroupDft};
+use p3_field::{Field, PrimeCharacteristicRing};
+use p3_matrix::Matrix;
+use p3_matrix::dense::RowMajorMatrix;
 use verifier::params::{SALT, Stage};
 
 pub struct Oracle<'a> {
@@ -15,34 +19,10 @@ pub struct Oracle<'a> {
 /// Evaluates `width` interleaved polynomials, coefficient e of polynomial i at
 /// e·width + i, in all points 3·ω^x; the values of point x at x·width.
 fn encode(s: &Stage, coefficients: &[F], width: usize) -> Vec<F> {
-    let n = 1 << s.log_domain;
-    let mut v = vec![F::ZERO; n * width];
-    for ((e, row), shift) in coefficients
-        .chunks(width)
-        .enumerate()
-        .zip(powers(F::new(3)))
-    {
-        let at = e.reverse_bits() >> (usize::BITS as usize - s.log_domain);
-        for (x, &c) in v[at * width..].iter_mut().zip(row) {
-            *x = c * shift;
-        }
-    }
-    let twiddles: Vec<F> = powers(F::from_centred(s.omega[0])).take(n / 2).collect();
-    let mut half = 1;
-    while half < n {
-        for block in v.chunks_mut(2 * half * width) {
-            let (lo, hi) = block.split_at_mut(half * width);
-            let pairs = lo.chunks_mut(width).zip(hi.chunks_mut(width));
-            for ((lo, hi), &w) in pairs.zip(twiddles.iter().step_by(n / 2 / half)) {
-                for (a, b) in lo.iter_mut().zip(hi) {
-                    let t = *b * w;
-                    (*a, *b) = (*a + t, *a - t);
-                }
-            }
-        }
-        half *= 2;
-    }
-    v
+    let mut v = coefficients.to_vec();
+    v.resize(width << s.log_domain, F::ZERO);
+    let values = Radix2Bowers.coset_dft_batch(RowMajorMatrix::new(v, width), F::GENERATOR);
+    values.to_row_major_matrix().values
 }
 
 impl<'a> Oracle<'a> {
@@ -64,7 +44,7 @@ impl<'a> Oracle<'a> {
                 buf.push(2);
                 row.iter()
                     .chain(salt)
-                    .for_each(|x| buf.extend_from_slice(&x.bytes()));
+                    .for_each(|x| buf.extend_from_slice(&bytes(*x)));
                 sha(&buf)
             });
         let mut tree: Vec<Vec<[u8; 32]>> = vec![leaves.collect()];
@@ -94,7 +74,7 @@ impl<'a> Oracle<'a> {
             let salt = &self.salts[x * SALT..][..SALT];
             row.iter()
                 .chain(salt)
-                .for_each(|v| proof.extend_from_slice(&v.bytes()));
+                .for_each(|v| proof.extend_from_slice(&bytes(*v)));
         }
         let mut siblings = Vec::new();
         for level in &self.tree[..self.tree.len() - 1] {

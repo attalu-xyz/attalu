@@ -111,7 +111,8 @@ scripts/local.sh test                                     # the app's network co
 The design and the parameters of the proof system come from the post-quantum circuits of
 [Logos Blockchain](https://github.com/logos-blockchain/research/pull/31) (thomaslavaur and David Rusu), which build on
 [ePrint 2026/391](https://eprint.iacr.org/2026/391). The code of the prover is ours: it was written from our verifier
-alone, without sight of theirs. Older commits contain their prover, under the MIT licence. Nobody has reviewed
-independently that our proofs hide who made them.
+alone, without sight of theirs, and takes its field arithmetic and NTT from
+[Plonky3](https://github.com/Plonky3/Plonky3) (MIT or Apache-2.0). Older commits contain Logos's prover, under the MIT
+licence. Nobody has reviewed independently that our proofs hide who made them.
 
 Copyright 2026-2027 Ægir, under the [GNU General Public License](LICENSE), version 3 or any later one: whoever passes on a changed copy has to publish its source under the same licence.

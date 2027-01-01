@@ -49,6 +49,7 @@ use crate::commit::Oracle;
 use crate::field::*;
 use crate::masks::{Masks, OUTER, ROUND};
 use crate::transcript::Transcript;
+use p3_field::PrimeCharacteristicRing;
 use verifier::params::*;
 
 /// The second stage's rows, then the row of the base case.
@@ -133,7 +134,7 @@ pub fn prove(
     let mut claims = fold.weights;
     let mut power = rho * rho;
     for &q in &queries {
-        for (w, h) in claims.iter_mut().zip(powers(point(s, q))) {
+        for (w, h) in claims.iter_mut().zip(point(s, q).powers()) {
             *w += power * h;
         }
         power = power * rho;
@@ -195,7 +196,7 @@ fn split(s: &Stage, message: &[E], seeds: &[E], rounds: &[E]) -> Vec<Vec<E>> {
 /// 3·ω^x.
 fn point(s: &Stage, x: usize) -> F {
     let bits = (0..s.log_domain).filter(|i| x >> i & 1 == 1);
-    bits.fold(F::new(3), |acc, i| acc * F::from_centred(s.omega[i]))
+    bits.fold(F::new(3), |acc, i| acc * from_centred(s.omega[i]))
 }
 fn distinct(queries: &[usize]) -> Vec<usize> {
     let mut leaves = queries.to_vec();
