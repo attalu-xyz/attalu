@@ -119,6 +119,12 @@
   display: grid;
   min-width: 10.5rem;
 }
+/* A chip, not a second action of the page. The sheet it opens is also inside, hence the child selector. */
+.account > button {
+  border-width: 1px;
+  border-color: var(--line);
+  font-size: var(--text-s);
+}
 .network {
   margin: 0;
   padding: var(--s1) var(--gutter);
@@ -154,7 +160,7 @@
     width: 8.5rem;
     min-width: 0;
   }
-  .account button {
+  .account > button {
     padding-inline: var(--s2);
   }
   .nav {
@@ -194,8 +200,7 @@
   .account {
     width: 7rem;
   }
-  .account button {
+  .account > button {
     padding-inline: var(--s1);
-    font-size: var(--text-s);
   }
 }
