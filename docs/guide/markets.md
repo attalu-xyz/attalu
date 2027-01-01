@@ -22,7 +22,7 @@ Selling works the same way: an offer to sell YES at 40¢ is an offer to take NO 
 
 ## Your balance
 
-Money the market owes you stays in your balance inside the market: from sales, merged pairs, claims, cancelled orders, cheaper matches and the rest of an order that met 10 others. Your next order pays from the balance first, then from your wallet. Withdraw it in **Portfolio** at any time.
+Money the market owes you stays in your balance inside the market: from sales, merged pairs, claims, cancelled orders, cheaper matches and the rest of an order that met 10 others. Your next order pays from the balance first, then from your wallet. Withdraw it in **Portfolio** at any time. The top of **Portfolio** adds up your cash, what your tickets would fetch at today's best offers, and what is waiting to be claimed.
 
 ## Merge a pair
 

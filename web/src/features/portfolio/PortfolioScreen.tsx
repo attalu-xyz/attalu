@@ -2,12 +2,14 @@ import { useMemo, useState } from "react";
 import { useAccounts, useAction, useMarkets } from "../../session/queries";
 import { useSession } from "../../session/useSession";
 import { Button } from "../../ui/Button/Button";
+import { Figure } from "../../ui/Figure/Figure";
 import { dollars } from "../../ui/format";
 import { Notice } from "../../ui/Notice/Notice";
 import { PageHeader } from "../../ui/PageHeader/PageHeader";
 import { Skeleton } from "../../ui/Skeleton/Skeleton";
+import { Ghost } from "./Ghost";
 import { Holdings } from "./Holdings";
-import { allInBalance, portfolio, waitingTotal } from "./money";
+import { figures, portfolio } from "./money";
 import styles from "./Portfolio.module.css";
 import { Separate } from "./Separate";
 import { WaitingList } from "./WaitingList";
@@ -25,8 +27,7 @@ export function PortfolioScreen() {
 
   const hidden = mode === "private";
   const signedOut = !hidden && !wallet;
-  const total = data && waitingTotal(data.waiting);
-  const inWallet = hidden ? undefined : accounts.data?.[0]?.account.wallet;
+  const sums = data && accounts.data && figures(accounts.data, data);
   const stale = accounts.isError || markets.isError;
   const retry = () => {
     accounts.refetch();
@@ -36,37 +37,47 @@ export function PortfolioScreen() {
   return (
     <>
       <PageHeader
+        variant="slim"
         title="Portfolio"
-        lead={
-          signedOut
-            ? "Your tickets and your money."
-            : total
-              ? allInBalance(data.waiting)
-                ? `${dollars(total)} is in your balance, free to bet or withdraw.`
-                : `${dollars(total)} is waiting for you.`
-              : hidden
-                ? "What your hidden accounts hold."
-                : "What you hold and what it pays."
-        }
-      />
+        lead={hidden ? "What your hidden accounts hold." : "What you hold and what it pays."}
+      >
+        {!signedOut && sums && (
+          <div className={styles.figures}>
+            <Figure value={dollars(sums.wallet + sums.balance)}>
+              <strong>Cash</strong>
+              <br />
+              {hidden
+                ? "On your hidden accounts. Vault notes are not counted."
+                : `${dollars(sums.wallet)} in your wallet, ${dollars(sums.balance)} in the market.`}
+            </Figure>
+            <Figure value={dollars(sums.tickets)}>
+              <strong>Tickets worth now</strong>
+              <br />
+              At the best offer. Nothing where nobody is buying.
+            </Figure>
+            <Figure value={dollars(sums.claim)}>
+              <strong>Waiting to claim</strong>
+              <br />
+              From markets that are resolved.
+            </Figure>
+          </div>
+        )}
+      </PageHeader>
       <div className={`wrap ${styles.page}`}>
         {signedOut ? (
-          <Notice
-            title="Connect your wallet"
-            action={
-              <Button
-                busy={connect.busy}
-                onClick={async () => {
-                  const done = await connect.run();
-                  setConnectFailed(done.ok ? undefined : done.words);
-                }}
-              >
-                Connect wallet
-              </Button>
-            }
-          >
-            {connectFailed ?? "Your tickets, orders and money show up here."}
-          </Notice>
+          <Ghost>
+            <h2>Connect your wallet</h2>
+            <p>{connectFailed ?? "Your tickets, orders and money show up here."}</p>
+            <Button
+              busy={connect.busy}
+              onClick={async () => {
+                const done = await connect.run();
+                setConnectFailed(done.ok ? undefined : done.words);
+              }}
+            >
+              Connect wallet
+            </Button>
+          </Ghost>
         ) : (
           <>
             {stale && (
@@ -86,7 +97,7 @@ export function PortfolioScreen() {
             {data ? (
               <>
                 <WaitingList items={data.waiting} />
-                <Holdings items={data.holdings} inWallet={inWallet} />
+                <Holdings items={data.holdings} />
               </>
             ) : (
               !stale && <Skeleton lines={6} />
