@@ -123,7 +123,8 @@ test("phone: the bar opens the ticket in a sheet", async ({ page }) => {
   const sheet = page.getByRole("dialog", { name: "Your order" });
   await expect(sheet.getByRole("radio", { name: /^No/ })).toBeChecked();
   await shot(page, "sheet-390", false);
-  expect(await problems(page)).toEqual([]);
+  // The sheet fades in: until it has, its words are paler than they end up.
+  await expect.poll(() => problems(page)).toEqual([]);
   await sheet.getByRole("button", { name: /^Buy \d+ NO for/ }).click();
   await expect(sheet).toBeHidden();
   // The toast stays clear of the buy buttons.
