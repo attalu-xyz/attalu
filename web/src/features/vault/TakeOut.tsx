@@ -44,7 +44,13 @@ export function TakeOut({ notes }: { notes: number }) {
     };
     show({ error: null });
     if (at.step !== "send") {
-      const moved = await fund.run(EXIT, at.notes, (step, note) => show({ step, note }));
+      // A run with an error is one tried again.
+      const moved = await fund.run(
+        EXIT,
+        at.notes,
+        (step, note) => show({ step, note }),
+        start.error !== null,
+      );
       if (!moved.ok) return show({ error: moved.words });
       show({ step: "send" });
     }

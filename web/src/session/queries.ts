@@ -159,9 +159,15 @@ function actions({ exchange, vault, recovery, testDollars }: Services, session: 
       saved();
       await vault.deposit(wallet(), count);
     },
-    fund: async (marketId: number, count: number, onStep: (step: FundStep, note: number) => void) => {
+    /** `again` tries the request that just failed once more; see `Vault.fund`. */
+    fund: async (
+      marketId: number,
+      count: number,
+      onStep: (step: FundStep, note: number) => void,
+      again = false,
+    ) => {
       saved();
-      await vault.fund(marketId, count, onStep);
+      await vault.fund(marketId, count, onStep, again);
     },
     /** Makes the secret on first use. Show it only when asked, and keep it out of URLs, logs and titles. */
     revealPhrase: async () => recovery.phrase(),

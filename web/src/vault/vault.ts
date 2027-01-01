@@ -21,10 +21,16 @@ export interface Vault {
   /** The key that bets for the user in one market, the same every time. */
   account(marketId: number): Promise<Signer>;
   /**
-   * Moves `count` notes into the balance of that market's hidden account. Can be called again after a
-   * failure: notes already moved are not moved twice. Never signed by, or paid from, a known wallet.
+   * Moves `count` notes into the balance of that market's hidden account. Never signed by, or paid from,
+   * a known wallet. `again` tries the request that just failed once more: `count` then also counts the
+   * notes it moved already, and none is moved twice.
    */
-  fund(marketId: number, count: number, onStep: (step: FundStep, note: number) => void): Promise<void>;
+  fund(
+    marketId: number,
+    count: number,
+    onStep: (step: FundStep, note: number) => void,
+    again?: boolean,
+  ): Promise<void>;
 }
 
 /** Where the recovery secret lives on this device. */

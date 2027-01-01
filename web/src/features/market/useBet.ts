@@ -44,7 +44,9 @@ export function useBet(marketId: number, onDone: () => void) {
     };
     show({ error: null, tooMany: false, unsure: false });
     if (at.step !== "bet") {
-      const moved = await fund.run(marketId, at.notes, (step, note) => show({ step, note }));
+      // A run with an error is one tried again; a changed order starts a new one.
+      const again = start.error !== null;
+      const moved = await fund.run(marketId, at.notes, (step, note) => show({ step, note }), again);
       if (!moved.ok) return show({ error: moved.words, unsure: moved.words === UNCONFIRMED });
       show({ step: "bet" });
     }

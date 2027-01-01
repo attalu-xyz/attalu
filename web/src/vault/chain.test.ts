@@ -142,7 +142,7 @@ describe("chain vault", () => {
       await expect(run).rejects.toMatchObject({ refusal: "offline" });
       expect([await vault.notes(), await hidden(vault), underWay()]).toEqual([2, 20, ["1"]]);
       steps = [];
-      await vault.fund(1, 3, onStep);
+      await vault.fund(1, 3, onStep, true);
       expect(steps).toEqual(["proving 2", "sending 2", "proving 3", "sending 3"]);
     }
     expect([await vault.notes(), await hidden(vault), underWay()]).toEqual([0, 40, []]);
@@ -160,9 +160,21 @@ describe("chain vault", () => {
 
   it("moves only the rest when the same request is tried again", async () => {
     const { vault } = await stopped();
-    await vault.fund(1, 2, onStep);
+    await vault.fund(1, 2, onStep, true);
     expect(steps).toEqual(["proving 2", "sending 2"]);
     expect([await hidden(vault), await vault.notes(), underWay()]).toEqual([20, 3, []]);
+  });
+
+  it("moves only what a changed order asks for, in the same page", async () => {
+    const { vault } = device();
+    await vault.deposit(wallet, 6);
+    breaks = [undefined, "before"];
+    await expect(vault.fund(1, 5, onStep)).rejects.toThrow();
+    // "Change the order": the balance holds one note now, and one more is needed.
+    await vault.fund(1, 1, onStep);
+    expect([await hidden(vault), await vault.notes()]).toEqual([20, 4]);
+    await vault.fund(1, 3, onStep);
+    expect([await hidden(vault), await vault.notes()]).toEqual([50, 1]);
   });
 
   it("moves what the screen finds missing after a reload", async () => {
@@ -174,12 +186,17 @@ describe("chain vault", () => {
     expect([await hidden(vault), await vault.notes(), underWay()]).toEqual([20, 3, []]);
   });
 
-  it("adds only what is asked beyond the job", async () => {
+  it("moves all a new request asks for after a reload, the job's notes first", async () => {
     await stopped();
     const { vault } = device();
     await vault.fund(1, 4, onStep);
-    expect(steps.filter((s) => s.startsWith("sending"))).toEqual(["sending 2", "sending 3", "sending 4"]);
-    expect([await hidden(vault), await vault.notes(), underWay()]).toEqual([40, 1, []]);
+    expect(steps.filter((s) => s.startsWith("sending"))).toEqual([
+      "sending 1",
+      "sending 2",
+      "sending 3",
+      "sending 4",
+    ]);
+    expect([await hidden(vault), await vault.notes(), underWay()]).toEqual([50, 0, []]);
   });
 
   it("moves nothing twice when the answer about the last spend was lost", async () => {
@@ -190,7 +207,7 @@ describe("chain vault", () => {
     deaf = 1;
     await expect(vault.fund(1, 2, onStep)).rejects.toMatchObject({ refusal: "offline" });
     steps = [];
-    await vault.fund(1, 2, onStep);
+    await vault.fund(1, 2, onStep, true);
     expect([steps, await hidden(vault), await vault.notes(), underWay()]).toEqual([[], 20, 1, []]);
   });
 

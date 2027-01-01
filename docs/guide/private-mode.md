@@ -33,7 +33,7 @@ A hidden account is a fresh key that your browser derives from the vault key, on
 1. In **Vault**, deposit at least as much as you want to bet. In private mode, first press **Check my wallet's balance**.
 2. Switch to private mode and open a market.
 3. Fill in your order. The ticket says how many $10 notes to move. You can move more.
-4. Press the button. For each note your browser makes a proof and sends it, then the bet goes out. Keep the page open. If a step fails, you can try it again.
+4. Press the button. For each note your browser makes a proof and sends it, then the bet goes out. Keep the page open. If a step fails, you can try it again, and no note moves twice. If you change the order instead, the ticket counts the money already moved, and the button moves only what is still missing.
 
 What you do not spend stays in that market's hidden account, ready for your next bet there.
 
