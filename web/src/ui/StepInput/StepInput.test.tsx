@@ -29,3 +29,21 @@ test("typed amounts are clamped to the range and the step when the box is left",
   await user.click(screen.getByRole("button", { name: "More amount" }));
   expect(box.value).toBe("20");
 });
+
+test("a decimal part is dropped, never glued onto the whole number", async () => {
+  const user = userEvent.setup();
+  render(<Notes />);
+  const box = screen.getByRole<HTMLInputElement>("textbox", { name: "Amount" });
+  for (const [typed, kept] of [
+    ["25.5", "30"],
+    ["40,5", "40"],
+    ["1.50", "10"],
+    [".5", "10"],
+  ] as const) {
+    await user.clear(box);
+    await user.type(box, typed);
+    expect(screen.getByText("Whole numbers only.")).toBeDefined();
+    await user.tab();
+    expect(box.value).toBe(kept);
+  }
+});

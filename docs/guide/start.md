@@ -28,7 +28,7 @@ Open **Markets**. Each open market shows the chance of YES and what one ticket o
 On the market page (on a phone, press the buy button at the bottom):
 
 1. Choose **Yes** or **No**, then **Buy**.
-2. Enter an amount in dollars or in tickets. You buy whole tickets only.
+2. Enter an amount in dollars or in tickets. You buy whole tickets only. Amounts and prices are whole numbers: anything after a decimal point or comma is dropped.
 3. Take the best price, or set your own.
 4. Read the summary: what you pay, and what you get if your side wins.
 5. Press the button and sign in your wallet.

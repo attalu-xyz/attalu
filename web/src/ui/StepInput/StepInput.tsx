@@ -14,6 +14,9 @@ interface Props extends FieldText {
   suffix?: string;
 }
 
+// Not the separator and what follows it: dropping only the separator would turn 1.50 into 150.
+const whole = (draft: string) => draft.split(/[.,]/)[0] as string;
+
 /** – value +, whole numbers only. Typing is free; leaving the box clamps to the range and step. */
 export function StepInput({ value, onChange, min = 0, max = 1e9, step = 1, prefix, suffix, ...text }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -23,7 +26,7 @@ export function StepInput({ value, onChange, min = 0, max = 1e9, step = 1, prefi
   };
   const commit = () => {
     if (draft === null) return;
-    if (draft !== "") onChange(clamp(Number(draft)));
+    if (whole(draft) !== "") onChange(clamp(Number(whole(draft))));
     setDraft(null);
   };
   const move = (by: number) => {
@@ -31,7 +34,7 @@ export function StepInput({ value, onChange, min = 0, max = 1e9, step = 1, prefi
     onChange(clamp(value + by));
   };
   return (
-    <FieldFrame {...text}>
+    <FieldFrame {...text} error={draft && /[.,]/.test(draft) ? "Whole numbers only." : text.error}>
       {(control) => (
         <div className={styles.box}>
           <button
@@ -53,9 +56,10 @@ export function StepInput({ value, onChange, min = 0, max = 1e9, step = 1, prefi
               style={{ width: `${Math.max(2, (draft ?? String(value)).length)}ch` }}
               value={draft ?? value}
               onChange={(event) => {
-                const next = event.target.value.replace(/\D/g, "");
+                const next = event.target.value.replace(/[^\d.,]/g, "");
                 setDraft(next);
-                if (next !== "" && clamp(Number(next)) === Number(next)) onChange(Number(next));
+                const typed = whole(next);
+                if (typed !== "" && clamp(Number(typed)) === Number(typed)) onChange(Number(typed));
               }}
               onBlur={commit}
               onKeyDown={(event) => {
