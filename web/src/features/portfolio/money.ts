@@ -91,3 +91,7 @@ export function portfolio(entries: Entry[], markets: Market[]) {
 }
 
 export const waitingTotal = (waiting: Waiting[]): Usd => waiting.reduce((sum, w) => sum + w.amount, 0n);
+
+/** Nothing is left to claim or send: all of it is the wallet's balance in the market. */
+export const allInBalance = (waiting: Waiting[]) =>
+  waiting.every((w) => w.kind === "withdraw" && w.marketId === null);

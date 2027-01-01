@@ -38,7 +38,7 @@ From the closing time on, no new pairs are made. You can still buy and sell tick
 
 ## Claim your winnings
 
-Once the market is resolved, press **Claim** on the market page or in **Portfolio**. The app first cancels your waiting orders in that market, then claims; your wallet may ask you to sign each step. The money lands in your balance. Withdraw it from **Portfolio**.
+Once the market is resolved, press **Claim** on the market page or in **Portfolio**. The app first cancels your waiting orders in that market, then claims; your wallet may ask you to sign each step. The money lands in your balance, free to bet or withdraw. Withdraw it from **Portfolio**.
 
 ## Who resolves a market
 

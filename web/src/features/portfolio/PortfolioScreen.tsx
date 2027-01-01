@@ -7,7 +7,7 @@ import { Notice } from "../../ui/Notice/Notice";
 import { PageHeader } from "../../ui/PageHeader/PageHeader";
 import { Skeleton } from "../../ui/Skeleton/Skeleton";
 import { Holdings } from "./Holdings";
-import { portfolio, waitingTotal } from "./money";
+import { allInBalance, portfolio, waitingTotal } from "./money";
 import styles from "./Portfolio.module.css";
 import { Separate } from "./Separate";
 import { WaitingList } from "./WaitingList";
@@ -41,7 +41,9 @@ export function PortfolioScreen() {
           signedOut
             ? "Your tickets and your money."
             : total
-              ? `${dollars(total)} is waiting for you.`
+              ? allInBalance(data.waiting)
+                ? `${dollars(total)} is in your balance, free to bet or withdraw.`
+                : `${dollars(total)} is waiting for you.`
               : hidden
                 ? "What your hidden accounts hold."
                 : "What you hold and what it pays."

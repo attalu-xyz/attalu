@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { type Account, DOLLAR, type Market } from "../../exchange/exchange";
-import { portfolio, waitingTotal } from "./money";
+import { allInBalance, portfolio, waitingTotal } from "./money";
 
 const market = (id: number, over: Partial<Market> = {}): Market => ({
   id,
@@ -77,4 +77,13 @@ test("a hidden account with only dollars on its address is still listed", () => 
     [market(1)],
   );
   expect(holdings).toMatchObject([{ hidden: "GH", onAddress: 5n * DOLLAR, lines: [] }]);
+});
+
+test("only the wallet's balance left reads as a balance, anything else as waiting", () => {
+  const balance = { kind: "withdraw", marketId: null, question: null, amount: DOLLAR } as const;
+  expect(allInBalance([balance])).toBe(true);
+  expect(allInBalance([balance, { ...balance, marketId: 1 }])).toBe(false);
+  expect(
+    allInBalance([balance, { kind: "claim", marketId: 1, question: "Q?", result: "yes", amount: DOLLAR }]),
+  ).toBe(false);
 });
