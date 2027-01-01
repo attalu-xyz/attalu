@@ -157,6 +157,10 @@ export function chainVault({
 
   const exists = async (who: string) => (await chain.sequenceOf(who)) !== null;
 
+  // shortcut: without Web Locks (plain HTTP off localhost) two tabs at once can count one note twice; serve HTTPS.
+  const alone = <T>(name: string, task: () => Promise<T>): Promise<T> =>
+    typeof navigator !== "undefined" && navigator.locks ? navigator.locks.request(name, task) : task();
+
   const hiddenKey = (keys: Keys, marketId: number) => {
     whole(marketId, 0);
     // The SDK's types ask for a Buffer; any 32 bytes do.
@@ -200,58 +204,65 @@ export function chainVault({
     async fund(marketId, count, onStep, again = false) {
       whole(count, 1);
       const keys = mine();
-      const key = hiddenKey(keys, marketId);
-      const hidden = keySigner(key, passphrase);
+      // One at a time in all tabs, so that each sees which notes the others spent.
+      return alone(recordKey(keys), async () => {
+        const key = hiddenKey(keys, marketId);
+        const hidden = keySigner(key, passphrase);
 
-      const left = await unspent(keys);
-      const { moves } = read(keys);
-      const job = moves[marketId] ?? [];
-      // Tried again, the job is what `count` asked for, spent notes too: the answer about its last note
-      // may be what was lost, and then nothing must move again. Else `count` is what the balance still
-      // lacks, as after a reload or a changed order, and the job's unspent notes go first.
-      const kept = again ? job : job.filter((number) => left.has(number));
-      const busy = new Set(Object.values(moves).flat());
-      const free = [...left.keys()].filter((number) => !kept.includes(number));
-      // Notes of other markets' jobs last.
-      free.sort((a, b) => Number(busy.has(a)) - Number(busy.has(b)) || a - b);
-      const size = again ? Math.max(count, job.length) : count;
-      const numbers = [...kept, ...free].slice(0, size);
-      if (numbers.length < size) throw new ExchangeError("not-enough-money");
+        const left = await unspent(keys);
+        const { moves } = read(keys);
+        const job = moves[marketId] ?? [];
+        // Tried again, the job is what `count` asked for, spent notes too: the answer about its last note
+        // may be what was lost, and then nothing must move again. Else `count` is what the balance still
+        // lacks, as after a reload or a changed order, and the job's unspent notes go first.
+        const kept = again ? job : job.filter((number) => left.has(number));
+        const busy = new Set(Object.values(moves).flat());
+        const free = [...left.keys()].filter((number) => !kept.includes(number));
+        // Notes of other markets' jobs last.
+        free.sort((a, b) => Number(busy.has(a)) - Number(busy.has(b)) || a - b);
+        const size = again ? Math.max(count, job.length) : count;
+        const numbers = [...kept, ...free].slice(0, size);
+        if (numbers.length < size) throw new ExchangeError("not-enough-money");
 
-      // Before anything is sent: a reload must know which notes were under way.
-      write(keys, (r) => {
-        r.moves[marketId] = numbers;
-      });
-      const todo = numbers.flatMap((number, i) => {
-        const at = left.get(number);
-        // Numbered within `count`, which after a reload is less than the job.
-        const step = Math.max(1, i + 1 - Math.max(0, numbers.length - count));
-        return at === undefined ? [] : [{ number, at, step }];
-      });
-      if (todo.length && !(await exists(hidden.address))) {
-        await payFees(hidden.address).catch(async (error) => {
-          // Another tab may have been first.
-          if (!(await exists(hidden.address))) throw error;
+        // Before anything is sent: a reload must know which notes were under way.
+        write(keys, (r) => {
+          r.moves[marketId] = numbers;
         });
-      }
-      const context = new Uint8Array(await view<Uint8Array>("context", [address(hidden.address)]));
-      for (const { number, at, step } of todo) {
-        onStep("proving", step);
-        // The newest root: it says the least about when the note went in.
-        await sync();
-        const { siblings } = await tree.path(at);
-        const { publics, proof } = await prover.prove(keys.noteSecret(number), at, siblings, context);
-        onStep("sending", step);
-        try {
-          const args = [address(hidden.address), bytes(publics), bytes(proof)];
-          await chain.invoke(hidden, vaultId, "spend", args);
-        } catch (error) {
-          // Spent after all: the answer got lost, or another tab moved it.
-          if (!(await spent(keys, number))) throw error;
+        const todo = numbers.flatMap((number, i) => {
+          const at = left.get(number);
+          // Numbered within `count`, which a job another tab wrote may exceed.
+          const step = Math.max(1, i + 1 - Math.max(0, numbers.length - count));
+          return at === undefined ? [] : [{ number, at, step }];
+        });
+        if (todo.length && !(await exists(hidden.address))) {
+          await payFees(hidden.address).catch(async (error) => {
+            // Another tab may have been first.
+            if (!(await exists(hidden.address))) throw error;
+          });
         }
-      }
-      write(keys, (r) => {
-        delete r.moves[marketId];
+        const context = new Uint8Array(await view<Uint8Array>("context", [address(hidden.address)]));
+        for (const { number, at, step } of todo) {
+          onStep("proving", step);
+          // The newest root: it says the least about when the note went in.
+          await sync();
+          const { siblings } = await tree.path(at);
+          const { publics, proof } = await prover.prove(keys.noteSecret(number), at, siblings, context);
+          onStep("sending", step);
+          try {
+            const args = [address(hidden.address), bytes(publics), bytes(proof)];
+            await chain.invoke(hidden, vaultId, "spend", args);
+          } catch (error) {
+            // Spent after all: the answer got lost, or another tab moved it here; not if that tab was
+            // moving it to another market.
+            const elsewhere = Object.entries(read(keys).moves).some(
+              ([id, numbers]) => id !== String(marketId) && numbers.includes(number),
+            );
+            if (elsewhere || !(await spent(keys, number))) throw error;
+          }
+        }
+        write(keys, (r) => {
+          delete r.moves[marketId];
+        });
       });
     },
   };

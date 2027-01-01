@@ -28,10 +28,15 @@ let leaves: string[];
 let spent: Set<string>;
 let balances: Map<string, number>;
 let accounts: Set<string>;
-/** Each entry breaks one spend: before it lands, or after, with the answer lost. */
-let breaks: (undefined | "before" | "after")[];
+/**
+ * Each entry breaks one spend: before it lands, after, with the answer lost, or because an earlier spend of
+ * the note landed just before.
+ */
+let breaks: (undefined | "before" | "after" | "taken")[];
 /** The next questions whether a note is spent that get no answer, once a spend has broken. */
 let deaf: number;
+/** The answers to the next `count` questions whether a note is spent wait for `until`. */
+let stall: { count: number; until?: Promise<void> };
 let steps: string[];
 let items: Map<string, string>;
 
@@ -46,7 +51,12 @@ const chain = {
         deaf--;
         throw new ExchangeError("offline");
       }
-      return spent.has(bytesToHex(a));
+      const answer = spent.has(bytesToHex(a));
+      if (stall.count > 0) {
+        stall.count--;
+        await stall.until;
+      }
+      return answer;
     }
     return new Uint8Array(36);
   },
@@ -61,6 +71,7 @@ const chain = {
     const nullifier = bytesToHex(new Uint8Array(second as Uint8Array));
     const broken = breaks.shift();
     if (broken === "before") throw new ExchangeError("offline");
+    if (broken === "taken") spent.add(nullifier);
     if (spent.has(nullifier)) throw new ExchangeError("unknown");
     spent.add(nullifier);
     expect(who.address).toBe(first);
@@ -95,7 +106,7 @@ const underWay = () => [...items.values()].flatMap((v) => Object.keys(JSON.parse
 
 beforeEach(() => {
   [leaves, spent, balances, accounts] = [[], new Set(), new Map(), new Set()];
-  [breaks, deaf, steps, items] = [[], 0, [], new Map()];
+  [breaks, deaf, steps, items, stall] = [[], 0, [], new Map(), { count: 0 }];
 });
 
 describe("chain vault", () => {
@@ -207,11 +218,39 @@ describe("chain vault", () => {
     expect([await hidden(after.vault), await after.vault.notes()]).toEqual([20, 0]);
   });
 
-  it("moves each note once when two tabs ask at once", async () => {
+  it("pays both markets when two tabs fund two markets at once", async () => {
+    const first = device();
+    await first.vault.deposit(wallet, 2);
+    const second = device();
+    // The second tab looks at the notes, then the first moves one and is done before the second goes on.
+    let go = () => {};
+    stall = { count: 2, until: new Promise((resolve) => (go = resolve)) };
+    const late = second.vault.fund(2, 1, onStep);
+    const early = first.vault.fund(1, 1, onStep);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    go();
+    await Promise.all([late, early]);
+    expect([await hidden(first.vault, 1), await hidden(first.vault, 2), await first.vault.notes()]).toEqual([
+      10, 10, 0,
+    ]);
+  });
+
+  it("does not count a note as moved that a stopped move to another market spent", async () => {
+    const { vault } = device();
+    await vault.deposit(wallet, 1);
+    breaks = ["before"];
+    await expect(vault.fund(1, 1, onStep)).rejects.toThrow();
+    breaks = ["taken"];
+    await expect(vault.fund(2, 1, onStep)).rejects.toMatchObject({ refusal: "unknown" });
+  });
+
+  it("takes two requests of two tabs at once one after the other", async () => {
     const first = device();
     await first.vault.deposit(wallet, 3);
     const second = device();
-    await Promise.all([first.vault.fund(1, 2, onStep), second.vault.fund(1, 2, onStep)]);
+    const both = await Promise.allSettled([first.vault.fund(1, 2, onStep), second.vault.fund(1, 2, onStep)]);
+    expect(both.map((r) => r.status)).toEqual(["fulfilled", "rejected"]);
+    expect(both[1]).toMatchObject({ reason: { refusal: "not-enough-money" } });
     expect([await hidden(first.vault), await first.vault.notes()]).toEqual([20, 1]);
   });
 
