@@ -87,7 +87,9 @@ It opens an account only for a note that is good and pays only for accounts it o
 
 `scripts/local.sh relayer` runs one on port 8787. It pays at most `RELAYER_DAILY_XLM` a day, 100 if unset, reserves included. Put no more XLM into its key than you can lose, and keep the key: it pays only for the accounts it opened itself.
 
-To host one, bundle it into a single file with `npx rolldown src/relayer/main.ts --platform node --format cjs --no-code-splitting --file app.cjs` in `web`. The file needs Node 22.12 or newer and nothing else. Give it the `VITE_` settings of the app and its key in `RELAYER_SECRET`. Run one process only, as the daily sum and the queue are kept in memory.
+To host one, bundle it into a single file with `npx rolldown src/relayer/main.ts --platform node --format cjs --no-code-splitting --file app.cjs` in `web`. The file needs Node 22.12 or newer and nothing else. Give it the `VITE_` settings of the app and its key in `RELAYER_SECRET`. `RELAYER_ORIGIN` is the one site whose pages may use it; unset, any may. Programs other than browsers can claim to be any site, so the daily sum stays the real limit. Run one process only, as the daily sum and the queue are kept in memory.
+
+The app on https://attalu.xyz is built with `VITE_RELAYER_URL=https://relayer.attalu.xyz npm run build -- --mode testnet`.
 
 ## The proof
 
@@ -136,7 +138,7 @@ To try it:
 2. Press **Connect**, then press your address at the top.
 3. Press **Get $1,000 of test dollars**. It also funds a new wallet with test XLM.
 
-A new wallet gets its XLM from Stellar's test faucet (friendbot). The fees of hidden accounts are paid by our relayer, `https://relayer.attalu.xyz`, on rented web hosting. It pays up to 100 XLM a day, and the count starts over whenever the host restarts it. While it is down, nobody can place a private bet, move notes or take money out. [What it sees](../privacy.md) is in the privacy notes.
+A new wallet gets its XLM from Stellar's test faucet (friendbot). On https://attalu.xyz the fees of hidden accounts are paid by our relayer, `https://relayer.attalu.xyz`, on rented web hosting. It refuses requests from the pages of any other site, so an app you run yourself asks friendbot for them. It pays up to 100 XLM a day, and the count starts over whenever the host restarts it. While it is down, nobody can use the site to place a private bet, move notes or take money out. [What it sees](../privacy.md) is in the privacy notes.
 
 ## Run it yourself
 

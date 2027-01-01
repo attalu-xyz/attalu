@@ -12,7 +12,8 @@
   <a href="#a-private-bet-on-testnet">See it on testnet</a> ·
   <a href="docs/guide/start.md">User guide</a> ·
   <a href="docs/guide/developers.md">How it works</a> ·
-  <a href="#what-is-not-finished">What is not finished</a>
+  <a href="#what-is-not-finished">What is not finished</a> ·
+  <a href="#roadmap">Roadmap</a>
 </p>
 
 On a public chain, anybody can read which wallet placed which bet, for good. Attalu is for people who would rather not
@@ -48,20 +49,17 @@ The sun at the top right switches between public and private mode.
 
 ## A private bet on testnet
 
-Three transactions from our end-to-end test:
+Three transactions of one bet, placed on https://attalu.xyz:
 
-1. A wallet [deposits](https://stellar.expert/explorer/testnet/tx/f8afa7f323fb7bce2888fe85d547582d1f46134ac3744630b42da315d59e4b22)
+1. A wallet [deposits](https://stellar.expert/explorer/testnet/tx/f84841c98e3c1b677c6574f9d068cff1c3486afbc00f1c7d6ff088fa84e21ac1)
    into the vault, in notes of $10. Everybody can see this.
 2. The browser proves that it owns one unspent note. The vault
-   [checks the proof and pays $10](https://stellar.expert/explorer/testnet/tx/818ff0252885499a6e640b496aeb3d764c5eea4d37c8126dde002cb01dfcf15a)
-   to a hidden account, a fresh key made for this market.
-3. The hidden account [bets](https://stellar.expert/explorer/testnet/tx/c8f08bc13ff137c5836b400b0b0d6a6d40078215eee83b8f3823bbaa83c6e4ab).
-   The wallet from step 1 appears nowhere in it.
+   [checks the proof and pays $10](https://stellar.expert/explorer/testnet/tx/3df92ac6c14a849fae714206e8c1e3e8b15b264bafcace72ef972c431fd37915)
+   to a hidden account, a contract with a fresh key made for this market.
+3. The hidden account [bets](https://stellar.expert/explorer/testnet/tx/1b2298d84f97c7ab6ce48719589c94c50ed357e3abb60bad66bbc934f367f148),
+   approved by an ML-DSA-44 signature of 2,420 bytes. The wallet from step 1 appears nowhere in it.
 
-These were sent before hidden accounts had ML-DSA keys: the one in step 3 still signed with Ed25519. Now a contract
-account approves the bet with an ML-DSA-44 signature of 2,420 bytes, and a small account made for this market sends it
-and pays the fee. [This call to the market](https://stellar.expert/explorer/testnet/tx/b0896fb6cc3a1348ae48f8e52eea78385fa8e90dbb2143eaecb6e4f2628bf9b6), an
-empty withdrawal, was approved that way.
+Our relayer sent step 2. Step 3 came from a small account made for this market, and the relayer paid its fee.
 
 The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructions that a transaction may use.
 
@@ -79,13 +77,26 @@ The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructi
 - **An admin sets every result.** You have to trust that person. There is no appeal.
 - **Privacy depends on the crowd.** You hide among the depositors, and there are few today. The size, price and time of a
   bet stay public. [What else leaks](docs/privacy.md).
-- **We host the only relayer.** [It](docs/adr/0004-a-relayer-pays-for-hidden-accounts.md) pays the network for private
-  bets, with Stellar's sponsored reserves and fee-bumps. It cannot touch your money, but it
-  [sees your IP address and your hidden accounts](docs/privacy.md), and while it is down nobody can place a private bet.
+- **We host the only relayer**, for https://attalu.xyz. [It](docs/adr/0004-a-relayer-pays-for-hidden-accounts.md) pays
+  the network for private bets, with Stellar's sponsored reserves and fee-bumps. It cannot touch your money, but it
+  [sees your IP address and your hidden accounts](docs/privacy.md), and while it is down nobody can place a private bet
+  there. An app you run yourself asks friendbot instead.
 - **Wallets:** Varial was tried by hand on a local network only, xBull only against a stand-in, Albedo not at all.
 - We opened the first markets and placed the first orders ourselves.
 
 [Technical limits](docs/guide/developers.md#limits) are in the docs.
+
+## Roadmap
+
+Each milestone closes gaps listed above.
+
+| Milestone | What it delivers | Status |
+|---|---|---|
+| **1. Testnet** | YES/NO markets with an order book. Private bets through a vault that checks a hash-only zero-knowledge proof on chain. Hidden accounts that sign with ML-DSA-44, and a relayer that pays their fees. The app at attalu.xyz. | Done, 1 January 2027 |
+| **2. Multi-outcome markets** | One question with several answers, such as "Who wins the final?". Each answer is a YES/NO market in one group, and the written rules name exactly one winner: that answer resolves YES, every other NO. One screen shows the whole group, each answer with its price. | Next |
+| **3. Results without one admin** | An oracle for questions a public data source answers, and a dispute for the rest, with no judge, and where the market price never decides a result. The staking design in `sim/dispute.py` is the starting point; [ADR 0003](docs/adr/0003-an-admin-resolves.md) says why it waits. | Planned |
+| **4. Ready for mainnet** | An independent audit of the contracts and the proof. Relayers run by others, so that private bets go on when ours is down. A larger crowd in the vault. Wallets tried by hand on mainnet. | Planned |
+| **5. Post-quantum all the way** | Wallets, fee accounts and the relayer move to post-quantum signers as [Stellar's Quantum Preparedness Plan](https://stellar.org/blog/foundation-news/introducing-the-quantum-preparedness-plan) reaches accounts, in its second stage, planned for 2027. | Follows Stellar |
 
 ## Code
 

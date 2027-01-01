@@ -1,5 +1,8 @@
-# Every address is the app's: a reload of /markets must serve index.html, not a 404.
 RewriteEngine On
+# One address only: the relayer refuses the pages of any other.
+RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteRule ^ https://attalu.xyz%{REQUEST_URI} [R=301,L]
+# Every address is the app's: a reload of /markets must serve index.html, not a 404.
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^ /index.html [L]
 AddType application/wasm .wasm
