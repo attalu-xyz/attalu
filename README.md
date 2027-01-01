@@ -1,11 +1,10 @@
-# Attalu
+<p align="center"><img src="web/public/icon.svg" width="128" alt="Attalu's logo: a dark disc covering the sun"></p>
 
-**The prediction market that doesn't see you.** Trade YES and NO on any question, on Stellar, without tying the bet to
-your wallet.
+<h1 align="center">Attalu</h1>
 
 <p align="center">
-  <img src="docs/images/public.png" width="49%" alt="Public mode, by day: The market sees every future. It sees you too.">
-  <img src="docs/images/private.png" width="49%" alt="Private mode, in the dark: The market sees every future. It doesn't see you.">
+  <b>The prediction market that doesn't see you.</b><br>
+  Private bets on Stellar, paid with post-quantum zero-knowledge proofs.
 </p>
 
 <p align="center">
@@ -20,11 +19,10 @@ On a public chain, anybody can read which wallet placed which bet, for good. Att
 publish what they bet on politics, their own industry or their employer. Cover the sun, and the same market takes your bet
 without showing your wallet.
 
-- **Private bets.** A shared vault pays for your bet. A zero-knowledge proof shows that you own money in the vault, not
-  which deposit is yours.
-- **Checked by the contract itself.** The vault verifies each proof on chain, in one Stellar transaction. The app has
-  no backend.
-- **Hash-only proofs, made in your browser.** They need no trusted setup and no elliptic curves.
+- **Private bets.** A shared vault pays for your bet, so the chain never shows your wallet next to it.
+- **Post-quantum ZK proofs.** You prove that you own money in the vault, not which deposit is yours. The proof rests on
+  hash functions only: no elliptic curves for a quantum computer to break, and no trusted setup.
+- **Verified on chain.** Your browser makes the proof, and the vault contract checks it in one Stellar transaction.
 - **A real order book.** Limit orders from 1¢ to 99¢, and you can sell before the result. A winning ticket pays $1.
 - **Anyone can open a market**, with written rules that never change. If the rules do not say YES, NO wins.
 
@@ -68,6 +66,7 @@ The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructi
 ## What is not finished
 
 - **Nothing is audited**, and nobody has independently reviewed that the proofs hide the bettor.
+- **Only the proof is post-quantum.** Stellar accounts, hidden ones too, still sign with Ed25519.
 - **An admin sets every result.** You have to trust that person. There is no appeal.
 - **Privacy depends on the crowd.** You hide among the depositors, and there are few today. The size, price and time of a
   bet stay public. [What else leaks](docs/privacy.md).
