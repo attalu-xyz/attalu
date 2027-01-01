@@ -73,7 +73,8 @@ export function relayerClient(
         publics: bytesToHex(publics),
         proof: bytesToHex(proof),
       };
-      for (let left = 5; ; left--) {
+      // One lost turn is one other person's note, about ten seconds.
+      for (let left = 20; ; left--) {
         if ((await sequenceOf(payer.address)) === null) {
           // Nothing was sent yet, and the node answered just now: it is the relayer that is down.
           const { address = "" } = await ask("/").catch((cause) => {
@@ -92,6 +93,7 @@ export function relayerClient(
         if (refusal !== "busy" || !left) {
           throw new ExchangeError(refusal === "busy" || refusal === "yourself" ? "no-fees" : refusal);
         }
+        await new Promise((go) => setTimeout(go, 1000));
       }
     },
     async pay(transactionXdr) {
