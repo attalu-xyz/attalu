@@ -98,6 +98,7 @@ test("links lead to the markets, a market and the vault, and the brand back", as
     .getByRole("region", { name: "Open now" })
     .getByRole("listitem")
     .first()
+    .getByRole("heading")
     .getByRole("link")
     .click();
   await expect(page).toHaveURL(/\/m\/\d+$/);

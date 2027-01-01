@@ -128,6 +128,12 @@ export function chance({ yes, no }: Market["bestBid"]): number | null {
   return no === null ? null : 100 - no;
 }
 
+/** Cents to buy one ticket of `side` now: the rest of the dollar over the other side's best bid. */
+export function buyPrice(bestBid: Market["bestBid"], side: Side): number | null {
+  const against = bestBid[other(side)];
+  return against === null ? null : 100 - against;
+}
+
 /** All methods reject with ExchangeError. Writes resolve once the change can be read back. */
 export interface Exchange {
   admin(): Promise<string>;

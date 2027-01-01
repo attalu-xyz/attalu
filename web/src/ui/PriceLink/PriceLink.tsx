@@ -1,10 +1,9 @@
 import { Link } from "react-router";
-import type { Side } from "../../exchange/exchange";
-import { buttonClass } from "../../ui/Button/Button";
-import { cents } from "../../ui/format";
+import { buttonClass } from "../Button/Button";
+import { cents } from "../format";
 
 /** Leads to the market with the side chosen. */
-export function PriceLink(props: { id: number; side: Side; price: number; question: string }) {
+export function PriceLink(props: { id: number; side: "yes" | "no"; price: number; question: string }) {
   const { id, side, price, question } = props;
   return (
     <Link to={`/m/${id}?side=${side}`} className={buttonClass(`${side}-soft`)}>

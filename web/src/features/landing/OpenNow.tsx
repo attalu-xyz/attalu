@@ -1,15 +1,40 @@
 import { Link } from "react-router";
-import { chance, isOpen } from "../../exchange/exchange";
+import { buyPrice, chance, isOpen, type Market, type Side } from "../../exchange/exchange";
 import { useMarkets } from "../../session/queries";
 import { explain } from "../../session/refusals";
 import { Button, buttonClass } from "../../ui/Button/Button";
 import { absoluteDate, relativeDate } from "../../ui/format";
+import { MarketCard } from "../../ui/MarketCard/MarketCard";
 import { Notice } from "../../ui/Notice/Notice";
-import { Odds } from "../../ui/Odds/Odds";
+import { PriceLink } from "../../ui/PriceLink/PriceLink";
 import { Skeleton } from "../../ui/Skeleton/Skeleton";
 import { Either } from "./Either";
 import styles from "./Landing.module.css";
 import { Section } from "./Section";
+
+function Card({ id, question, closesAt, bestBid }: Market) {
+  const buy = (side: Side) => {
+    const price = buyPrice(bestBid, side);
+    return price === null ? null : <PriceLink id={id} side={side} price={price} question={question} />;
+  };
+  return (
+    <li>
+      <MarketCard
+        heading="h3"
+        question={<Link to={`/m/${id}`}>{question}</Link>}
+        when={
+          <>
+            Closes{" "}
+            <time dateTime={new Date(closesAt * 1000).toISOString()} title={absoluteDate(closesAt)}>
+              {relativeDate(closesAt)}
+            </time>
+          </>
+        }
+        odds={{ chance: chance(bestBid), yes: buy("yes"), no: buy("no") }}
+      />
+    </li>
+  );
+}
 
 export function OpenNow() {
   const { data, error, dataUpdatedAt, refetch } = useMarkets();
@@ -57,20 +82,8 @@ export function OpenNow() {
       )}
       {!!open?.length && (
         <ul className={styles.markets}>
-          {open.map(({ id, question, closesAt, bestBid }) => (
-            <li key={id}>
-              <h3>
-                {/* Its ::after covers the card, so the whole card is the link and the name stays the question. */}
-                <Link to={`/m/${id}`}>{question}</Link>
-              </h3>
-              <Odds chance={chance(bestBid)} />
-              <p className={styles.note}>
-                Closes{" "}
-                <time dateTime={new Date(closesAt * 1000).toISOString()} title={absoluteDate(closesAt)}>
-                  {relativeDate(closesAt)}
-                </time>
-              </p>
-            </li>
+          {open.map((market) => (
+            <Card key={market.id} {...market} />
           ))}
         </ul>
       )}

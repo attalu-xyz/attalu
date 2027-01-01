@@ -61,36 +61,10 @@
   padding: 0;
   list-style: none;
 }
+/* The card itself is MarketCard; on the raised band it needs a ground of its own. */
 .markets li {
-  position: relative;
-  display: grid;
-  grid-template-rows: 1fr auto auto;
-  gap: var(--s4);
-  padding: var(--s5);
-  border: 1px solid var(--line);
   border-radius: var(--radius-l);
   background: var(--ground);
-  overflow-wrap: anywhere;
-  transition: translate var(--fast) var(--ease);
-}
-.markets li:hover {
-  border-color: var(--ink);
-  translate: 0 calc(-1 * var(--s1));
-}
-.markets h3 a {
-  text-decoration: none;
-}
-.markets h3 a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-l);
-}
-.markets h3 a:focus-visible {
-  outline: none;
-}
-.markets h3 a:focus-visible::after {
-  outline: 3px solid var(--focus);
 }
 
 /* Two receipts, alike but for the last row. */
