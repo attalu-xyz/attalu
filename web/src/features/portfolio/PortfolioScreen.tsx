@@ -37,7 +37,6 @@ export function PortfolioScreen() {
   return (
     <>
       <PageHeader
-        variant="slim"
         title="Portfolio"
         lead={hidden ? "What your hidden accounts hold." : "What you hold and what it pays."}
       >

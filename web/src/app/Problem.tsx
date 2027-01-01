@@ -4,7 +4,7 @@ import { PageHeader } from "../ui/PageHeader/PageHeader";
 
 export function NotFound() {
   return (
-    <PageHeader variant="slim" title="Nothing here" lead="The page you asked for does not exist.">
+    <PageHeader title="Nothing here" lead="The page you asked for does not exist.">
       <Link to="/markets" className={buttonClass()}>
         See the markets
       </Link>
@@ -19,7 +19,6 @@ export function ErrorScreen() {
   console.error(error);
   return (
     <PageHeader
-      variant="slim"
       title="This page broke"
       lead="Check your connection, then load it again. Your money is not affected."
     >

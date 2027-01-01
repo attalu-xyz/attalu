@@ -22,7 +22,7 @@ export function VaultScreen() {
 
   return (
     <>
-      <PageHeader variant="slim" title="Vault" lead="Pay for a bet without showing which depositor paid." />
+      <PageHeader title="Vault" lead="Pay for a bet without showing which depositor paid." />
       <div className={`wrap ${styles.page}`}>
         {failed && (
           <Notice
