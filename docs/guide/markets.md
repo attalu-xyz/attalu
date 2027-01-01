@@ -57,4 +57,4 @@ Anyone can open a market. You need public mode and a connected wallet, because y
 | Where people will check | A public page or publication that will show the result. |
 | When betting closes | A time in the future, at most 366 days from now. |
 
-You cannot change any of it later, so read it again before you sign. You pay only the network fee.
+The rules begin "YES wins only if:", so a "YES if" at the start of your own words is left out. You cannot change any of it later, so read it again before you sign. You pay only the network fee.

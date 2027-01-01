@@ -14,8 +14,11 @@ export type Problems = Partial<Record<keyof Draft, string>>;
 export const EMPTY: Draft = { question: "", win: "", source: "", closes: "" };
 const DAY = 86_400;
 
+/** The example markets' rules begin "YES if", which after "YES wins only if:" would say it twice. */
+const condition = (win: string) => win.trim().replace(/^yes\s+if\b\s*:?\s*/i, "");
+
 const rulesFor = (win: string) =>
-  `YES wins only if: ${win.trim()}\n\nIn every other case, also if the event is cancelled or late, NO wins.`;
+  `YES wins only if: ${condition(win)}\n\nIn every other case, also if the event is cancelled or late, NO wins.`;
 
 /** The contract counts UTF-8 bytes, so a Vietnamese letter may count as two or three. */
 export const bytes = (text: string) => new TextEncoder().encode(text.trim()).length;
@@ -46,7 +49,7 @@ const TOO_SHORT = {
 export function problems(draft: Draft, now: number): Problems {
   const found: Problems = {};
   for (const key of ["question", "win", "source"] as const) {
-    const size = bytes(draft[key]);
+    const size = bytes(key === "win" ? condition(draft.win) : draft[key]);
     if (size < LIMITS[key].min) found[key] = TOO_SHORT[key];
     else if (size > LIMITS[key].max) found[key] = `Too long by ${size - LIMITS[key].max} bytes. Shorten it.`;
   }

@@ -18,6 +18,15 @@ describe("open a market", () => {
     expect(rules).toContain("also if the event is cancelled or late, NO wins");
   });
 
+  it("does not say YES if twice", () => {
+    for (const start of ["YES if ", "yes if: ", "Yes  If:"]) {
+      const { rules } = toNewMarket({ ...good, win: `${start}${good.win}` });
+      expect(rules.startsWith(`YES wins only if: ${good.win}`), start).toBe(true);
+    }
+    expect(toNewMarket({ ...good, win: "Yes iffy weather ends." }).rules).toContain("if: Yes iffy");
+    expect(problems({ ...good, win: "YES if it rains there." }, now).win).toBeDefined();
+  });
+
   it("counts bytes, not letters", () => {
     expect(bytes("mưa")).toBe(4);
     expect(problems({ ...good, question: "ữ".repeat(66) }, now).question).toBeUndefined();
