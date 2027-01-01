@@ -140,7 +140,7 @@ test("the admin types the result to confirm it", async ({ page }) => {
 
 test("keyboard alone: walk the chart and buy", async ({ page }) => {
   await page.goto(`${OPEN}?demo`);
-  const chart = page.getByRole("slider", { name: /Chance of YES/ });
+  const chart = page.getByRole("slider", { name: /Price of YES/ });
   await chart.focus();
   const latest = await chart.getAttribute("aria-valuetext");
   await page.keyboard.press("Home");

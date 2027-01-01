@@ -4,7 +4,7 @@
 
 A market has two kinds of ticket, YES and NO. When the market is resolved, each ticket of the winning side pays $1 and each ticket of the other side pays nothing.
 
-So a price reads as a chance. If you pay 60¢ for a YES ticket, you gain 40¢ if YES wins and lose 60¢ if NO wins. That is a fair deal only if YES is about 60% likely. The chance shown on a market is the middle of the YES prices that people offer to buy and sell at, or the only price on offer.
+So a price reads as a chance. If you pay 60¢ for a YES ticket, you gain 40¢ if YES wins and lose 60¢ if NO wins. That is a fair deal only if YES is about 60% likely. The chance shown on a market is the middle of the YES prices that people offer to buy and sell at, or the only price on offer. The chart on the market page shows something else: the price of YES at each trade, so the two can differ.
 
 ## Limit orders and the order book
 

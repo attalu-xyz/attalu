@@ -8,7 +8,7 @@ export function History({ marketId }: { marketId: number }) {
   const { data, isError, refetch } = useTrades(marketId);
   return (
     <section aria-labelledby="history">
-      <h2 id="history">Chance of YES, trade by trade</h2>
+      <h2 id="history">Price of YES, trade by trade</h2>
       {data?.length ? (
         <>
           <ChanceChart trades={data} />

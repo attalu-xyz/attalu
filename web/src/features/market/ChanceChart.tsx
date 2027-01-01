@@ -1,14 +1,13 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { Trade } from "../../exchange/exchange";
-import { absoluteDate, percent } from "../../ui/format";
+import { absoluteDate, cents } from "../../ui/format";
 import styles from "./ChanceChart.module.css";
 import { HEIGHT, nearest, plot, TICKS } from "./chart";
 
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
-const describe = (t: Trade) =>
-  `${percent(t.yesPrice)} chance of YES, ${absoluteDate(t.at)}, ${t.qty} tickets traded`;
+const describe = (t: Trade) => `YES at ${cents(t.yesPrice)}, ${absoluteDate(t.at)}, ${t.qty} tickets traded`;
 
-/** The chance of YES over time. Drawn at its real width; pointer and arrow keys pick a trade. */
+/** The price of YES over time. Drawn at its real width; pointer and arrow keys pick a trade. */
 export function ChanceChart({ trades }: { trades: Trade[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -48,7 +47,7 @@ export function ChanceChart({ trades }: { trades: Trade[] }) {
       style={{ height: HEIGHT }}
       role="slider"
       tabIndex={0}
-      aria-label="Chance of YES over time, one step per trade"
+      aria-label="Price of YES over time, one step per trade"
       aria-valuemin={1}
       aria-valuemax={trades.length}
       aria-valuenow={(at ?? last) + 1}
@@ -76,7 +75,7 @@ export function ChanceChart({ trades }: { trades: Trade[] }) {
                 textAnchor="end"
                 dominantBaseline="middle"
               >
-                {percent(tick)}
+                {cents(tick)}
               </text>
             </g>
           ))}
@@ -94,7 +93,7 @@ export function ChanceChart({ trades }: { trades: Trade[] }) {
           {shown && <circle className={styles.dot} cx={shown.x} cy={shown.y} r={5} />}
           <circle className={styles.dot} cx={end.x} cy={end.y} r={4} />
           <text className={styles.value} x={end.x + 10} y={end.y} dominantBaseline="middle">
-            {percent(end.yesPrice)}
+            {cents(end.yesPrice)}
           </text>
         </svg>
       )}
@@ -104,7 +103,7 @@ export function ChanceChart({ trades }: { trades: Trade[] }) {
           // Beside the crosshair, on the side with room.
           style={shown.x < width / 2 ? { left: shown.x + 12 } : { right: width - shown.x + 12 }}
         >
-          <strong>{percent(shown.yesPrice)} YES</strong>
+          <strong>YES {cents(shown.yesPrice)}</strong>
           <span>{absoluteDate(shown.at)}</span>
           <span>{shown.qty} tickets</span>
         </div>

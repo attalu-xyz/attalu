@@ -1,5 +1,5 @@
 import type { Trade } from "../../exchange/exchange";
-import { absoluteDate, percent } from "../../ui/format";
+import { absoluteDate, cents } from "../../ui/format";
 import styles from "./TradeTable.module.css";
 
 export function TradeTable({ trades }: { trades: Trade[] }) {
@@ -12,7 +12,7 @@ export function TradeTable({ trades }: { trades: Trade[] }) {
           <thead>
             <tr>
               <th scope="col">Time</th>
-              <th scope="col">Chance of YES</th>
+              <th scope="col">Price of YES</th>
               <th scope="col">Tickets</th>
             </tr>
           </thead>
@@ -21,7 +21,7 @@ export function TradeTable({ trades }: { trades: Trade[] }) {
               // biome-ignore lint/suspicious/noArrayIndexKey: trades have no id and only ever get added
               <tr key={trades.length - i}>
                 <td>{absoluteDate(t.at)}</td>
-                <td>{percent(t.yesPrice)}</td>
+                <td>{cents(t.yesPrice)}</td>
                 <td>{t.qty}</td>
               </tr>
             ))}
