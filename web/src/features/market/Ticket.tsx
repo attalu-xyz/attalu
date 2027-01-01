@@ -25,22 +25,23 @@ interface Props {
 export function Ticket({ marketId, draft, change, bet }: Props) {
   const { side, action, unit, own } = draft;
   const { mode } = useSession();
+  const hidden = mode === "private";
   const books = { yes: useBook(marketId, "yes"), no: useBook(marketId, "no") };
   const account = useAccount(marketId);
-  const vault = useVault();
+  // A public bet needs no notes, and asking about them would show the node who holds them.
+  const vault = useVault(hidden);
 
   const book = books[side].data;
-  if (!book || account.data === undefined || !vault.data) {
+  if (!book || account.data === undefined || (hidden && !vault.data)) {
     return (
       <LoadFailure
         failed={books[side].isError || account.isError || vault.isError}
-        onRetry={() => Promise.all([books[side].refetch(), account.refetch(), vault.refetch()])}
+        onRetry={() => Promise.all([books[side].refetch(), account.refetch(), hidden && vault.refetch()])}
         what="the prices"
       />
     );
   }
 
-  const hidden = mode === "private";
   const buying = action === "buy";
   const owned = account.data ? holdings(account.data, marketId).tickets[side] : 0;
   const byDollars = buying && unit === "dollars";
@@ -146,12 +147,12 @@ export function Ticket({ marketId, draft, change, bet }: Props) {
         order={order}
         quote={q}
         account={account.data}
-        vault={vault.data}
+        vault={vault.data ?? { notes: 0, saved: false }}
         bet={bet}
         onSmaller={smaller}
       />
 
-      {hidden ? (
+      {hidden && vault.data ? (
         <PrivacyNote crowd={vault.data.crowd} />
       ) : (
         <p className={styles.fine}>

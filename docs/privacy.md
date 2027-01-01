@@ -24,8 +24,8 @@ The app has no server, but it asks an RPC node, and that node can learn much mor
 
 - It sees your IP address. It gets your deposit, signed by your wallet, and the moves signed by your hidden
   accounts from the same place, so it can tie them together.
-- It is asked whether each of your unspent notes is spent. When one of them is spent later, it knows that the
-  note was yours.
+- It is asked whether each of your unspent notes is spent, by the vault screen and by the ticket of a private bet,
+  never beside a public one. When one of them is spent later, it knows that the note was yours.
 - It is asked about your hidden accounts, the portfolio about all of them together, with the one that notes are
   taken out through.
 - The vault screen asks for the balance of your connected wallet, to show what you can deposit. In private

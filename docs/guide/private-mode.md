@@ -66,6 +66,6 @@ In private mode, **Portfolio** lists what your hidden accounts hold. Claim winni
 - **A small crowd.** You hide among the deposits of others. The number on the **Vault** page counts every deposit ever made, including yours and notes already spent. With few deposits, guessing is easy.
 - **Timing and amounts.** If you deposit seven notes and one hidden account soon receives seven, anyone can guess. Deposit early, and do not move everything at once.
 
-**The RPC node.** The app has no server of its own, but it asks an RPC node, and that node can learn more than the chain shows. It sees your IP address, so it can tie your wallet's deposit to your hidden accounts. It is asked about your unspent notes and about all your hidden accounts together, and in private mode about your wallet's balance only once you ask to deposit. A VPN or Tor hides your address but not the timing of the requests. Your own node closes these leaks.
+**The RPC node.** The app has no server of its own, but it asks an RPC node, and that node can learn more than the chain shows. It sees your IP address, so it can tie your wallet's deposit to your hidden accounts. It is asked about your unspent notes, though not beside a public bet, and about all your hidden accounts together, and in private mode about your wallet's balance only once you ask to deposit. A VPN or Tor hides your address but not the timing of the requests. Your own node closes these leaks.
 
 The full list, including what your wallet learns, is in [the privacy notes](../privacy.md).

@@ -62,10 +62,12 @@ export function useAccounts() {
   });
 }
 
-export function useVault() {
+/** `enabled` false asks nothing: each read asks the RPC node about every unspent note. */
+export function useVault(enabled = true) {
   const { vault, recovery } = useServices();
   return useQuery({
     queryKey: ["vault"],
+    enabled,
     queryFn: async () => ({
       crowd: await vault.crowd(),
       notes: await vault.notes(),
