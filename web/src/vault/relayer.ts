@@ -90,10 +90,18 @@ export function relayerClient(
       }
     },
     async pay(transactionXdr) {
-      const { refusal } = await ask("/pay", transactionXdr);
-      if (!refusal) return "sent";
-      if (refusal === "busy" || refusal === "yourself") return refusal;
-      throw new ExchangeError(refusal);
+      // A lost answer leaves open whether it was sent, and a new transaction could bet twice. This one
+      // counts once however often it is sent.
+      for (let lost = 0; lost < 4; lost++) {
+        if (lost) await new Promise((go) => setTimeout(go, 1000));
+        const { refusal } = await ask("/pay", transactionXdr).catch(() => ({ refusal: "offline" }) as Denial);
+        if (refusal === "offline") continue;
+        // After a lost answer it may be this very transaction that used the sequence number.
+        if (!refusal || (refusal === "busy" && lost)) return "sent";
+        if (refusal === "busy" || refusal === "yourself") return refusal;
+        throw new ExchangeError(refusal);
+      }
+      throw new ExchangeError("unconfirmed");
     },
   };
 }
