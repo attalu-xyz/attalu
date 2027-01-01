@@ -92,8 +92,8 @@ scripts/local.sh test                                     # the app's network co
 ```
 
 `web/e2e/private-bet.spec.ts` plays a whole private bet on the local network, from deposit to payout, and
-`web/e2e/wallet.spec.ts` the first minutes of somebody with an empty wallet. With `NETWORK=testnet` and the app in
-`--mode testnet` they play on the test network; both passed there on 1 January 2027.
+`web/e2e/wallet.spec.ts` the first minutes of somebody with an empty wallet. With `NETWORK=testnet` they and the app play on
+the test network; both passed there on 1 January 2027.
 
 ## Known limits
 
