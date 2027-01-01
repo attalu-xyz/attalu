@@ -114,11 +114,13 @@
   .brand {
     margin-right: auto;
   }
+  /* Fixed: an address is a pixel wider than "Wallet", and a flip must move nothing. */
   .account {
-    min-width: 8.5rem;
+    width: 8.5rem;
+    min-width: 0;
   }
   .account button {
-    padding-inline: var(--s3);
+    padding-inline: var(--s2);
   }
   .nav {
     position: fixed;
@@ -159,7 +161,7 @@
     font-size: var(--text-m);
   }
   .account {
-    min-width: 7rem;
+    width: 7rem;
   }
   .account button {
     padding-inline: var(--s1);
