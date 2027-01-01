@@ -9,7 +9,7 @@ import type { Waiting } from "./money";
 import styles from "./Portfolio.module.css";
 import { SendOut } from "./SendOut";
 
-/** A claim or a balance: the large figure is what the button gets you. */
+/** A claim or a balance: the figure is what the button gets you. */
 export function WaitingRow({ item, onDone }: { item: Waiting; onDone: () => void }) {
   const claim = useAction("claim");
   const withdraw = useAction("withdraw");

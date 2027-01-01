@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { type Account, DOLLAR, type Market } from "../../exchange/exchange";
-import { allInBalance, portfolio, waitingTotal } from "./money";
+import { figures, portfolio } from "./money";
 
 const market = (id: number, over: Partial<Market> = {}): Market => ({
   id,
@@ -66,7 +66,6 @@ test("claims count winning tickets, offered ones and held cash, and come before 
     ["claim", 7n * DOLLAR],
     ["withdraw", 2n * DOLLAR],
   ]);
-  expect(waitingTotal(waiting)).toBe(9n * DOLLAR);
   // Market 2 was lost: listed, paying nothing, with nothing to claim.
   expect(holdings.map((h) => [h.market.id, h.lines[0]?.paysIfRight])).toEqual([[2, 0n]]);
 });
@@ -79,11 +78,27 @@ test("a hidden account with only dollars on its address is still listed", () => 
   expect(holdings).toMatchObject([{ hidden: "GH", onAddress: 5n * DOLLAR, lines: [] }]);
 });
 
-test("only the wallet's balance left reads as a balance, anything else as waiting", () => {
-  const balance = { kind: "withdraw", marketId: null, question: null, amount: DOLLAR } as const;
-  expect(allInBalance([balance])).toBe(true);
-  expect(allInBalance([balance, { ...balance, marketId: 1 }])).toBe(false);
-  expect(
-    allInBalance([balance, { kind: "claim", marketId: 1, question: "Q?", result: "yes", amount: DOLLAR }]),
-  ).toBe(false);
+test("figures: cash, tickets at the best offer with those offered for sale, and claims", () => {
+  const entries = [
+    {
+      address: "G",
+      marketId: null,
+      account: account({
+        wallet: 3n * DOLLAR,
+        balance: 2n * DOLLAR,
+        positions: [
+          { marketId: 1, yes: 10, no: 5 },
+          { marketId: 2, yes: 4, no: 0 },
+        ],
+        orders: [{ id: 1, marketId: 1, action: "sell", side: "yes", price: 90, qty: 5 }],
+      }),
+    },
+  ];
+  // Market 1: 15 YES at the 60c offer, nobody buys NO. Market 2 is won: claimable, not a ticket worth.
+  expect(figures(entries, portfolio(entries, [market(1), market(2, { result: "yes" })]))).toEqual({
+    wallet: 3n * DOLLAR,
+    balance: 2n * DOLLAR,
+    tickets: 9n * DOLLAR,
+    claim: 4n * DOLLAR,
+  });
 });

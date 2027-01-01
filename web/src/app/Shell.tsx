@@ -15,6 +15,28 @@ const NAV = [
   ["/docs", "Docs"],
 ] as const;
 
+// Worded unlike the nav above, so that a link's name still leads to one place.
+const FOOTER = [
+  [
+    "Product",
+    [
+      ["/markets", "All markets"],
+      ["/new", "New market"],
+      ["/portfolio", "Your bets"],
+      ["/vault", "Deposit notes"],
+    ],
+  ],
+  [
+    "Docs",
+    [
+      ["/docs", "Start here"],
+      ["/docs/private-mode", "Private mode"],
+      ["/docs/developers", "How it works"],
+      ["/docs/questions", "Questions"],
+    ],
+  ],
+] as const;
+
 export function Shell() {
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
@@ -65,11 +87,28 @@ export function Shell() {
         <Outlet />
       </main>
       <footer className={styles.footer}>
-        <div className="wrap">
-          <p>{BRAND} is a yes-or-no prediction market on Stellar.</p>
-          <Link to="/docs" className={styles.docs}>
-            Docs
-          </Link>
+        <div className={`wrap ${styles.columns}`}>
+          <div>
+            <p className={styles.sign}>
+              <Mark />
+              {BRAND}
+            </p>
+            <p>Built on Stellar</p>
+          </div>
+          {FOOTER.map(([title, links]) => (
+            <div key={title}>
+              <p className={styles.title} id={`footer-${title}`}>
+                {title}
+              </p>
+              <ul aria-labelledby={`footer-${title}`}>
+                {links.map(([to, label]) => (
+                  <li key={to}>
+                    <Link to={to}>{label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </footer>
       <Toaster />

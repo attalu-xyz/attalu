@@ -1,23 +1,35 @@
 import { Link } from "react-router";
+import { useCrowd } from "../../session/queries";
 import { Either } from "./Either";
 import styles from "./Landing.module.css";
+import { Section } from "./Section";
 
 export function KnowFirst() {
+  const { data, error } = useCrowd();
   return (
-    <section className={`wrap ${styles.section} ${styles.split}`} aria-labelledby="know">
-      <h2 id="know">Hiding takes a crowd</h2>
-      <div className={styles.text}>
-        <p>
-          <Either
-            day="Private mode hides you among everybody who has put money in the vault."
-            night="You hide among everybody who has put money in the vault."
-          />
-        </p>
+    <Section
+      id="know"
+      eyebrow="The crowd"
+      title="Hiding takes a crowd"
+      lede={
+        <Either
+          day="Private mode hides who paid, among everybody who has put money in the vault."
+          night="You hide among everybody who has put money in the vault."
+        />
+      }
+    >
+      <div className={styles.stat}>
+        {!error && (
+          <p>
+            <strong>{data?.toLocaleString("en-US") ?? "…"}</strong>
+            <span>{data === 1 ? "deposit" : "deposits"} to hide among</span>
+          </p>
+        )}
         <p>The more deposits, the harder it is to guess who paid.</p>
         <Link to="/vault" className={styles.link}>
           Count the deposits in the vault
         </Link>
       </div>
-    </section>
+    </Section>
   );
 }

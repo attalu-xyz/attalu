@@ -7,7 +7,8 @@ const cover = (page: Page) => page.getByRole("button", { name: "Cover the sun" }
 const uncover = (page: Page) => page.getByRole("button", { name: "Bring back the day" });
 const headline = (page: Page, end: string) =>
   page.getByRole("heading", { level: 1, name: `The market sees every future. ${end}` });
-const example = (page: Page) => page.getByRole("figure");
+const receipt = (page: Page, mode: string) =>
+  page.getByRole("figure").filter({ has: page.getByRole("heading", { name: `Bet in ${mode}` }) });
 
 async function problems(page: Page) {
   return (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
@@ -33,8 +34,10 @@ test("the sun flips the mode by mouse and by keyboard, and the story follows wit
   await page.goto("/?demo");
   await loaded(page);
   await expect(headline(page, "It sees you too.")).toBeVisible();
-  await expect(example(page)).toContainText("your wallet");
-  await expect(example(page).getByText("GBXQ…F3KD")).toBeVisible();
+  await expect(receipt(page, "public")).toHaveAttribute("aria-current", "true");
+  await expect(receipt(page, "public")).toContainText("your wallet");
+  await expect(receipt(page, "private").getByRole("deletion")).toContainText("GBXQ…F3KD");
+  await expect(receipt(page, "private")).toContainText("GC7R…4KQM");
   const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
   const before = await tall();
 
@@ -42,8 +45,8 @@ test("the sun flips the mode by mouse and by keyboard, and the story follows wit
   await expect(html(page)).toHaveAttribute("data-mode", "private");
   await settled(page);
   await expect(headline(page, "It doesn't see you.")).toBeVisible();
-  await expect(example(page).getByText("GBXQ…F3KD")).toBeHidden();
-  await expect(example(page).getByText("GC7R…4KQM")).toBeVisible();
+  await expect(receipt(page, "private")).toHaveAttribute("aria-current", "true");
+  await expect(receipt(page, "public")).not.toHaveAttribute("aria-current");
   expect(await tall()).toBe(before);
 
   await uncover(page).focus();
@@ -95,6 +98,7 @@ test("links lead to the markets, a market and the vault, and the brand back", as
     .getByRole("region", { name: "Open now" })
     .getByRole("listitem")
     .first()
+    .getByRole("heading")
     .getByRole("link")
     .click();
   await expect(page).toHaveURL(/\/m\/\d+$/);
@@ -110,9 +114,11 @@ for (const [width, height] of [
   test(`the next section peeks into the first ${width}x${height} screen`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/?demo");
-    const next = page.getByRole("heading", { name: "The same bet, seen by everybody." });
+    const next = page.getByRole("heading", { name: "Open now" });
     await expect(next).toBeInViewport();
-    await expect(cover(page)).toBeInViewport({ ratio: 1 });
+    // On a phone the sun is cut off by the edge; its words are not.
+    await expect(cover(page)).toBeInViewport({ ratio: 0.7 });
+    await expect(cover(page).getByText("Cover the sun")).toBeInViewport({ ratio: 1 });
   });
 }
 
@@ -125,4 +131,16 @@ test("no sideways scroll at 360px", async ({ page }) => {
     if (mode === "public") await cover(page).click();
     await settled(page);
   }
+});
+
+test("the crowd is counted, and the footer and tab bar lead on", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?demo");
+  await expect(page.getByRole("region", { name: "Hiding takes a crowd" })).toContainText(
+    "143deposits to hide among",
+  );
+  const docs = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Docs" });
+  await expect(docs).toBeVisible();
+  await page.getByRole("contentinfo").getByRole("link", { name: "Private mode" }).click();
+  await expect(page).toHaveURL(/\/docs\/private-mode$/);
 });

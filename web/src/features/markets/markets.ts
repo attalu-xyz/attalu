@@ -1,5 +1,5 @@
 /** What the list says about a market, worked out from what the exchange reports. */
-import { isOpen, type Market, other, type Side } from "../../exchange/exchange";
+import { isOpen, type Market } from "../../exchange/exchange";
 
 export const SHOWS = ["open", "waiting", "resolved"] as const;
 export type Show = (typeof SHOWS)[number];
@@ -9,12 +9,6 @@ export const showOf = (value: string | null): Show => SHOWS.find((s) => s === va
 export function statusOf(market: Market, now: number): Show {
   if (market.result !== null) return "resolved";
   return isOpen(market, now) ? "open" : "waiting";
-}
-
-/** Cents to buy one ticket of `side` now: the rest of the dollar over the other side's best bid. */
-export function buyPrice(bestBid: Market["bestBid"], side: Side): number | null {
-  const against = bestBid[other(side)];
-  return against === null ? null : 100 - against;
 }
 
 // So that "ha noi" finds "Hà Nội".

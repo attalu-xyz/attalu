@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { DOLLAR, type Order, type Side } from "../../exchange/exchange";
 import { useAccount, useBook, useVault } from "../../session/queries";
 import { useSession } from "../../session/useSession";
@@ -20,9 +21,11 @@ interface Props {
   draft: Draft;
   change: Change;
   bet: Bet;
+  /** The card's heading; the phone's sheet has its own. */
+  title?: ReactNode;
 }
 
-export function Ticket({ marketId, draft, change, bet }: Props) {
+export function Ticket({ marketId, draft, change, bet, title }: Props) {
   const { side, action, unit, own } = draft;
   const { mode } = useSession();
   const hidden = mode === "private";
@@ -34,11 +37,14 @@ export function Ticket({ marketId, draft, change, bet }: Props) {
   const book = books[side].data;
   if (!book || account.data === undefined || (hidden && !vault.data)) {
     return (
-      <LoadFailure
-        failed={books[side].isError || account.isError || vault.isError}
-        onRetry={() => Promise.all([books[side].refetch(), account.refetch(), hidden && vault.refetch()])}
-        what="the prices"
-      />
+      <div className={styles.ticket}>
+        {title}
+        <LoadFailure
+          failed={books[side].isError || account.isError || vault.isError}
+          onRetry={() => Promise.all([books[side].refetch(), account.refetch(), hidden && vault.refetch()])}
+          what="the prices"
+        />
+      </div>
     );
   }
 
@@ -54,24 +60,22 @@ export function Ticket({ marketId, draft, change, bet }: Props) {
   const q = quote(book, action, qty, own);
   const order: Order | null = q && { side, action, qty, price: q.limit };
 
-  const price = (s: Side) => {
-    const ask = books[s].data?.asks[0];
-    return ask ? ` ${cents(ask.price)}` : "";
+  const tile = (value: Side, label: string) => {
+    const ask = books[value].data?.asks[0];
+    return {
+      value,
+      label,
+      note: ask ? cents(ask.price) : books[value].data ? "No sellers yet" : undefined,
+      name: ask ? `${label} ${cents(ask.price)}` : label,
+    };
   };
 
   return (
     <div className={styles.ticket}>
-      <div className={styles.choices}>
+      <div className={styles.head}>
+        {title}
         <Segmented
-          label="Side"
-          value={side}
-          onChange={(value) => change({ side: value })}
-          options={[
-            { value: "yes", label: `Yes${price("yes")}` },
-            { value: "no", label: `No${price("no")}` },
-          ]}
-        />
-        <Segmented
+          look="tabs"
           label="Buy or sell"
           value={action}
           onChange={(value) => change({ action: value })}
@@ -81,48 +85,52 @@ export function Ticket({ marketId, draft, change, bet }: Props) {
           ]}
         />
       </div>
+      <Segmented
+        look="tiles"
+        label="Side"
+        value={side}
+        onChange={(value) => change({ side: value })}
+        options={[tile("yes", "Yes"), tile("no", "No")]}
+      />
 
       {!buying && owned === 0 ? (
         <p>You have no {SIDE[side]} tickets here to sell.</p>
       ) : (
         <>
-          {buying && (
-            <Segmented
-              label="Amount in"
-              value={unit}
-              onChange={(value) => change({ unit: value })}
-              options={[
-                { value: "dollars", label: "Dollars" },
-                { value: "tickets", label: "Tickets" },
-              ]}
-            />
-          )}
-          {byDollars ? (
-            <StepInput
-              label="Amount"
-              prefix="$"
-              value={draft.dollars}
-              onChange={(dollars) => change({ dollars })}
-              min={1}
-              max={100_000}
-              hint={
-                priced
+          {/* One field for both units, so the switch inside it keeps the keyboard's place. */}
+          <StepInput
+            label={byDollars ? "Amount" : "Tickets"}
+            prefix={byDollars ? "$" : undefined}
+            value={byDollars ? draft.dollars : buying ? draft.tickets : qty}
+            onChange={(n) => change(byDollars ? { dollars: n } : { tickets: n })}
+            min={1}
+            max={byDollars ? 100_000 : buying ? MAX_TICKETS : owned}
+            hint={
+              byDollars
+                ? priced
                   ? qty
                     ? `Buys ${tickets(qty)}, whole tickets only.`
                     : "Not enough for one ticket."
                   : undefined
-              }
-            />
-          ) : (
-            <StepInput
-              label="Tickets"
-              value={buying ? draft.tickets : qty}
-              onChange={(n) => change({ tickets: n })}
-              min={1}
-              max={buying ? MAX_TICKETS : owned}
-              hint={buying ? "Each pays $1 if its side wins." : `You have ${tickets(owned)}.`}
-            />
-          )}
+                : buying
+                  ? "Each pays $1 if its side wins."
+                  : `You have ${tickets(owned)}.`
+            }
+            unit={
+              buying && (
+                <Segmented
+                  look="unit"
+                  label="Amount in"
+                  value={unit}
+                  onChange={(value) => change({ unit: value })}
+                  options={[
+                    { value: "dollars", label: "Dollars" },
+                    { value: "tickets", label: "Tickets" },
+                  ]}
+                />
+              )
+            }
+          />
           <PriceField
             own={own}
             best={facing(book, action)[0]?.price ?? null}

@@ -30,7 +30,7 @@ export function DocsScreen() {
 
   return (
     <>
-      <PageHeader title={page.title} />
+      <PageHeader title={page.title} variant="plain" />
       <div className={`wrap ${styles.docs}`}>
         <nav className={styles.list} aria-label="Docs">
           <ul>

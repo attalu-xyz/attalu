@@ -1,8 +1,9 @@
 /* One screen less the header, so the next section shows at the bottom. */
 .field {
   display: grid;
-  min-height: calc(100svh - 12rem);
-  overflow: hidden;
+  min-height: calc(100svh - 14rem);
+  /* Sideways only: the sun's glow runs on into the header. */
+  overflow-x: clip;
   background: var(--field);
   color: var(--on-field);
 }
@@ -69,9 +70,9 @@
   background: var(--moon);
   color: var(--on-field);
   box-shadow:
-    0 0 0 2px var(--corona),
-    0 0 var(--s5) var(--s1) color-mix(in srgb, var(--corona) 45%, transparent),
-    0 0 var(--s7) var(--s2) color-mix(in srgb, var(--corona) 18%, transparent);
+    0 0 0 3px var(--corona),
+    0 0 var(--s6) var(--s3) color-mix(in srgb, var(--corona) 55%, transparent),
+    0 0 calc(2 * var(--s7)) var(--s6) color-mix(in srgb, var(--corona) 22%, transparent);
 }
 /* The moon waits just off the sun and takes a bite when one reaches for it. */
 .sun::after {
@@ -100,22 +101,58 @@
     font-size: var(--text-l);
   }
 }
-/* Phones: one column, and the sun low in the sky above the next section. */
+/* Phones: the sun rises above the headline, cut off by the right edge. */
 @media (max-width: 48rem) {
   .field {
-    min-height: calc(100svh - var(--nav-height) - 14rem);
+    min-height: 0;
   }
   .inner {
     grid-template-columns: minmax(0, 1fr);
-    align-content: space-between;
-    padding-block: var(--s5);
+    align-content: start;
+    gap: var(--s4);
+    padding-block: var(--s2) var(--s4);
   }
   .words {
-    gap: var(--s4);
+    gap: var(--s3);
+  }
+  /* 60vw across, 10vw of it past the edge; the words keep to what shows. */
+  .sun {
+    order: -1;
+    justify-self: end;
+    width: 60vw;
+    margin-right: calc(-1 * var(--gutter) - 10vw);
+    padding: 0 10vw 0 0;
+  }
+}
+@media (max-width: 24rem) {
+  .label {
+    font-size: var(--text-m);
+  }
+}
+/* The narrowest phones: a smaller sun that keeps its words off the edge, and words that leave room for the button. */
+@media (max-width: 22.5rem) {
+  /* Still above the section headings, and "The market sees" fits on one line. */
+  .words h1 {
+    font-size: 2.125rem;
+    text-wrap: balance;
+  }
+  .what {
+    font-size: var(--text-m);
   }
   .sun {
-    justify-self: center;
-    width: 13.5rem;
-    padding: var(--s1);
+    width: 50vw;
+    margin-right: calc(-1 * var(--gutter));
+    padding: 0 var(--s3);
+  }
+  .label {
+    white-space: normal;
+    text-wrap: balance;
+  }
+  /* The shorter words sit on the line below, not a blank line above it. */
+  .label span span {
+    align-self: end;
+  }
+  .means {
+    font-size: var(--text-s);
   }
 }

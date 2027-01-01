@@ -20,7 +20,7 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: var(--target);
+  min-height: 2rem;
   padding: 0 var(--s3);
   border: 0;
   border-radius: var(--radius);
@@ -37,8 +37,15 @@
   border-radius: var(--radius);
   background: var(--raised);
 }
+/* Side colours mean YES and NO only, never buying and selling. */
 .price {
   font-weight: 800;
+}
+.yes .price {
+  color: var(--yes);
+}
+.no .price {
+  color: var(--no);
 }
 .spread {
   padding-block: var(--s2);

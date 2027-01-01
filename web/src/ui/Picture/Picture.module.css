@@ -1,6 +1,6 @@
 .picture {
   width: 100%;
-  max-width: 40rem;
+  max-width: 48rem;
   height: auto;
   font-size: 13px;
   font-weight: 600;
@@ -41,4 +41,26 @@
 }
 .picture .out {
   text-anchor: middle;
+}
+.badge {
+  fill: var(--ink);
+}
+.picture .number {
+  fill: var(--ground);
+  text-anchor: middle;
+}
+/* On a phone the drawing shrinks to about two thirds, so its words and coins grow. */
+@media (max-width: 40rem) {
+  .picture {
+    font-size: 18px;
+  }
+  .picture .value {
+    font-size: 16px;
+  }
+  .note {
+    r: 18px;
+  }
+  .badge {
+    r: 14px;
+  }
 }

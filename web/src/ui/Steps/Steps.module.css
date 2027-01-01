@@ -29,21 +29,15 @@
   background: var(--no);
   color: var(--on-side);
 }
+/* A spinner, as on the button that waits. */
 .now .mark {
   border-color: var(--ink);
+  border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
 }
-/* The disc fills and empties while we wait. */
-.now .mark::after {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border-radius: 50%;
-  background: var(--ink);
-  animation: wait 0.9s ease-in-out infinite alternate;
-}
-@keyframes wait {
-  from {
-    transform: scale(0.35);
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
   }
 }
 .body {

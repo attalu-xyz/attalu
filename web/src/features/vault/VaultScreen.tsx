@@ -38,9 +38,9 @@ export function VaultScreen() {
           </Notice>
         )}
         {data ? (
-          <div className={styles.columns}>
-            <div className={styles.column}>
-              <Notes notes={data.notes} />
+          <>
+            <Crowd deposits={data.crowd} />
+            <div className={styles.cards}>
               {(wallet.held || wallet.data !== undefined) && (
                 <Deposit
                   wallet={wallet.data}
@@ -49,12 +49,14 @@ export function VaultScreen() {
                   onAsk={() => (asked ? wallet.refetch() : setAsked(true))}
                 />
               )}
-              {/* A run stopped with one key must not go on with another key's notes. */}
-              <TakeOut key={data.exit} notes={data.notes} />
+              <div className={styles.stack}>
+                <Notes notes={data.notes} />
+                {/* A run stopped with one key must not go on with another key's notes. */}
+                <TakeOut key={data.exit} notes={data.notes} />
+              </div>
               <VaultKey saved={data.saved} notes={data.notes} />
             </div>
-            <Crowd deposits={data.crowd} />
-          </div>
+          </>
         ) : (
           !failed && <Skeleton lines={6} />
         )}

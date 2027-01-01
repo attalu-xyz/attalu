@@ -1,22 +1,35 @@
+/* One grid: every row below splits the same twelve columns, by two or by three, with one gap. */
 .section {
   display: grid;
   gap: var(--s6);
   padding-block: var(--s7);
 }
-/* The first one starts closer: its heading is the hint under the hero. */
-.section:first-of-type {
-  padding-top: var(--s6);
-}
-.split {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  align-items: start;
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--s4);
 }
 .text {
   display: grid;
-  justify-items: start;
-  align-content: start;
   gap: var(--s3);
+}
+.text h2,
+.closing h2 {
+  font-size: var(--text-xxl);
+}
+.eyebrow {
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lede {
   max-width: 34rem;
+  color: var(--ink-soft);
+  font-size: var(--text-l);
 }
 .note {
   color: var(--ink-soft);
@@ -32,106 +45,158 @@
   text-underline-offset: 0.2em;
 }
 
-/* The example, set like a line in a ledger. */
-.bet {
-  margin: 0;
+.raised {
+  background: var(--raised);
 }
-.bet figcaption {
-  padding-bottom: var(--s3);
-  border-bottom: 2px solid var(--ink);
-  font-weight: 600;
+.night {
+  background: var(--field);
+  color: var(--ink);
 }
-.bet dl {
-  margin: 0;
-}
-.bet dl > div {
+
+.markets {
   display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The card itself is MarketCard; on the raised band it needs a ground of its own. */
+.markets li {
+  border-radius: var(--radius-l);
+  background: var(--ground);
+}
+
+/* Two receipts, alike but for the last row. */
+.receipts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5);
+}
+.receipt {
+  margin: 0;
+  padding: var(--s5);
+  border: 3px solid transparent;
+  border-radius: var(--radius-l);
+  background: var(--raised);
+}
+.receipt[aria-current] {
+  border-color: var(--ink);
+}
+.receipt figcaption {
+  padding-bottom: var(--s3);
+  border-bottom: 2px dashed var(--line);
+}
+.receipt dl {
+  margin: 0;
+}
+.receipt dl > div {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
   align-items: baseline;
-  gap: var(--s4);
+  gap: var(--s3);
   padding-block: var(--s3);
   border-bottom: 1px solid var(--line);
 }
-.bet dt {
+.receipt dl > div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.receipt dt {
   color: var(--ink-soft);
   font-weight: 600;
 }
-.bet dd {
+.receipt dd {
   margin: 0;
-  font-size: var(--text-xl);
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .yes {
   color: var(--yes);
 }
-.bet .who {
-  border-bottom: 2px solid var(--ink);
+.receipt del {
+  display: block;
+  margin-bottom: var(--s2);
+  color: var(--ink-soft);
 }
-.bet .who dd {
-  font-size: var(--text-xxl);
-  line-height: 1.2;
+/* The address is a box of its own, which a line through its parent would skip. */
+.receipt del * {
+  text-decoration: line-through 2px;
 }
-.who dd > span {
+.seen,
+.fresh {
   display: grid;
   justify-items: start;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--radius);
 }
-.who dd > .note {
+.seen {
+  background: var(--no-wash);
+}
+.fresh {
+  background: var(--yes-wash);
+}
+.receipt small {
   font-size: var(--text-s);
-  font-weight: 600;
 }
 
-.band {
-  background: var(--raised);
-}
-.road {
+.stat {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  align-items: center;
-  gap: var(--s7);
-}
-.steps {
-  display: grid;
-  gap: var(--s5);
-  margin: 0;
-  padding-left: 1.2em;
-}
-.steps li::marker {
+  justify-items: start;
+  gap: var(--s3);
   font-size: var(--text-l);
+}
+.stat strong {
+  display: block;
+  font-size: var(--text-hero);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.stat span {
   font-weight: 800;
 }
 
-.markets {
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-  list-style: none;
+/* The last band meets the footer. */
+.closing {
+  margin-bottom: calc(-1 * var(--s7));
+  background: var(--field);
+  color: var(--on-field);
 }
-.markets li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 14rem;
-  align-items: center;
-  gap: var(--s4) var(--s6);
-  padding-block: var(--s5);
-  border-bottom: 1px solid var(--line);
-  overflow-wrap: anywhere;
+.closing :focus-visible {
+  outline-color: var(--on-field);
 }
-.markets h3 a {
-  display: inline-block;
-  padding-block: var(--s2);
-  text-decoration: none;
+.closing h2 {
+  max-width: 18ch;
 }
-.markets h3 a:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
 }
 
-@media (max-width: 48rem) {
-  .split,
-  .road {
+@media (min-width: 64rem) {
+  /* The count stands beside its heading. */
+  section[aria-labelledby="know"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    column-gap: var(--s5);
+  }
+}
+@media (max-width: 56rem) {
+  .markets {
     grid-template-columns: minmax(0, 1fr);
   }
-  .markets li {
+}
+@media (max-width: 40rem) {
+  .receipts {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .section {
+    padding-block: var(--s6);
+  }
+  /* Its heading is the hint under the hero. */
+  .section[aria-labelledby="open"] {
+    padding-top: var(--s4);
   }
 }

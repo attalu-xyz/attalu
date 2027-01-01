@@ -13,6 +13,8 @@ const SPOKEN = { todo: "Not started", now: "In progress", done: "Done", failed: 
 
 /** Progress of an action that takes several steps. `onRetry` shows on the failed one. */
 export function Steps({ steps, onRetry }: { steps: readonly Step[]; onRetry?: () => void }) {
+  // One step in progress only repeats the button that waits above it: say what to do meanwhile.
+  if (steps.length === 1 && steps[0]?.state === "now") return <p role="status">{steps[0].detail}</p>;
   return (
     <ol className={styles.steps} aria-live="polite">
       {steps.map((step) => (

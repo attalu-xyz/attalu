@@ -39,3 +39,6 @@
   font-weight: inherit;
   text-align: center;
 }
+.box > fieldset {
+  margin-right: var(--s1);
+}

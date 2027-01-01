@@ -7,6 +7,13 @@
   gap: var(--s3);
   padding-block: var(--s6);
 }
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3) var(--s5);
+}
 .inner h1 {
   max-width: 20ch;
   overflow-wrap: anywhere;
@@ -18,7 +25,7 @@
   outline: 3px solid var(--focus);
 }
 .lead {
-  max-width: 36rem;
+  max-width: 40rem;
   font-size: var(--text-l);
   font-weight: 500;
 }
@@ -27,4 +34,7 @@
   flex-wrap: wrap;
   gap: var(--s3);
   margin-top: var(--s2);
+}
+.plain {
+  padding-block: var(--s6) 0;
 }

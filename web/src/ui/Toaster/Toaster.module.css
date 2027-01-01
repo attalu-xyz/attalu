@@ -9,6 +9,13 @@
   gap: var(--s2);
   pointer-events: none;
 }
+/* Wide screens: the ticket holds the right column and sticks, so toasts take the bottom left. */
+@media (min-width: 60rem) {
+  .toaster {
+    left: max(var(--gutter), (100vw - var(--page)) / 2 + var(--gutter));
+    justify-items: start;
+  }
+}
 .toast {
   display: flex;
   align-items: center;

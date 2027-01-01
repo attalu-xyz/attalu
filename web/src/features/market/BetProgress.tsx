@@ -10,13 +10,19 @@ import { orderWords } from "./words";
 /** What is happening with the order that was sent, or why it did not go through. */
 export function BetProgress({ bet, run }: { bet: Bet; run: Run }) {
   const retry = run.unsure ? undefined : bet.retry;
+  const last = `${orderWords(run.order)} at ${cents(run.order.price)}`;
+  // While it is on its way a button stays where one was pressed, and waits.
+  const waiting = !run.error && (
+    <Button variant={run.order.side} className={styles.go} busy>
+      {last}
+    </Button>
+  );
+  if (!run.notes && !run.error) return <div role="status">{waiting}</div>;
   return (
     <div className={styles.progress}>
+      {waiting}
       {run.notes > 0 || !run.error ? (
-        <Steps
-          steps={noteSteps(run, `${orderWords(run.order)} at ${cents(run.order.price)}`)}
-          onRetry={retry}
-        />
+        <Steps steps={noteSteps(run, last)} onRetry={retry} />
       ) : (
         run.error && (
           <Notice

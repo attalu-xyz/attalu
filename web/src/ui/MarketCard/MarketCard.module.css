@@ -1,0 +1,68 @@
+.card {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: var(--s3);
+  min-width: 0;
+  height: 100%;
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  overflow-wrap: anywhere;
+}
+.card:has(.question a:hover) {
+  border-color: var(--ink-soft);
+}
+.about {
+  display: grid;
+  align-content: start;
+  gap: var(--s2);
+}
+.question {
+  font-size: var(--text-l);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: pretty;
+}
+.question a {
+  text-decoration: none;
+}
+/* The whole card leads to the market. */
+.question a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.when {
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+.prices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s2);
+}
+.prices a {
+  position: relative;
+  z-index: 1;
+  padding-inline: var(--s2);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.unsold {
+  display: grid;
+  place-items: center;
+  min-height: var(--target);
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+}
+.blank {
+  display: grid;
+  place-items: center;
+  min-height: var(--target);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--ink-soft);
+  font-weight: 600;
+}

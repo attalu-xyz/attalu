@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { FieldFrame, type FieldText } from "../Field/Field";
 import { MinusIcon, PlusIcon } from "../icons";
 import styles from "./StepInput.module.css";
@@ -12,13 +12,25 @@ interface Props extends FieldText {
   /** Unit around the number: "$" before, "¢" after. */
   prefix?: string;
   suffix?: string;
+  /** A unit switch at the end of the box. */
+  unit?: ReactNode;
 }
 
 // Not the separator and what follows it: dropping only the separator would turn 1.50 into 150.
 const whole = (draft: string) => draft.split(/[.,]/)[0] as string;
 
 /** – value +, whole numbers only. Typing is free; leaving the box clamps to the range and step. */
-export function StepInput({ value, onChange, min = 0, max = 1e9, step = 1, prefix, suffix, ...text }: Props) {
+export function StepInput({
+  value,
+  onChange,
+  min = 0,
+  max = 1e9,
+  step = 1,
+  prefix,
+  suffix,
+  unit,
+  ...text
+}: Props) {
   const [draft, setDraft] = useState<string | null>(null);
   const clamp = (n: number) => {
     const stepped = min + Math.round((n - min) / step) * step;
@@ -81,6 +93,7 @@ export function StepInput({ value, onChange, min = 0, max = 1e9, step = 1, prefi
           >
             <PlusIcon />
           </button>
+          {unit}
         </div>
       )}
     </FieldFrame>

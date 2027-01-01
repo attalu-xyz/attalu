@@ -11,17 +11,6 @@
   letter-spacing: 0;
   color: var(--ink-soft);
 }
-.question {
-  font-size: var(--text-xl);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-.soft {
-  color: var(--ink-soft);
-  font-size: var(--text-s);
-  font-weight: 600;
-}
 .part {
   margin-top: var(--s4);
 }

@@ -12,12 +12,14 @@ interface Props {
   loaded: boolean;
 }
 
-const price = (p: number | null) => (p === null ? "not offered" : cents(p));
+const price = (p: number | null) => (p === null ? "no sellers yet" : cents(p));
 
 export function Chance({ chance, last, ask, loaded }: Props) {
+  // Without `loaded` nothing is known about offers.
+  const sold = loaded ? { yes: ask.yes !== null, no: ask.no !== null } : undefined;
   return (
     <section aria-label="Chance" className={styles.chance}>
-      <Odds chance={chance} size="l" />
+      <Odds chance={chance} sold={sold} />
       <p>
         {loaded && `To buy now: YES ${price(ask.yes)}, NO ${price(ask.no)}. `}
         {last === null && "No recent trades."}

@@ -40,11 +40,15 @@ export function MarketsScreen() {
 
   return (
     <>
-      <PageHeader title="Markets" lead="Yes or no questions. A winning ticket pays $1.">
-        <Link to="/new" className={buttonClass()}>
-          Open a market
-        </Link>
-      </PageHeader>
+      <PageHeader
+        title="Markets"
+        lead="Yes or no questions. A winning ticket pays $1."
+        action={
+          <Link to="/new" className={buttonClass()}>
+            Open a market
+          </Link>
+        }
+      />
       <div className="wrap">
         <MarketFilters words={words} show={show} counts={counts} onChange={change} />
         {error && (

@@ -1,0 +1,51 @@
+.road {
+  display: grid;
+  gap: var(--s6);
+}
+.stage {
+  display: grid;
+  justify-items: center;
+  padding: var(--s5) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: grid;
+  align-content: start;
+  gap: var(--s2);
+}
+.numeral {
+  color: var(--ink-soft);
+  font-size: var(--text-xxl);
+  font-weight: 800;
+  line-height: 1;
+}
+@media (max-width: 64rem) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 40rem) {
+  /* Every pixel of width makes the drawing's words larger. */
+  .stage {
+    padding-inline: var(--s1);
+  }
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .steps li {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    column-gap: var(--s3);
+  }
+  .numeral {
+    grid-row: span 2;
+  }
+}

@@ -44,20 +44,40 @@ export function MarketView({ market, at }: { market: Market; at: number }) {
     if (phone) setSheet(true);
     else document.getElementById("ticket")?.focus();
   };
-  const ticket = <Ticket marketId={id} draft={draft} change={change} bet={bet} />;
+  const ticket = (
+    <Ticket
+      marketId={id}
+      draft={draft}
+      change={change}
+      bet={bet}
+      title={phone ? undefined : <h2 id="ticket-title">Your order</h2>}
+    />
+  );
 
   return (
     <>
-      <PageHeader
-        title={market.question}
-        lead={
-          result
-            ? `Resolved ${SIDE[result]}`
-            : closed
-              ? `Closed ${relativeDate(closesAt)}. Waiting for the admin's result.`
-              : `Closes ${relativeDate(closesAt)}, ${absoluteDate(closesAt)}`
-        }
-      />
+      <div className={styles.head}>
+        <PageHeader
+          title={market.question}
+          lead={
+            result
+              ? `Resolved ${SIDE[result]}`
+              : closed
+                ? `Closed ${relativeDate(closesAt)}. Waiting for the admin's result.`
+                : `Closes ${relativeDate(closesAt)}, ${absoluteDate(closesAt)}`
+          }
+        >
+          {!result && (
+            <Chance
+              // Once closed, offers to buy pairs no longer count: only what was traded.
+              chance={closed ? (last ?? null) : chance(market.bestBid)}
+              last={last}
+              ask={ask}
+              loaded={!closed && !!books.yes && !!books.no}
+            />
+          )}
+        </PageHeader>
+      </div>
       <div className={`wrap ${styles.screen} ${result || phone ? styles.single : ""}`}>
         <div className={styles.column}>
           {result && (
@@ -72,15 +92,6 @@ export function MarketView({ market, at }: { market: Market; at: number }) {
               No new pairs are made now. Only tickets that already exist can be bought and sold.
             </Notice>
           )}
-          {!result && (
-            <Chance
-              // Once closed, offers to buy pairs no longer count: only what was traded.
-              chance={closed ? (last ?? null) : chance(market.bestBid)}
-              last={last}
-              ask={ask}
-              loaded={!!books.yes && !!books.no}
-            />
-          )}
           <Rules market={market} />
           {admin && closed && !result && <Resolve marketId={id} />}
           <History marketId={id} />
@@ -91,7 +102,6 @@ export function MarketView({ market, at }: { market: Market; at: number }) {
         </div>
         {!result && !phone && (
           <aside id="ticket" tabIndex={-1} className={styles.aside} aria-labelledby="ticket-title">
-            <h2 id="ticket-title">Your order</h2>
             {ticket}
           </aside>
         )}

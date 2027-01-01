@@ -1,9 +1,34 @@
+/* The question and its odds share the top band, so the ticket starts high on the page. */
+.head div:has(> h1) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+  align-content: center;
+  column-gap: var(--s7);
+  row-gap: var(--s2);
+  padding-block: var(--s4) var(--s5);
+}
+.head h1 {
+  grid-column: 1;
+  align-self: end;
+  max-width: none;
+  font-size: var(--text-xl);
+}
+.head h1 ~ p {
+  grid-column: 1;
+  align-self: start;
+  font-size: var(--text-m);
+}
+.head h1 ~ div {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  margin: 0;
+}
 .screen {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
   align-items: start;
   gap: var(--s7);
-  padding-top: var(--s6);
+  padding-top: var(--s5);
 }
 .single {
   grid-template-columns: minmax(0, 1fr);
@@ -12,6 +37,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s7);
+}
+/* A step under the question, which is the page's h1. */
+.column h2 {
+  font-size: var(--text-l);
 }
 .column section,
 .aside,
@@ -29,9 +58,24 @@
   top: var(--s4);
   max-height: calc(100dvh - 2 * var(--s4));
   overflow: auto;
-  padding: var(--s1);
+  padding: var(--s4) var(--s5) var(--s5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--ground);
+  box-shadow: 0 var(--s2) var(--s6) color-mix(in srgb, var(--moon) 10%, transparent);
 }
-.chance p {
+/* On a card of its own: the side colours do not read on the amber. */
+.chance {
+  flex: 1;
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius-l);
+  background: var(--ground);
+  color: var(--ink);
+}
+.chance p:last-child {
+  font-size: var(--text-s);
   color: var(--ink-soft);
 }
 .rules {
@@ -74,6 +118,13 @@
 }
 /* The phone's bar must not cover the end of the page. */
 @media (max-width: 56rem) {
+  .head div:has(> h1) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .head h1 ~ div {
+    grid-column: 1;
+    grid-row: auto;
+  }
   .screen {
     padding-bottom: var(--s7);
   }

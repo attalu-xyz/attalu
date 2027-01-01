@@ -90,8 +90,21 @@ export function portfolio(entries: Entry[], markets: Market[]) {
   return { waiting, holdings };
 }
 
-export const waitingTotal = (waiting: Waiting[]): Usd => waiting.reduce((sum, w) => sum + w.amount, 0n);
-
-/** Nothing is left to claim or send: all of it is the wallet's balance in the market. */
-export const allInBalance = (waiting: Waiting[]) =>
-  waiting.every((w) => w.kind === "withdraw" && w.marketId === null);
+/** The three figures at the top of the portfolio. */
+export function figures(entries: Entry[], { waiting, holdings }: ReturnType<typeof portfolio>) {
+  let wallet = 0n;
+  let balance = 0n;
+  for (const { account } of entries) {
+    wallet += account.wallet;
+    balance += account.balance;
+  }
+  // At the best offer for each side; tickets offered for sale are still held.
+  let cents = 0;
+  for (const { market, lines, orders } of holdings) {
+    for (const line of lines) cents += line.qty * (line.bid ?? 0);
+    if (market.result) continue;
+    for (const o of orders) if (o.action === "sell") cents += o.qty * (market.bestBid[o.side] ?? 0);
+  }
+  const claim = waiting.reduce((sum, w) => (w.kind === "claim" ? sum + w.amount : sum), 0n);
+  return { wallet, balance, tickets: BigInt(cents) * CENT, claim };
+}
