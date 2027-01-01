@@ -11,18 +11,16 @@ import { orderWords } from "./words";
 export function BetProgress({ bet, run }: { bet: Bet; run: Run }) {
   const retry = run.unsure ? undefined : bet.retry;
   const last = `${orderWords(run.order)} at ${cents(run.order.price)}`;
-  // Nothing to move first: the button that was pressed stays, and waits.
-  if (!run.notes && !run.error) {
-    return (
-      <div role="status">
-        <Button variant={run.order.side} className={styles.go} busy>
-          {last}
-        </Button>
-      </div>
-    );
-  }
+  // While it is on its way a button stays where one was pressed, and waits.
+  const waiting = !run.error && (
+    <Button variant={run.order.side} className={styles.go} busy>
+      {last}
+    </Button>
+  );
+  if (!run.notes && !run.error) return <div role="status">{waiting}</div>;
   return (
     <div className={styles.progress}>
+      {waiting}
       {run.notes > 0 || !run.error ? (
         <Steps steps={noteSteps(run, last)} onRetry={retry} />
       ) : (
