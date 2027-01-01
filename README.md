@@ -61,12 +61,12 @@ scripts/testnet.sh relayer    # makes its own key, gets test XLM and listens on 
 
 Three transactions of one bet, placed on https://attalu.xyz:
 
-1. A wallet [deposits](https://stellar.expert/explorer/testnet/tx/f84841c98e3c1b677c6574f9d068cff1c3486afbc00f1c7d6ff088fa84e21ac1)
+1. A wallet [deposits](https://stellar.expert/explorer/testnet/tx/1786d043931ba0d81c2e7bbfdab38e3b27db8b5454ecdccc0692175d146c81bf)
    into the vault, in notes of $10. Everybody can see this.
 2. The browser proves that it owns one unspent note. The vault
-   [checks the proof and pays $10](https://stellar.expert/explorer/testnet/tx/3df92ac6c14a849fae714206e8c1e3e8b15b264bafcace72ef972c431fd37915)
+   [checks the proof and pays $10](https://stellar.expert/explorer/testnet/tx/ee701bb5724517ba9ee87e284d152fbcb9e1877b023222a8414f12b0b718dbbf)
    to a hidden account, a contract with a fresh key made for this market.
-3. The hidden account [bets](https://stellar.expert/explorer/testnet/tx/1b2298d84f97c7ab6ce48719589c94c50ed357e3abb60bad66bbc934f367f148),
+3. The hidden account [bets](https://stellar.expert/explorer/testnet/tx/a28bfb28e630273db3701ab3b5bdd15f9c9ff973882b021ce6974a6a253715c1),
    approved by an ML-DSA-44 signature of 2,420 bytes. The wallet from step 1 appears nowhere in it.
 
 Our relayer sent step 2. Step 3 came from a small account made for this market, and the relayer paid its fee.
