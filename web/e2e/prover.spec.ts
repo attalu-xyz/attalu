@@ -144,7 +144,7 @@ test("randomness is crypto.getRandomValues; memory, and time on a 4x slower CPU"
 
   const fast = await prove(RUNS);
   expect(fast.draws).toBeGreaterThanOrEqual(RUNS);
-  expect(fast.without).toContain("entropy");
+  expect(fast.without).toContain("no system randomness");
   report("page", fast.times);
   console.log(`peak wasm memory ${fast.mib.toFixed(1)} MiB`);
 
