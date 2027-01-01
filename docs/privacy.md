@@ -26,9 +26,11 @@ The app has no server, but it asks an RPC node, and that node can learn much mor
   accounts from the same place, so it can tie them together.
 - It is asked whether each of your unspent notes is spent. When one of them is spent later, it knows that the
   note was yours.
-- It is asked about your hidden accounts, the portfolio about all of them together.
-- The vault screen asks for the balance of your connected wallet, to show what you can deposit. The market and
-  portfolio screens do not, in private mode.
+- It is asked about your hidden accounts, the portfolio about all of them together, with the one that notes are
+  taken out through.
+- The vault screen asks for the balance of your connected wallet, to show what you can deposit. In private
+  mode it asks only after you press **Check my wallet's balance**, and the node can tie that to the rest. The
+  market and portfolio screens do not ask, in private mode.
 
 A VPN or Tor hides your IP address, not the timing of these requests. Your own node closes these leaks.
 
@@ -48,7 +50,12 @@ just before its first move. **Paying these fees on mainnet is not solved.**
 Money sent from a hidden account to an address people know as yours tells them the bet was yours. Sending
 several hidden accounts to one address ties those bets to each other.
 
+Notes taken out without a bet all go through one hidden account, which never bets. Everybody sees the vault pay it
+and it pay each address, so these payments are tied to each other, and to you if one goes to your known wallet. The
+chain does not tie them to your bets, unless both pay one address. Taking out soon after depositing, or the same
+number of notes, is easy to guess.
+
 **This device**
 
-The recovery phrase is stored in this browser as plain text, with a note of moves not yet finished. Anyone who
+The vault key is stored in this browser as plain text, with a note of moves not yet finished. Anyone who
 can read it can take the money and see every private bet.

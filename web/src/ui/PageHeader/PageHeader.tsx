@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
+import { BRAND } from "../brand";
 import styles from "./PageHeader.module.css";
 
 interface Props {
@@ -10,9 +11,12 @@ interface Props {
 
 /** The top of every screen: the dusty noon sky, which private mode turns into the moon's shadow. */
 export function PageHeader({ title, lead, children }: Props) {
+  // Here, not in the shell: a title that arrives with the data (a market's question) reaches the tab too.
+  useEffect(() => {
+    document.title = `${title} · ${BRAND}`;
+  }, [title]);
   return (
     <div className={styles.field}>
-      <span className={styles.disc} aria-hidden="true" />
       <div className={`wrap ${styles.inner}`}>
         <h1 tabIndex={-1}>{title}</h1>
         {lead && <p className={styles.lead}>{lead}</p>}

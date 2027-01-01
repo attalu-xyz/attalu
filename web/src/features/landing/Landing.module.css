@@ -126,20 +126,6 @@
   text-underline-offset: 0.15em;
 }
 
-.truths {
-  justify-self: stretch;
-  margin: 0;
-  padding: 0;
-  border-top: 2px solid var(--ink);
-  list-style: none;
-  font-size: var(--text-l);
-  font-weight: 600;
-}
-.truths li {
-  padding-block: var(--s3);
-  border-bottom: 1px solid var(--line);
-}
-
 @media (max-width: 48rem) {
   .split,
   .road {

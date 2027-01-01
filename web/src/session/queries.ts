@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import type { NewMarket, Order, Side, Signer } from "../exchange/exchange";
-import type { FundStep } from "../vault/vault";
+import { EXIT, type FundStep } from "../vault/vault";
 import { explain, NotReady } from "./refusals";
 import { type Services, useServices } from "./services";
 import type { Session } from "./session";
@@ -69,23 +69,40 @@ export function useVault() {
     queryFn: async () => ({
       crowd: await vault.crowd(),
       notes: await vault.notes(),
-      /** Whether the recovery phrase was saved: no deposit before that. */
+      /** Whether a copy of the vault key was kept: no deposit before that. */
       saved: recovery.isSaved(),
+      /** Address of the hidden account notes are taken out through: another key has another one. */
+      exit: recovery.exists() ? (await vault.account(EXIT)).address : null,
     }),
   });
 }
 
 /**
  * Dollars in the connected wallet, which deposits are paid from; null without one. Only for the
- * deposit form: read beside a private bet, it would show the network whose bet that is.
+ * deposit form: read beside a private bet, it would show the network whose bet that is. So in
+ * private mode it is `held`, with no `data`, until `asked`.
  */
-export function useWalletDollars() {
+export function useWalletDollars(asked = false) {
   const { exchange } = useServices();
-  const { wallet } = useSession();
-  return useQuery({
+  const { mode, wallet } = useSession();
+  const held = mode === "private" && wallet !== null;
+  const enabled = !held || asked;
+  const query = useQuery({
     queryKey: ["wallet", wallet?.address],
     queryFn: async () => (wallet ? (await exchange.account(wallet.address)).wallet : null),
+    enabled,
   });
+  return {
+    held,
+    // What public mode left in the cache is not the balance while held.
+    data: enabled ? query.data : undefined,
+    isError: enabled && query.isError,
+    isFetching: query.isFetching,
+    // `refetch` reads even a disabled query.
+    refetch: async () => {
+      if (enabled) await query.refetch();
+    },
+  };
 }
 
 export function useIsAdmin(): boolean {
@@ -107,7 +124,7 @@ function actions({ exchange, vault, recovery, testDollars }: Services, session: 
     return hidden;
   };
   const saved = () => {
-    if (!recovery.isSaved()) throw new NotReady("Save your recovery phrase first.");
+    if (!recovery.isSaved()) throw new NotReady("Keep a copy of your vault key first.");
   };
 
   return {
@@ -133,7 +150,9 @@ function actions({ exchange, vault, recovery, testDollars }: Services, session: 
         return exchange.withdraw(wallet(), wallet().address);
       }
       if (!to) throw new NotReady("Say which address should get the money.");
-      return exchange.withdraw(await signer(marketId), to);
+      // Nobody's wallet stands for this one, whatever the mode.
+      const from = marketId === EXIT ? await vault.account(EXIT) : await signer(marketId);
+      return exchange.withdraw(from, to);
     },
     resolve: async (marketId: number, result: Side) => exchange.resolve(wallet(), marketId, result),
     deposit: async (count: number) => {
@@ -151,7 +170,7 @@ function actions({ exchange, vault, recovery, testDollars }: Services, session: 
       try {
         recovery.restore(phrase);
       } catch {
-        throw new NotReady("Those words are not a recovery phrase. Check the spelling and the order.");
+        throw new NotReady("That is not a vault key. Check the spelling and the order of the words.");
       }
     },
   };

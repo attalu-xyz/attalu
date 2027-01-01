@@ -1,9 +1,11 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DOLLAR, type Signer } from "../exchange/exchange";
 import { memoryExchange } from "../exchange/memory";
 import { localRecovery, memoryVault } from "../vault/memory";
+import { EXIT } from "../vault/vault";
 import { useAccount, useAccounts, useAction, useIsAdmin, useVault, useWalletDollars } from "./queries";
 import { SessionProvider } from "./SessionProvider";
 import { type Services, ServicesProvider } from "./services";
@@ -118,7 +120,7 @@ describe("session and hooks", () => {
     expect((await act(() => result.current.open.run({} as never))).ok).toBe(false);
     expect((await act(() => result.current.withdraw.run(null))).ok).toBe(false);
     expect(await act(() => result.current.deposit.run(1))).toMatchObject({
-      words: "Save your recovery phrase first.",
+      words: "Keep a copy of your vault key first.",
     });
 
     services.recovery.phrase();
@@ -139,10 +141,56 @@ describe("session and hooks", () => {
     expect((await services.exchange.account("GFRESH")).wallet).toBe(8n * DOLLAR);
   });
 
-  it("explains a wrong recovery phrase", async () => {
+  it("takes notes out without a bet, also in public mode, and lists what was not sent on", async () => {
+    services.recovery.phrase();
+    const { result, rerender } = app();
+    await act(() => result.current.confirm.run());
+    await act(() => result.current.deposit.run(3));
+    await act(() => result.current.fund.run(EXIT, 2, () => {}));
+    expect((await act(() => result.current.withdraw.run(EXIT))).ok).toBe(false);
+    // The page was left between the two steps: the private portfolio has the money.
+    expect(result.current.accounts.data).toMatchObject([{ address: "GME" }]);
+    mode = "private";
+    rerender();
+    await waitFor(() =>
+      expect(result.current.accounts.data).toMatchObject([
+        { marketId: EXIT, account: { balance: 20n * DOLLAR } },
+      ]),
+    );
+    mode = "public";
+    rerender();
+    expect(await act(() => result.current.withdraw.run(EXIT, "GFRESH"))).toEqual({
+      ok: true,
+      value: 20n * DOLLAR,
+    });
+    expect(await services.vault.notes()).toBe(1);
+  });
+
+  it("reads the wallet's balance in private mode only when asked", async () => {
+    mode = "private";
+    const account = vi.spyOn(services.exchange, "account");
+    const hook = renderHook(
+      (asked: boolean) => ({ dollars: useWalletDollars(asked), client: useQueryClient() }),
+      { wrapper, initialProps: false },
+    );
+    await act(async () => {
+      await hook.result.current.client.invalidateQueries();
+      await hook.result.current.dollars.refetch();
+    });
+    expect(account).not.toHaveBeenCalled();
+    hook.rerender(true);
+    await waitFor(() => expect(hook.result.current.dollars.data).toBe(100n * DOLLAR));
+    expect(account).toHaveBeenCalledWith("GME");
+
+    // What was read is not shown once held again.
+    hook.rerender(false);
+    expect(hook.result.current.dollars.data).toBeUndefined();
+  });
+
+  it("explains a wrong vault key", async () => {
     const { result } = app();
     expect(await act(() => result.current.restore.run("no such words"))).toMatchObject({
-      words: "Those words are not a recovery phrase. Check the spelling and the order.",
+      words: "That is not a vault key. Check the spelling and the order of the words.",
     });
   });
 

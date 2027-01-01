@@ -1,0 +1,149 @@
+.docs {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s7);
+  padding-top: var(--s6);
+}
+.turn {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.turn a {
+  display: grid;
+  min-height: var(--target);
+  font-weight: 600;
+}
+.turn span {
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  font-weight: 500;
+}
+.next {
+  margin-left: auto;
+  text-align: right;
+}
+.list {
+  position: sticky;
+  top: var(--s4);
+}
+.list ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  padding-inline: var(--s3);
+  border-left: 3px solid var(--line);
+  color: var(--ink-soft);
+  font-weight: 600;
+  text-decoration: none;
+}
+.list a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.list a[aria-current="page"] {
+  border-color: var(--ink);
+  background: var(--raised);
+  color: var(--ink);
+}
+.column {
+  display: grid;
+  gap: var(--s7);
+  max-width: 42rem;
+  min-width: 0;
+}
+.text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  overflow-wrap: break-word;
+}
+.text :is(h2, h3) {
+  scroll-margin-top: var(--s4);
+}
+.text h2 {
+  margin-top: var(--s5);
+}
+.text h3 {
+  margin-top: var(--s3);
+}
+.text > :first-child {
+  margin-top: 0;
+}
+.text :is(h2, h3) > a[href] {
+  text-decoration: none;
+}
+.text :is(h2, h3) > a[href]:hover {
+  text-decoration: underline;
+}
+.text :is(ul, ol) {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding-left: var(--s5);
+}
+.text blockquote {
+  margin: 0;
+  padding: var(--s4);
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+.text code {
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+.text :global(.scroll) {
+  overflow-x: auto;
+}
+.text table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-s);
+}
+.text :is(th, td) {
+  padding: var(--s2) var(--s3) var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+/* Three columns need room; on a phone the table scrolls instead of squeezing them. */
+.text table:has(th:nth-child(3)) {
+  min-width: 34rem;
+}
+/* A signature or an address stays readable; the table scrolls instead of chopping it. */
+.text td:first-child {
+  min-width: 11rem;
+}
+/* Phones: the list is a few wrapped links above the text. */
+@media (max-width: 56rem) {
+  .docs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s5);
+    padding-top: var(--s4);
+  }
+  .list {
+    position: static;
+  }
+  .list ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+  .list a {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .list a[aria-current="page"] {
+    border-color: var(--ink);
+  }
+}

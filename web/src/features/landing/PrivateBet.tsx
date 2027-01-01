@@ -6,7 +6,10 @@ const STEPS = [
   ["Deposit", "Put $10 notes into the vault from your wallet. Everybody can see that you did."],
   ["Prove", "Your browser proves that you own one unspent note, without saying which one."],
   ["Bet", "The vault pays $10 to a fresh account made for this one market. That account bets."],
-  ["Withdraw", "Later, send the money to any address. One that people know is yours gives you away."],
+  [
+    "Withdraw",
+    "Later, send the money to an address that can hold it. One that people know is yours gives you away.",
+  ],
 ] as const;
 
 export function PrivateBet() {

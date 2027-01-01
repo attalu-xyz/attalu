@@ -13,7 +13,7 @@ shared vault, so the chain shows the bet but not whose it is.
 1. **Deposit** $10 notes into the vault from your wallet. Everybody can see that you did.
 2. **Prove**, in your browser, that you own one unspent note, without saying which one.
 3. **The vault pays** $10 to a hidden account, a fresh key made for this one market.
-4. **Bet** with the hidden account. Later, withdraw to any address.
+4. **Bet** with the hidden account. Later, withdraw to any address that can hold the dollar.
 
 The proof uses only hash functions and needs no trusted setup. It is about 41 KB, takes a few seconds or less to
 make in the browser, and costs about 161M of the 400M CPU instructions a Stellar transaction may use to check.
@@ -67,12 +67,15 @@ The wallet signs what you do in public. Hidden accounts sign inside the app, and
 |---|---|
 | `contracts/market` | Markets, order book, payouts |
 | `contracts/vault` | Takes $10 notes, pays hidden accounts |
-| `contracts/verifier` | Checks the vault's proof on chain |
+| `contracts/verifier` | Checks the proof; a library compiled into the vault |
 | `contracts/faucet` | Hands out test dollars |
 | `prover` | Makes the proof that `verifier` checks, natively or as WebAssembly |
 | `web` | The app. No server of ours: it talks to a Stellar RPC node |
 | `scripts` | The local network, and the deployment on the test network |
 | `sim` | Attack simulation of a parked design, settling disputes by staking |
+
+The docs for users are in [docs/guide](docs/guide/start.md), and the app shows them at `/docs`. A change in behaviour
+updates them in the same commit.
 
 Words we use: [GLOSSARY.md](GLOSSARY.md). Why things are the way they are: [docs/adr](docs/adr).
 

@@ -29,7 +29,7 @@ for (const width of [390, 1280]) {
 }
 
 test("the eclipse does not run on load, ends clean and leaves the page clickable", async ({ page }) => {
-  await page.goto("/?demo");
+  await page.goto("/markets?demo");
   await expect(html(page)).toHaveAttribute("data-mode", "public");
   await expect(leftovers(page)).toHaveCount(0);
   await toggle(page).click();
@@ -44,10 +44,65 @@ test("the eclipse does not run on load, ends clean and leaves the page clickable
   await expect(leftovers(page)).toHaveCount(0);
 });
 
+test("the second night falls like the first: the day page stays until the shadow reaches it", async ({
+  page,
+}) => {
+  await page.goto("/markets?demo");
+  for (let flip = 0; flip < 5; flip++) {
+    // Just after the start, whatever lies outside the shadow must still be the old page.
+    const old = await toggle(page).evaluate(async (button: HTMLButtonElement) => {
+      const start = document.startViewTransition;
+      const seen = new Promise<{ clip: string; filter: string }>((resolve) => {
+        document.startViewTransition = (update) => {
+          const transition = start.call(document, update);
+          transition.ready.then(() =>
+            requestAnimationFrame(() => {
+              const style = getComputedStyle(document.documentElement, "::view-transition-old(root)");
+              resolve({ clip: style.clipPath, filter: style.filter });
+            }),
+          );
+          return transition;
+        };
+      });
+      button.click();
+      const result = await seen;
+      document.startViewTransition = start;
+      return result;
+    });
+    const radius = old.clip === "none" ? Number.POSITIVE_INFINITY : Number.parseFloat(old.clip.slice(7));
+    expect(radius, `flip ${flip}`).toBeGreaterThan(800);
+    await expect(leftovers(page)).toHaveCount(0);
+  }
+});
+
+for (const width of [320, 360, 390, 1280]) {
+  test(`a flip moves nothing in the header at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const boxes = () =>
+      page.locator("header :is(a, button)").evaluateAll((all) =>
+        all.map((x) => {
+          const { x: left, y, width, height } = x.getBoundingClientRect();
+          return [left, y, width, height].map(Math.round);
+        }),
+      );
+    for (const path of ["/markets?demo", "/vault?demo"]) {
+      await page.goto(path);
+      await expect(page.locator("h1")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const day = await boxes();
+      await toggle(page).click();
+      await expect(toggle(page)).toBeChecked();
+      expect(await boxes(), path).toEqual(day);
+      await toggle(page).click();
+    }
+  });
+}
+
 test("fast double flips end in the last choice", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/?demo");
+  await page.goto("/markets?demo");
   await toggle(page).waitFor();
   // Both in one task, then one in the middle of the sweep.
   await toggle(page).evaluate((button: HTMLButtonElement) => {
@@ -71,7 +126,7 @@ test("fast double flips end in the last choice", async ({ page }) => {
 
 test("reduced motion cross-fades without a shadow", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/?demo");
+  await page.goto("/markets?demo");
   await toggle(page).click();
   await expect(html(page)).toHaveAttribute("data-mode", "private");
   await expect(leftovers(page)).toHaveCount(0);
@@ -79,14 +134,14 @@ test("reduced motion cross-fades without a shadow", async ({ page }) => {
 
 test("without view transitions the mode still changes and the veil goes away", async ({ page }) => {
   await page.addInitScript(() => Object.assign(document, { startViewTransition: undefined }));
-  await page.goto("/?demo");
+  await page.goto("/markets?demo");
   await toggle(page).click();
   await expect(html(page)).toHaveAttribute("data-mode", "private");
   await expect(leftovers(page)).toHaveCount(0);
 });
 
 test("keyboard alone: skip, move, flip, and the dialog gives focus back", async ({ page }) => {
-  await page.goto("/?demo");
+  await page.goto("/markets?demo");
   await toggle(page).waitFor();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
@@ -113,11 +168,27 @@ test("keyboard alone: skip, move, flip, and the dialog gives focus back", async 
   await expect(page.getByRole("radio", { name: "No" })).toBeChecked();
 });
 
-test("no sideways scroll at 360px", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ["/markets?demo", "/kit?demo", "/nowhere?demo"]) {
-    await page.goto(path);
-    await expect(page.locator("h1")).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360);
-  }
+for (const width of [320, 360, 390]) {
+  test(`at ${width}px the sun has its name and nothing scrolls sideways`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    for (const path of ["/markets?demo", "/kit?demo", "/nowhere?demo"]) {
+      await page.goto(path);
+      await expect(page.locator("h1")).toBeVisible();
+      await expect(toggle(page).getByText("Private", { exact: true })).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(
+        width,
+      );
+    }
+  });
+}
+
+test("the tab is named after the screen, on a direct load and after a click", async ({ page }) => {
+  await page.goto("/markets?demo");
+  await expect(page).toHaveTitle("Markets · Totality");
+  const link = page.getByRole("main").getByRole("heading", { level: 2 }).first().getByRole("link");
+  const question = await link.innerText();
+  await link.click();
+  await expect(page).toHaveTitle(`${question} · Totality`);
+  await page.reload();
+  await expect(page).toHaveTitle(`${question} · Totality`);
 });

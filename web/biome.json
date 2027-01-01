@@ -32,5 +32,134 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/features/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../*/**", "!../../**", "../../app/**", "../../features/**"],
+                    "message": "A feature imports neither app nor another feature. Move what they share to a lower layer."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/mode/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/app/**", "**/features/**"],
+                    "message": "Imports point one way: app, features, mode, session, vault, exchange. Anyone may import ui."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/session/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/app/**", "**/features/**", "**/mode/**"],
+                    "message": "Imports point one way: app, features, mode, session, vault, exchange. Anyone may import ui."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/vault/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/app/**", "**/features/**", "**/mode/**", "**/session/**"],
+                    "message": "Imports point one way: app, features, mode, session, vault, exchange. Anyone may import ui."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/exchange/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/app/**", "**/features/**", "**/mode/**", "**/session/**", "**/vault/**"],
+                    "message": "Imports point one way: app, features, mode, session, vault, exchange. Anyone may import ui."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/ui/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/app/**",
+                      "**/features/**",
+                      "**/mode/**",
+                      "**/session/**",
+                      "**/vault/**",
+                      "**/exchange/**"
+                    ],
+                    "message": "ui knows only strings and numbers."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

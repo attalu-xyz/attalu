@@ -4,6 +4,7 @@ import { Button } from "../../ui/Button/Button";
 import { dollars } from "../../ui/format";
 import { Notice } from "../../ui/Notice/Notice";
 import { toast } from "../../ui/Toaster/toast";
+import { EXIT } from "../../vault/vault";
 import type { Waiting } from "./money";
 import styles from "./Portfolio.module.css";
 import { SendOut } from "./SendOut";
@@ -33,6 +34,8 @@ export function WaitingRow({ item, onDone }: { item: Waiting; onDone: () => void
       <div className={styles.what}>
         {item.marketId === null ? (
           <span>Your balance in the market, free to bet or withdraw.</span>
+        ) : item.marketId === EXIT ? (
+          <span>Taken out of the vault, not sent to an address yet.</span>
         ) : (
           <>
             <Link to={`/m/${item.marketId}`} className={styles.question}>

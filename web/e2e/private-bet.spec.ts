@@ -17,7 +17,9 @@ import { chainExchange } from "../src/exchange/chain";
 import { DOLLAR } from "../src/exchange/exchange";
 import { keySigner } from "../src/vault/chain";
 import { keysOf } from "../src/vault/recovery";
+import { EXIT } from "../src/vault/vault";
 import { network, shortOf, standInWallet } from "./network";
+import { firstDeposit, showBalance } from "./vault-key";
 
 const { passphrase: NET, rpcUrl, friendbot, vaultId, marketId, tokenId } = network;
 /** How long the market stays open, long enough for three bets. */
@@ -137,12 +139,15 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
     expect(p.getByText(`${n} ${n === 1 ? "note" : "notes"} left, $${n * 10}.00`)).toBeVisible({
       timeout: 60_000,
     });
-  async function deposit(dollars: number, notes: number) {
+  const press = async (dollars: number): Promise<void> =>
+    page.getByRole("button", { name: `Deposit $${dollars}`, exact: true }).click();
+  async function deposit(dollars: number, notes: number, send = press) {
     await page.goto("/vault");
     const connect = page.getByRole("button", { name: "Connect wallet" });
     const amount = page.getByRole("textbox", { name: "Amount" });
     // Only the first time: a reload comes back to the same wallet.
-    await expect(connect.or(amount)).toBeVisible();
+    const ask = page.getByRole("button", { name: "Check my wallet's balance" });
+    await expect(connect.or(amount).or(ask)).toBeVisible();
     if (await connect.isVisible()) {
       await connect.click();
       await page.getByRole("button", { name: "xBull" }).click();
@@ -150,38 +155,29 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
     // Private mode keeps the address off the screen.
     const connected = (await toggle(page).isChecked()) ? "Wallet" : shortOf(wallet);
     await expect(page.getByRole("button", { name: connected, exact: true })).toBeVisible();
+    await showBalance(page, amount);
     await amount.fill(String(dollars));
     await amount.blur();
     await time(`deposit $${dollars}`, async () => {
-      await page.getByRole("button", { name: `Deposit $${dollars}` }).click();
+      await send(dollars);
       await notesLeft(page, notes);
     });
   }
 
-  // Deposit, after saving the phrase.
+  // The first deposit makes the vault key.
   watch(page);
   await standInWallet(page, wallet);
-  await page.goto("/vault");
-  await page.getByRole("button", { name: "Show recovery phrase" }).click();
-  const listed = page.getByRole("list", { name: "Your recovery phrase" }).locator("li");
-  await expect(listed).toHaveCount(12);
-  const words = await listed.allInnerTexts();
-  await page.getByRole("button", { name: "I wrote it down" }).click();
-  for (const group of await page.getByRole("group", { name: /^Word / }).all()) {
-    const n = Number((await group.locator("legend").innerText()).replace("Word ", ""));
-    await group.getByRole("radio", { name: words[n - 1], exact: true }).focus();
-    await page.keyboard.press("Space");
-  }
-  await page.getByRole("button", { name: "Confirm the words" }).click();
-  await expect(page.getByText("Saved. These words")).toBeVisible();
+  let words: string[] = [];
+  await deposit(20, 2, async (dollars) => {
+    words = await firstDeposit(page, dollars);
+  });
+  expect(words).toHaveLength(12);
   const phrase = words.join(" ");
   const keys = keysOf(phrase, NET, vaultId);
   const hidden = Keypair.fromRawEd25519Seed(keys.accountSeed(market) as Buffer).publicKey();
   const of = (who: string) => exchange.account(who);
   const tickets = async (who: string) =>
     (await of(who)).positions.find((p) => p.marketId === market)?.yes ?? 0;
-
-  await deposit(20, 2);
 
   // One note, one bet.
   async function order(dollars: number) {
@@ -248,10 +244,10 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   const again = await fresh.newPage();
   watch(again);
   await again.goto("/vault");
-  await again.getByText("Use a recovery phrase you already have").click();
-  await again.getByRole("textbox", { name: "Recovery phrase" }).fill(phrase);
+  await again.getByRole("button", { name: "I already have a key" }).click();
+  await again.getByRole("textbox", { name: "Or type its words" }).fill(phrase);
   await time("restore: find the notes", async () => {
-    await again.getByRole("button", { name: "Restore from this phrase" }).click();
+    await again.getByRole("button", { name: "Open the vault" }).click();
     await notesLeft(again, 1);
   });
   await toggle(again).click();
@@ -275,10 +271,29 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   await expect
     .poll(async () => (await of(payout.publicKey())).wallet, { timeout: 60_000 })
     .toBe((DOLLAR * 796n) / 10n);
+
+  // The last note comes out without a bet. The first address has no account, so the money waits for another.
+  await again.goto("/vault");
+  await again.getByRole("button", { name: "Take money out" }).click();
+  await again.getByRole("textbox", { name: "Address" }).fill(Keypair.random().publicKey());
+  await again.getByRole("button", { name: "Take out $10" }).click();
+  await expect(again.getByText("That address cannot receive these dollars.")).toBeVisible({
+    timeout: 90_000,
+  });
+  await again.goto("/portfolio");
+  await expect(again.getByText("Taken out of the vault, not sent to an address yet.")).toBeVisible({
+    timeout: 90_000,
+  });
+  await again.getByRole("button", { name: "Withdraw $10.00" }).click();
+  await again.getByRole("textbox", { name: "Address" }).fill(payout.publicKey());
+  await again.getByRole("button", { name: "Send $10.00" }).click();
+  await expect
+    .poll(async () => (await of(payout.publicKey())).wallet, { timeout: 60_000 })
+    .toBe((DOLLAR * 896n) / 10n);
   await fresh.close();
 
   // Nothing the browser sent names the wallet together with a hidden account.
-  const everyHidden = (await exchange.markets()).map(({ id }) =>
+  const everyHidden = [EXIT, ...(await exchange.markets()).map(({ id }) => id)].map((id) =>
     Keypair.fromRawEd25519Seed(keys.accountSeed(id) as Buffer).publicKey(),
   );
   for (const request of requests) {

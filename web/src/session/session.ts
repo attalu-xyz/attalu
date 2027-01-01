@@ -11,6 +11,6 @@ export interface Session {
   disconnect(): void;
   /** Public: the wallet. Private: the hidden account of that market. Null if there is none yet. */
   signerFor(marketId: number): Promise<Signer | null>;
-  /** Addresses whose money the portfolio shows in this mode, with the market each is bound to, if any. */
+  /** Addresses whose money the portfolio shows in this mode, with the market each is bound to, if any, or `EXIT`. */
   accounts(): Promise<{ address: string; marketId: number | null }[]>;
 }

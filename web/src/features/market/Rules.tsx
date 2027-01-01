@@ -8,7 +8,8 @@ export function Rules({ market }: { market: Market }) {
     <section aria-labelledby="rules">
       <h2 id="rules">Rules</h2>
       <p className={styles.rules}>{market.rules}</p>
-      <p>In every other case NO wins.</p>
+      {/* Rules written in the app say so themselves. */}
+      {!market.rules.includes("NO wins") && <p>In every other case NO wins.</p>}
       <dl className={styles.facts}>
         <dt>Source</dt>
         <dd>{market.source}</dd>

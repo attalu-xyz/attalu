@@ -8,15 +8,15 @@ import { Crowd } from "./Crowd";
 import { Deposit } from "./Deposit";
 import { How } from "./How";
 import { Notes } from "./Notes";
-import { Phrase } from "./Phrase";
-import { Restore } from "./Restore";
+import { TakeOut } from "./TakeOut";
 import styles from "./Vault.module.css";
+import { VaultKey } from "./VaultKey";
 
 export function VaultScreen() {
   const vault = useVault();
-  const wallet = useWalletDollars();
-  // A restored phrase must not leave the old one on screen.
-  const [restores, setRestores] = useState(0);
+  /** Private mode: the person asked to deposit, for as long as this screen is open. */
+  const [asked, setAsked] = useState(false);
+  const wallet = useWalletDollars(asked);
   const data = vault.data;
   const failed = vault.isError || wallet.isError;
 
@@ -24,7 +24,6 @@ export function VaultScreen() {
     <>
       <PageHeader title="Vault" lead="Pay for a bet without showing which depositor paid." />
       <div className={`wrap ${styles.page}`}>
-        <How />
         {failed && (
           <Notice
             kind="problem"
@@ -42,15 +41,24 @@ export function VaultScreen() {
           <div className={styles.columns}>
             <div className={styles.column}>
               <Notes notes={data.notes} />
-              <Phrase key={restores} saved={data.saved} />
-              {wallet.data !== undefined && <Deposit wallet={wallet.data} saved={data.saved} />}
-              <Restore saved={data.saved} notes={data.notes} onRestored={() => setRestores((n) => n + 1)} />
+              {(wallet.held || wallet.data !== undefined) && (
+                <Deposit
+                  wallet={wallet.data}
+                  saved={data.saved}
+                  asking={wallet.isFetching}
+                  onAsk={() => (asked ? wallet.refetch() : setAsked(true))}
+                />
+              )}
+              {/* A run stopped with one key must not go on with another key's notes. */}
+              <TakeOut key={data.exit} notes={data.notes} />
+              <VaultKey saved={data.saved} notes={data.notes} />
             </div>
             <Crowd deposits={data.crowd} />
           </div>
         ) : (
           !failed && <Skeleton lines={6} />
         )}
+        <How />
       </div>
     </>
   );

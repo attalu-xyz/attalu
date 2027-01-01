@@ -98,7 +98,7 @@ export function Kit() {
             The size, time and price of the bet are public.
           </Notice>
           <Notice kind="warning" title="Hiding is weak">
-            Only 12 deposits to hide among.
+            Only 12 deposits ever made, yours included.
           </Notice>
           <Notice
             kind="problem"

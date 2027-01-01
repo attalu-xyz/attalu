@@ -9,6 +9,9 @@
   align-items: center;
   gap: var(--s6);
 }
+.how h2 {
+  grid-column: 1 / -1;
+}
 .lines {
   display: grid;
   gap: var(--s4);
@@ -37,12 +40,6 @@
 .block > :not(button, h2) {
   justify-self: stretch;
 }
-.block h2:focus {
-  outline: none;
-}
-.block h2:focus-visible {
-  outline: 3px solid var(--focus);
-}
 .figure {
   font-size: var(--text-xxl);
   font-weight: 800;
@@ -67,27 +64,33 @@
   font-size: var(--text-l);
   font-weight: 600;
 }
-.question {
-  display: grid;
-  gap: var(--s1);
-  font-weight: 600;
-}
 .buttons {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s3);
 }
-.restore summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--target);
+.file {
+  display: grid;
+  gap: var(--s2);
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
 }
-.restore form {
-  padding-top: var(--s3);
+.file input {
+  max-width: 100%;
+  min-height: var(--target);
+  font: inherit;
+  font-weight: 400;
+}
+.file input::file-selector-button {
+  min-height: var(--target);
+  margin-right: var(--s3);
+  padding: var(--s2) var(--s4);
+  border: 2px solid currentColor;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 @media (max-width: 48rem) {
   .how,

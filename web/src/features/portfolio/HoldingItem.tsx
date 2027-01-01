@@ -23,9 +23,9 @@ function LineRow({ line, resolved }: { line: Line; resolved: boolean }) {
       ) : (
         <>
           <span>
-            {line.sellsFor === null || line.bid === null
+            {line.bid === null
               ? "Nobody is buying these right now."
-              : `Sells now for ${dollars(line.sellsFor)} at ${cents(line.bid)}.`}
+              : `Best offer now: ${cents(line.bid)} a ticket.`}
           </span>
           <span className={styles.soft}>
             Pays {dollars(line.paysIfRight)} if {name} wins.

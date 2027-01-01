@@ -2,7 +2,7 @@ import { useMode } from "../../mode/ModeProvider";
 import { Either } from "./Either";
 import styles from "./Hero.module.css";
 
-/** The sun is the other mode switch: the eclipse starts from its middle. */
+/** The mode switch of the landing page: the eclipse starts from its middle. */
 export function Sun() {
   const { flip } = useMode();
   return (

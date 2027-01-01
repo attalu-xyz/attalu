@@ -1,7 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
-const toggle = (page: Page) => page.getByRole("switch", { name: "Private" });
 const html = (page: Page) => page.locator("html");
 const settled = (page: Page) => expect(page.locator(".corona, .veil, html[data-eclipse]")).toHaveCount(0);
 const cover = (page: Page) => page.getByRole("button", { name: "Cover the sun" });
@@ -42,7 +41,6 @@ test("the sun flips the mode by mouse and by keyboard, and the story follows wit
   await cover(page).click();
   await expect(html(page)).toHaveAttribute("data-mode", "private");
   await settled(page);
-  await expect(toggle(page)).toBeChecked();
   await expect(headline(page, "It doesn't see you.")).toBeVisible();
   await expect(example(page).getByText("GBXQ…F3KD")).toBeHidden();
   await expect(example(page).getByText("GC7R…4KQM")).toBeVisible();
@@ -55,6 +53,24 @@ test("the sun flips the mode by mouse and by keyboard, and the story follows wit
   await expect(cover(page)).toBeFocused();
   await page.keyboard.press("Space");
   await expect(html(page)).toHaveAttribute("data-mode", "private");
+});
+
+test("no wallet and no second switch on this page, both on the next", async ({ page }) => {
+  await page.goto("/?demo");
+  await loaded(page);
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("button")).toHaveCount(0);
+  await expect(header.getByRole("switch")).toHaveCount(0);
+  await page.getByRole("link", { name: "See the markets" }).click();
+  await expect(header.getByRole("switch", { name: "Private" })).toBeVisible();
+  await expect(header.getByRole("button")).toHaveCount(1);
+});
+
+test("what is only true before mainnet is said once, in the bar on top", async ({ page }) => {
+  await page.goto("/?demo");
+  await loaded(page);
+  await expect(page.getByText(/test money|audited|pretend|admin/i)).toHaveCount(1);
+  await expect(page.getByRole("banner").getByText("Demo: pretend money")).toBeVisible();
 });
 
 test("links lead to the markets, a market and the vault, and the brand back", async ({ page }) => {
@@ -100,7 +116,7 @@ test("no sideways scroll at 360px", async ({ page }) => {
   await loaded(page);
   for (const mode of ["public", "private"]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth), mode).toBeLessThanOrEqual(360);
-    await toggle(page).click();
+    if (mode === "public") await cover(page).click();
     await settled(page);
   }
 });
