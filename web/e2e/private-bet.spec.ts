@@ -212,7 +212,7 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   expect([await tickets(hidden), await tickets(wallet.publicKey())]).toEqual([8, 0]);
   expect((await of(hidden)).balance).toBe((DOLLAR * 52n) / 10n);
 
-  // Two notes, the second request never arrives: "Try again" moves only that one.
+  // Two notes, and the second never arrives, however often the app sends it: "Try again" moves only that one.
   await deposit(40, 5);
   await order(20);
   await expect(go()).toHaveText("Move $20.00 and buy 33 YES for $19.80");
@@ -220,7 +220,9 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   await page.route(
     (url) => url.href.startsWith(rpcUrl),
     (route) =>
-      kind(route.request().postDataJSON()) === "spend" && ++spends === 2 ? route.abort() : route.fallback(),
+      kind(route.request().postDataJSON()) === "spend" && ++spends > 1 && spends < 6
+        ? route.abort()
+        : route.fallback(),
   );
   await go().click();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible({ timeout: 90_000 });
@@ -228,7 +230,7 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   await page.getByRole("button", { name: "Try again" }).click();
   await bought(33);
   await page.unrouteAll();
-  expect(spends).toBe(3);
+  expect(spends).toBe(6);
   expect([await tickets(hidden), (await of(hidden)).balance]).toEqual([41, (DOLLAR * 54n) / 10n]);
 
   // Reload as soon as the node has taken the first of two notes.
