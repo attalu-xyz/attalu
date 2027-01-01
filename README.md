@@ -60,7 +60,8 @@ Three transactions from our end-to-end test:
 
 These were sent before hidden accounts had ML-DSA keys: the one in step 3 still signed with Ed25519. Now a contract
 account approves the bet with an ML-DSA-44 signature of 2,420 bytes, and a small account made for this market sends it
-and pays the fee.
+and pays the fee. [This call to the market](https://stellar.expert/explorer/testnet/tx/b0896fb6cc3a1348ae48f8e52eea78385fa8e90dbb2143eaecb6e4f2628bf9b6), an
+empty withdrawal, was approved that way.
 
 The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructions that a transaction may use.
 
@@ -68,6 +69,7 @@ The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructi
 |---|---|
 | Market | [`CDFIH42MFNQTXR4XB7HJ2A7KIEH4J7AB4R2HKTSZEQH7G2VEXYFICQJZ`](https://stellar.expert/explorer/testnet/contract/CDFIH42MFNQTXR4XB7HJ2A7KIEH4J7AB4R2HKTSZEQH7G2VEXYFICQJZ) |
 | Vault | [`CDSLRKORWQAONNBWKU476GCPGHXB45I4N6AT5YXPIWPUG7V7PAROZK3Z`](https://stellar.expert/explorer/testnet/contract/CDSLRKORWQAONNBWKU476GCPGHXB45I4N6AT5YXPIWPUG7V7PAROZK3Z) |
+| Account | [`CDQTOQWGFTUITBHBI4VSRKM3QZ27GFZLXMHJIITYTEPMISDYLWSLAW5P`](https://stellar.expert/explorer/testnet/contract/CDQTOQWGFTUITBHBI4VSRKM3QZ27GFZLXMHJIITYTEPMISDYLWSLAW5P) |
 
 ## What is not finished
 
