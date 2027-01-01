@@ -1,4 +1,4 @@
-/** The wordmark's disc: the moon almost over the sun. */
+/** The wordmark's disc: the moon almost over the sun. public/icon.svg is the same, in the colours of day. */
 export function Mark() {
   return (
     <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
