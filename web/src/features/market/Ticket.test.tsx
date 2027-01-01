@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { DOLLAR, type Signer } from "../../exchange/exchange";
+import { DOLLAR, ExchangeError, type Signer } from "../../exchange/exchange";
 import { type MemoryExchange, memoryExchange } from "../../exchange/memory";
 import { SessionProvider } from "../../session/SessionProvider";
 import { type Services, ServicesProvider } from "../../session/services";
@@ -69,4 +69,42 @@ test("a public bet does not ask the network about the vault's notes", async () =
   render(app("public"));
   await screen.findByRole("button", { name: /Offer to buy/ });
   expect(notes).not.toHaveBeenCalled();
+});
+
+/** `exchange.place` waits for `release`, then does its work or fails with `failure`. */
+function holdPlace(failure?: Error) {
+  let release = () => {};
+  const held = new Promise<void>((go) => (release = go));
+  const real = exchange.place;
+  const place = vi.spyOn(exchange, "place").mockImplementation(async (...args) => {
+    await held;
+    if (failure) throw failure;
+    return real(...args);
+  });
+  return { place, release };
+}
+
+test("a bet goes on while its screen is closed, and cannot be sent twice", async () => {
+  const { place, release } = holdPlace();
+  const { rerender } = render(app("public"));
+  (await screen.findByRole("button", { name: "Offer to buy 20 YES at 50¢" })).click();
+  rerender(app("public", false));
+  rerender(app("public"));
+  expect(await screen.findByText("Buy 20 YES at 50¢")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Offer to buy/ })).toBeNull();
+  release();
+  await screen.findByText("Your order for 20 YES is waiting in the book");
+  expect(place).toHaveBeenCalledTimes(1);
+});
+
+test("a bet that fails while its screen is closed says so on return", async () => {
+  const { release } = holdPlace(new ExchangeError("price-full"));
+  const { rerender } = render(app("public"));
+  (await screen.findByRole("button", { name: "Offer to buy 20 YES at 50¢" })).click();
+  rerender(app("public", false));
+  release();
+  await vi.waitFor(() => expect(exchange.place).toHaveBeenCalled());
+  await new Promise((done) => setTimeout(done, 10));
+  rerender(app("public"));
+  expect(await screen.findByText(/No more orders fit at this price/)).toBeTruthy();
 });

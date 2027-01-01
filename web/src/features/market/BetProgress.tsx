@@ -12,7 +12,7 @@ export function BetProgress({ bet, run, onSmaller }: { bet: Bet; run: Run; onSma
   const retry = run.tooMany || run.unsure ? undefined : bet.retry;
   return (
     <div className={styles.progress}>
-      {run.notes > 0 ? (
+      {run.notes > 0 || !run.error ? (
         <Steps
           steps={noteSteps(run, `${orderWords(run.order)} at ${cents(run.order.price)}`)}
           onRetry={retry}

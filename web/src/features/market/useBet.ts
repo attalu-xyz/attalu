@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { ExchangeError, type Order } from "../../exchange/exchange";
 import { useAction } from "../../session/queries";
 import { explain, UNCONFIRMED } from "../../session/refusals";
+import { type Services, useServices } from "../../session/services";
 import type { Mode } from "../../session/session";
 import { useSession } from "../../session/useSession";
 import { toast } from "../../ui/Toaster/toast";
@@ -25,22 +26,48 @@ export interface Run {
 const TOO_MANY = explain(new ExchangeError("too-many-matches"));
 
 /**
- * Move notes, then bet. Lives in the screen, so closing the phone's sheet loses nothing; a reload
- * is covered by the account's balance, which says how much is still to move.
+ * Runs by market and mode, for as long as the page is open: leaving the screen in the middle of one
+ * loses neither its progress nor the guard against betting twice. Kept with the services they use.
  */
+const kept = new WeakMap<Services, Map<string, Run>>();
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+function runsOf(services: Services) {
+  const runs = kept.get(services) ?? new Map<string, Run>();
+  kept.set(services, runs);
+  return {
+    get: (key: string) => runs.get(key) ?? null,
+    set(key: string, run: Run | null) {
+      if (run) runs.set(key, run);
+      else runs.delete(key);
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+/** Move notes, then bet. A reload is covered by the account's balance, which says how much is still to move. */
 export function useBet(marketId: number, onDone: () => void) {
   const { mode } = useSession();
   const fund = useAction("fund");
   const place = useAction("place");
-  const [run, setRun] = useState<Run | null>(null);
+  const runs = runsOf(useServices());
+  const keyOf = (m: Mode) => `${marketId}/${m}`;
+  /** The run of this mode; the other mode's stays out of sight. */
+  const run = useSyncExternalStore(subscribe, () => runs.get(keyOf(mode)));
   const now = useRef(mode);
   now.current = mode;
 
   async function go(start: Run) {
+    const key = keyOf(start.mode);
+    // A double click, or a Buy pressed again after coming back.
+    if (runs.get(key)?.error === null) return;
     let at = start;
     const show = (part: Partial<Run>) => {
       at = { ...at, ...part };
-      setRun(at);
+      runs.set(key, at);
     };
     show({ error: null, tooMany: false, unsure: false });
     if (at.step !== "bet") {
@@ -62,15 +89,14 @@ export function useBet(marketId: number, onDone: () => void) {
         unsure: placed.words === UNCONFIRMED,
       });
     }
-    setRun(null);
+    runs.set(key, null);
     toast(at.done);
     onDone();
   }
 
   return {
-    /** The run of this mode; the other mode's stays out of sight. */
-    run: run?.mode === mode ? run : null,
-    busy: fund.busy || place.busy,
+    run,
+    busy: run !== null && run.error === null,
     start: (order: Order, notes: number, done: string) =>
       go({
         mode,
@@ -84,7 +110,7 @@ export function useBet(marketId: number, onDone: () => void) {
         unsure: false,
       }),
     retry: () => run && go(run),
-    drop: () => setRun(null),
+    drop: () => runs.set(keyOf(mode), null),
   };
 }
 
