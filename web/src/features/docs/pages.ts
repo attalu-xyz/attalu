@@ -9,5 +9,5 @@ export const FILES = Object.fromEntries(
   Object.entries(files).map(([path, page]) => [path.slice(path.lastIndexOf("/") + 1, -3), page]),
 );
 
-export const ORDER = ["start", "markets", "private-mode", "developers", "questions"];
+export const ORDER = ["start", "markets", "private-mode", "developers", "questions", "roadmap"];
 export const PAGES = ORDER.map((name) => ({ name, ...(FILES[name] as Guide) }));

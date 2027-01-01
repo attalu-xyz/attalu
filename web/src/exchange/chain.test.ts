@@ -120,7 +120,8 @@ if (!process.env.CHAIN_TEST) {
       now,
       // A few ledgers past it, so that the ledger's clock is past it too.
       until: async (at) => {
-        await new Promise((done) => setTimeout(done, Math.max(0, at + 6 - Date.now() / 1000) * 1000));
+        // In short steps: the machine's clock may be set back while we wait.
+        while (Date.now() / 1000 < at + 6) await new Promise((done) => setTimeout(done, 1000));
       },
     };
   });

@@ -91,15 +91,9 @@ The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructi
 
 ## Roadmap
 
-Each milestone closes gaps listed above.
-
-| Milestone | What it delivers | Status |
-|---|---|---|
-| **1. Testnet** | YES/NO markets with an order book. Private bets through a vault that checks a hash-only zero-knowledge proof on chain. Hidden accounts that sign with ML-DSA-44, and a relayer that pays their fees. The app at attalu.xyz. | Done, 1 January 2027 |
-| **2. Multi-outcome markets** | One question with several answers, such as "Who wins the final?". Each answer is a YES/NO market in one group, and the written rules name exactly one winner: that answer resolves YES, every other NO. One screen shows the whole group, each answer with its price. | Next |
-| **3. Results without one admin** | Three price oracles settle markets on a price, and bonded answers all others ([ADR 0006](docs/adr/0006-oracles-and-bonds-resolve.md)). Still to come: admins who are not us, more assets, and markets that settle without anybody pressing a button. | First version done, 1 January 2027 |
-| **4. Ready for mainnet** | An independent audit of the contracts and the proof. Relayers run by others, so that private bets go on when ours is down. A larger crowd in the vault. Wallets tried by hand on mainnet. | Planned |
-| **5. Post-quantum all the way** | Wallets, fee accounts and the relayer move to post-quantum signers as [Stellar's Quantum Preparedness Plan](https://stellar.org/blog/foundation-news/introducing-the-quantum-preparedness-plan) reaches accounts, in its second stage, planned for 2027. | Follows Stellar |
+Testnet is done, and no single admin sets the results any more. Next come multi-outcome markets, then an audit and
+mainnet, and post-quantum signers for the rest as Stellar's own plan reaches accounts.
+[The roadmap](docs/guide/roadmap.md) has the milestones and why they come in this order.
 
 ## Code
 

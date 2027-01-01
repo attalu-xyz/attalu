@@ -33,6 +33,7 @@ const FOOTER = [
       ["/docs/private-mode", "Private mode"],
       ["/docs/developers", "How it works"],
       ["/docs/questions", "Questions"],
+      ["/docs/roadmap", "Roadmap"],
     ],
   ],
 ] as const;
