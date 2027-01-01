@@ -238,7 +238,7 @@ export function describeExchange(name: string, make: () => Promise<Harness>) {
       await close();
       await refused(x.answer(a, id, "yes"), "too-early");
       // There are no oracles here.
-      await h.until(closesAt + 60);
+      await h.until(closesAt + 300);
       await refused(x.settle(a, id), "no-price");
     });
 

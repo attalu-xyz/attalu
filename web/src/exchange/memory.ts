@@ -30,7 +30,7 @@ const MAX_QTY = 1_000_000;
 /** The oracle's numbers. */
 const BOND = 20n * DOLLAR;
 const ROUNDS = 5;
-const SETTLE_AFTER = 60;
+const SETTLE_AFTER = 300;
 const bondOf = (round: number) => BOND << BigInt(round);
 
 export interface MemoryOptions {

@@ -22,6 +22,10 @@ mod oracles {
         pub fn set(env: Env, reflector: Vec<PriceData>, redstone: Vec<Package>, chainlink: Vec<Round>) {
             env.storage().instance().set(&0, &(reflector, redstone, chainlink));
         }
+        pub fn reflector(env: Env, prices: Vec<PriceData>) {
+            let (_, redstone, chainlink) = all(&env);
+            Self::set(env, prices, redstone, chainlink);
+        }
         pub fn price(env: Env, asset: Asset, timestamp: u64) -> Option<PriceData> {
             assert!(matches!(asset, Asset::Other(s) if s == Symbol::new(&env, "BTC")));
             let at = timestamp / 300 * 300;
@@ -173,6 +177,12 @@ fn without_three_close_prices_people_answer_a_day_later() {
     refused!(t.c.try_settle(&id), Error::NoPrice);
     t.feeds.set(&vec![&t.env], &vec![&t.env], &vec![&t.env]);
     refused!(t.c.try_settle(&id), Error::NoPrice);
+    let absurd = |price| vec![&t.env, PriceData { price, timestamp: CLOSES / 300 * 300 }];
+    for price in [i128::MAX, i128::MAX / 100] {
+        t.prices(100_000, 100_000, 100_000);
+        t.feeds.reflector(&absurd(price));
+        refused!(t.c.try_settle(&id), Error::NoPrice);
+    }
     t.at(CLOSES + DAY - 1);
     refused!(t.c.try_answer(&t.p[0], &id, &Side::No), Error::TooEarly);
     t.at(CLOSES + DAY);

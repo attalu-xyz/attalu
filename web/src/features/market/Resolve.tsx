@@ -118,7 +118,7 @@ function Step({ marketId, at, now }: { marketId: number; at: number; now: Resolu
       <div className={styles.resolve}>
         <p>
           YES wins if {condition(target)}. The contract reads the price at the closing time from three oracles
-          and takes the mean. Anyone can ask it to, from a minute after closing.
+          and takes the mean. Anyone can ask it to, from five minutes after closing.
         </p>
         <Button busy={busy} onClick={settle}>
           Settle by the oracles

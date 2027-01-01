@@ -109,9 +109,11 @@ pub fn reached(env: &Env, config: &Config, t: &Target, at: u64) -> Option<bool> 
     let fresh = seen.iter().all(|(price, when)| *price > 0 && *when <= at && at - when <= MAX_AGE);
     let prices = seen.map(|(price, _)| price);
     let (low, high) = (*prices.iter().min()?, *prices.iter().max()?);
-    if !fresh || (high - low) * 100 > low * MAX_SPREAD {
+    // Checked: an absurd price must read as no price.
+    if !fresh || high.checked_sub(low)?.checked_mul(100)? > low.checked_mul(MAX_SPREAD)? {
         return None;
     }
     // The mean against the target, times three: nothing to round.
-    Some(prices.iter().sum::<i128>() >= t.price.checked_mul(3 * TOKEN_UP)?)
+    let sum = low.checked_mul(3)?.checked_add(prices.iter().map(|p| p - low).sum())?;
+    Some(sum >= t.price.checked_mul(3 * TOKEN_UP)?)
 }

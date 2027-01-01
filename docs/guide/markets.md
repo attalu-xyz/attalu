@@ -48,7 +48,7 @@ The market page says under **Resolved by** which of the two ways applies. Either
 
 A price market asks whether BTC, ETH or XLM costs a given price or more at the closing time. A contract reads the last price from before that moment from **Reflector, RedStone and Chainlink** and takes the mean. The market page shows the exact condition the contract checks. If the question says something else, the condition counts.
 
-Anyone can press **Settle by the oracles**, from one minute after closing. Who presses it makes no difference to the result. The three prices must be within 2% of each other and at most 25 hours old. If that does not work out within a day of closing, people answer instead, as below.
+Anyone can press **Settle by the oracles**, from five minutes after closing. Who presses it makes no difference to the result. The three prices must be within 2% of each other and at most 25 hours old. If that does not work out within a day of closing, people answer instead, as below.
 
 Do it soon after closing: the oracles remember prices for less than a day.
 

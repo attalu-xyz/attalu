@@ -133,6 +133,7 @@ Known weaknesses:
 - **Whoever runs a relayer pays for everybody.** Strangers with enough notes can use up its daily sum, and then it pays for nobody until midnight UTC. It also moves one note at a time, so people wait for each other.
 - **Somebody pays the rent of the code of hidden accounts.** All of them share it. The first call after it has less than 30 days left pays for 60: 4 XLM for the very first one on the test network, where opening an account costs 0.04 XLM otherwise. If nobody bets privately for weeks, that can pass the 3 XLM a relayer pays for one account in a day, and somebody has to call `open` with their own XLM once.
 - **A busy day can outrun the price oracles.** RedStone keeps 10 prices. If it writes more than that between the closing time and the settling, the price is gone and people have to answer.
+- **The issuer of the dollar could block results.** If it froze the oracle contract's balance, bonds could not be paid out, and a market that people answered would stay open.
 - **Nobody is paid to settle a market.** Whoever wants the winnings has to press the button and pay the network fee.
 - **The portfolio slows down with every market**, because it asks the node twice per market: 1.8 seconds with 81 markets on a local node.
 

@@ -279,7 +279,7 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   if (!network.testnet) {
     await expect(() => exchange.answer(teller, market, "yes")).toPass({ timeout: 90_000 });
   }
-  await expect(() => exchange.settle(teller, market)).toPass({ timeout: 300_000, intervals: [5000] });
+  await expect(() => exchange.settle(teller, market)).toPass({ timeout: 600_000, intervals: [5000] });
   console.log(`resolved ${Math.round(Date.now() / 1000) - closesAt}s after closing`);
   await again.reload();
   await again.getByRole("button", { name: "Claim $74.00" }).click({ timeout: 90_000 });

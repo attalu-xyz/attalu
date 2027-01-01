@@ -26,8 +26,9 @@ pub const ROUNDS: u32 = 5;
 /// Votes of the three admins that decide.
 const MAJORITY: u32 = 2;
 /// After closing the oracles get this long to write the last price from before it, so that
-/// everybody who settles the market settles it with the same prices.
-const SETTLE_AFTER: u64 = 60;
+/// everybody who settles the market settles it with the same prices. Chainlink dates a price
+/// by its report: on the test network those were written up to 39 s later.
+const SETTLE_AFTER: u64 = 300;
 /// A price market without a result after this long is answered by people: the oracles were
 /// silent or too far apart, and by then they have forgotten the price.
 const PEOPLE_AFTER: u64 = DAY;
