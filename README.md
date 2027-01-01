@@ -98,7 +98,7 @@ cd web && npm run check && npm test                       # app
 To run everything on your own machine you also need Docker, Rust and Stellar CLI 30:
 
 ```
-scripts/local.sh up && scripts/local.sh seed    # a local network with contracts, markets and trades
+scripts/local.sh up && scripts/local.sh seed    # a local network with markets and trades, 3 minutes
 cd web && npm run dev                           # connect as "Test person", no wallet needed
 
 scripts/local.sh relayer                        # optional: pays for hidden accounts in place of friendbot
