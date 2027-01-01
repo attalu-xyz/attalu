@@ -23,13 +23,16 @@ export interface Vault {
   /**
    * Moves `count` notes into the balance of that market's hidden account. Never signed by, or paid from,
    * a known wallet. `again` tries the request that just failed once more: `count` then also counts the
-   * notes it moved already, and none is moved twice.
+   * notes it moved already, and none is moved twice. `seen` is the balance of that account `count` was
+   * worked out from: notes that arrived since, such as one whose spend landed after a reload, are not
+   * moved a second time.
    */
   fund(
     marketId: number,
     count: number,
     onStep: (step: FundStep, note: number) => void,
     again?: boolean,
+    seen?: Usd,
   ): Promise<void>;
 }
 

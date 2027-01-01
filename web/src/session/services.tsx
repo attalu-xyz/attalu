@@ -91,6 +91,7 @@ function chainServices(): Services | null {
   const recovery = phraseRecovery(localStorage, `recovery:${JSON.stringify([passphrase, vaultId])}`);
   const chain = chainClient(network);
   const payFees = friendbot(import.meta.env.VITE_FRIENDBOT_URL, (who) => chain.server.getAccount(who));
+  const exchange = chainExchange({ ...network, marketId, tokenId });
   const vault = chainVault({
     chain,
     passphrase,
@@ -99,6 +100,7 @@ function chainServices(): Services | null {
     recovery,
     storage: localStorage,
     payFees,
+    balance: async (who, id) => (await exchange.account(who, id)).balance,
   });
   const faucetId = import.meta.env.VITE_FAUCET_ID;
   const testDollars = async (who: Signer) => {
@@ -118,7 +120,6 @@ function chainServices(): Services | null {
       sign: person.sign,
     });
   }
-  const exchange = chainExchange({ ...network, marketId, tokenId });
   return {
     demo: false,
     exchange,

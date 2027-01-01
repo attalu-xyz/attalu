@@ -5,11 +5,11 @@
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { Address, Keypair, nativeToScVal, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import type { Chain, Refusals } from "../exchange/chain-invoke";
-import { ExchangeError, type Signer } from "../exchange/exchange";
+import { ExchangeError, type Signer, type Usd } from "../exchange/exchange";
 import type { Prover } from "./prover/client";
 import { createTree } from "./prover/tree";
 import { type Keys, keysOf } from "./recovery";
-import { MOST_NOTES, type Recovery, type Vault } from "./vault";
+import { MOST_NOTES, NOTE, type Recovery, type Vault } from "./vault";
 
 /** Leaves in one answer of the contract. */
 const PAGE = 100;
@@ -32,6 +32,8 @@ export interface ChainVaultOptions {
   storage: Storage;
   /** Gets a new hidden account the money for its fees. Never from a known wallet. */
   payFees(address: string): Promise<void>;
+  /** The balance of `who` in market `marketId`, as the node has it now. */
+  balance(who: string, marketId: number): Promise<Usd>;
 }
 
 /** A key held by the app as a `Signer`. */
@@ -69,6 +71,7 @@ export function chainVault({
   recovery,
   storage,
   payFees,
+  balance,
 }: ChainVaultOptions): Vault {
   const view = async <T>(method: string, args: xdr.ScVal[] = []) =>
     (await chain.view(vaultId, method, args)) as T;
@@ -201,7 +204,7 @@ export function chainVault({
       }
     },
 
-    async fund(marketId, count, onStep, again = false) {
+    async fund(marketId, count, onStep, again = false, seen?: Usd) {
       whole(count, 1);
       const keys = mine();
       // One at a time in all tabs, so that each sees which notes the others spent.
@@ -216,11 +219,15 @@ export function chainVault({
         // may be what was lost, and then nothing must move again. Else `count` is what the balance still
         // lacks, as after a reload or a changed order, and the job's unspent notes go first.
         const kept = again ? job : job.filter((number) => left.has(number));
+        // Read after the notes: a note seen spent above has its money in here. What came since the
+        // screen looked is not asked for again, as when a spend landed while the page reloaded.
+        const arrived = again || seen === undefined ? 0n : (await balance(hidden.address, marketId)) - seen;
+        const wanted = Math.max(0, count - Math.max(0, Number(arrived / NOTE)));
         const busy = new Set(Object.values(moves).flat());
         const free = [...left.keys()].filter((number) => !kept.includes(number));
         // Notes of other markets' jobs last.
         free.sort((a, b) => Number(busy.has(a)) - Number(busy.has(b)) || a - b);
-        const size = again ? Math.max(count, job.length) : count;
+        const size = again ? Math.max(count, job.length) : wanted;
         const numbers = [...kept, ...free].slice(0, size);
         if (numbers.length < size) throw new ExchangeError("not-enough-money");
 

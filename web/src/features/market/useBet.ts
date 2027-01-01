@@ -1,5 +1,5 @@
 import { useRef, useSyncExternalStore } from "react";
-import type { Order } from "../../exchange/exchange";
+import type { Order, Usd } from "../../exchange/exchange";
 import { useAction } from "../../session/queries";
 import { UNCONFIRMED } from "../../session/refusals";
 import { type Services, useServices } from "../../session/services";
@@ -19,6 +19,8 @@ export interface Run {
   error: string | null;
   /** The last step may still go through, so it must not be sent again at a click. */
   unsure: boolean;
+  /** The account's balance that `notes` was worked out from. */
+  seen?: Usd;
   done: string;
 }
 
@@ -70,7 +72,7 @@ export function useBet(marketId: number, onDone: () => void) {
     if (at.step !== "bet") {
       // A run with an error is one tried again; a changed order starts a new one.
       const again = start.error !== null;
-      const moved = await fund.run(marketId, at.notes, (step, note) => show({ step, note }), again);
+      const moved = await fund.run(marketId, at.notes, (step, note) => show({ step, note }), again, at.seen);
       if (!moved.ok) return show({ error: moved.words, unsure: moved.words === UNCONFIRMED });
       show({ step: "bet" });
     }
@@ -91,11 +93,12 @@ export function useBet(marketId: number, onDone: () => void) {
   return {
     run,
     busy: run !== null && run.error === null,
-    start: (order: Order, notes: number, done: string) =>
+    start: (order: Order, notes: number, done: string, seen?: Usd) =>
       go({
         mode,
         order,
         notes,
+        seen,
         done,
         note: 1,
         step: notes ? "proving" : "bet",

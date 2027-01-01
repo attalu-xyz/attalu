@@ -89,7 +89,7 @@ export function PlaceOrder({ order, quote, account, vault, bet }: Props) {
         className={styles.go}
         disabled={poor || noNotes}
         busy={bet.busy}
-        onClick={() => bet.start(order, notes, doneWords(order, quote))}
+        onClick={() => bet.start(order, notes, doneWords(order, quote), balance)}
       >
         {notes > 0 ? moveAndWords(notes, words) : words}
       </Button>
