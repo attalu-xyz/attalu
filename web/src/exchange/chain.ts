@@ -251,7 +251,8 @@ export function chainExchange({ marketId: contract, tokenId: token, ...network }
         xdr.ScVal.scvBool(selling),
       ];
       try {
-        return ((await chain.invoke(who, contract, "bid", args, BID)) as number) || null;
+        // Order numbers are shared by every market.
+        return ((await chain.invoke(who, contract, "bid", args, BID, "Order")) as number) || null;
       } catch (error) {
         const tooMany = error instanceof ExchangeError && error.refusal === "too-many-orders";
         // The token says 13 as well, when the wallet cannot hold test dollars at all.

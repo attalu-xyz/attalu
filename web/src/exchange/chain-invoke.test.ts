@@ -1,6 +1,14 @@
 // @vitest-environment node
 /** What `chainClient` sends and how it reads the answers, against a pretend RPC node. */
-import { Keypair, SorobanDataBuilder, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import {
+  Address,
+  Keypair,
+  SorobanDataBuilder,
+  scValToNative,
+  type Transaction,
+  TransactionBuilder,
+  xdr,
+} from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { chainClient } from "./chain-invoke";
 import type { Signer } from "./exchange";
@@ -22,6 +30,8 @@ let answers: (string | null)[];
 /** Whether the signer's account exists; null when the node cannot be reached. */
 let funded: boolean | null;
 let sent: number;
+/** The last transaction sent. */
+let last: Transaction;
 let chain: ReturnType<typeof chainClient>;
 
 function pretend(data = new SorobanDataBuilder().setResourceFee(100_000)) {
@@ -39,7 +49,8 @@ function pretend(data = new SorobanDataBuilder().setResourceFee(100_000)) {
     transactionData: data,
     result: { auth: [], retval: xdr.ScVal.scvU32(7) },
   });
-  server.sendTransaction = async () => {
+  server.sendTransaction = async (tx: Transaction) => {
+    last = tx;
     sent++;
     return { status: "PENDING", hash: "00" };
   };
@@ -101,5 +112,48 @@ describe("chain client", () => {
     await expect(invoke()).rejects.toMatchObject({ refusal: "not-enough-money" });
     funded = null;
     await expect(invoke()).rejects.toMatchObject({ refusal: "offline" });
+  });
+
+  describe("a footprint that names the next order", () => {
+    const order = (n: number) =>
+      xdr.LedgerKey.contractData(
+        new xdr.LedgerKeyContractData({
+          contract: new Address(CONTRACT).toScAddress(),
+          key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Order"), xdr.ScVal.scvU32(n)]),
+          durability: xdr.ContractDataDurability.persistent,
+        }),
+      );
+    const simulated = () =>
+      new SorobanDataBuilder()
+        .setFootprint([], [order(3), order(7)])
+        .setResourceFee(100_000)
+        .setResources(1e6, 0, 500);
+    const data = () => {
+      const ext = last.toEnvelope().value.tx.ext;
+      if (ext.type !== "sorobanData") throw new Error("no soroban data");
+      return ext.value;
+    };
+    const numbers = () =>
+      data().resources.footprint.readWrite.map((k) =>
+        k.type === "contractData" ? scValToNative(k.value.key)[1] : 0,
+      );
+
+    it("also names the ten after it, so that orders elsewhere do not spoil this one", async () => {
+      pretend(simulated());
+      answers = ["SUCCESS"];
+      await settle(chain.invoke(who, CONTRACT, "bid", [], {}, "Order"));
+      expect(numbers()).toEqual([3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+      // Each added key may be read and written: it is paid for, and the fee covers it.
+      const { resourceFee, resources } = data();
+      expect([resourceFee, resources.instructions, resources.writeBytes]).toEqual([200_000n, 2e6, 500]);
+      expect(Number(last.fee)).toBe(100 + 200_000);
+    });
+
+    it("names nothing more for other calls", async () => {
+      pretend(simulated());
+      answers = ["SUCCESS"];
+      await settle(chain.invoke(who, CONTRACT, "deposit", []));
+      expect([numbers(), data().resourceFee]).toEqual([[3, 7], 100_000n]);
+    });
   });
 });

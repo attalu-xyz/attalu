@@ -1,11 +1,13 @@
 /** Calls to contracts over Stellar RPC, for the market adapter and the vault adapter. */
 import {
   Account,
+  Address,
   BASE_FEE,
   Contract,
   Keypair,
   Operation,
   rpc,
+  type SorobanDataBuilder,
   scValToNative,
   type Transaction,
   TransactionBuilder,
@@ -29,6 +31,7 @@ export interface Chain {
   /**
    * `who` pays the fee and is the only one who may be asked to sign. Resolves once the change
    * can be read back. Calls of one signer wait for each other, as each needs the next sequence.
+   * `counted` names a key `[name, n]` whose numbers all callers take from one counter.
    */
   invoke(
     who: Signer,
@@ -36,6 +39,7 @@ export interface Chain {
     method: string,
     args: xdr.ScVal[],
     refusals?: Refusals,
+    counted?: string,
   ): Promise<unknown>;
 }
 
@@ -67,6 +71,43 @@ function atMost(max: number) {
 function refused(error: string, refusals: Refusals): ExchangeError {
   const code = /Error\(Contract, #(\d+)\)/.exec(error)?.[1];
   return new ExchangeError(refusals[Number(code)] ?? "unknown", { cause: new Error(error) });
+}
+
+/**
+ * Numbers of a counter that others may take before a call lands. A bid with ten fills writes about 52
+ * entries; mainnet allows 200 writes and 400 entries in all (soroban-sdk 30.1, snapshot of 2026-07-10).
+ */
+const AHEAD = 10;
+
+/**
+ * Adds the next `AHEAD` numbers of `name` after the highest one the simulation names, so that a call
+ * still lands when somebody else took that number first, and pays for them. Each may be read and
+ * written; mainnet charges 1,563 and 2,500 stroops for that, and some instructions.
+ */
+function reserve(data: SorobanDataBuilder, contract: string, name: string) {
+  const numbers = data.getReadWrite().flatMap((key) => {
+    if (key.type !== "contractData" || Address.fromScAddress(key.value.contract).toString() !== contract) {
+      return [];
+    }
+    const value = scValToNative(key.value.key);
+    return Array.isArray(value) && value[0] === name ? [Number(value[1])] : [];
+  });
+  if (!numbers.length) return;
+  const last = Math.max(...numbers);
+  const ahead = Array.from({ length: AHEAD }, (_, i) =>
+    xdr.LedgerKey.contractData(
+      new xdr.LedgerKeyContractData({
+        contract: new Address(contract).toScAddress(),
+        key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), xdr.ScVal.scvU32(last + 1 + i)]),
+        durability: xdr.ContractDataDurability.persistent,
+      }),
+    ),
+  );
+  const { resources, resourceFee } = data.build();
+  data
+    .appendFootprint([], ahead)
+    .setResources(resources.instructions + AHEAD * 100_000, resources.diskReadBytes, resources.writeBytes)
+    .setResourceFee(resourceFee + BigInt(AHEAD * 10_000));
 }
 
 /** Reads need a source account that signs nothing and need not exist. */
@@ -148,6 +189,7 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
     method: string,
     args: xdr.ScVal[],
     refusals: Refusals,
+    counted?: string,
     again = 2,
   ): Promise<unknown> {
     const seq = await sequence(who.address);
@@ -162,24 +204,24 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
         .addOperation(Operation.restoreFootprint({}))
         .build();
       if ((await submit(who, restore))?.status !== "SUCCESS") throw new ExchangeError("unknown");
-      return send(who, contract, method, args, refusals, again);
+      return send(who, contract, method, args, refusals, counted, again);
     }
     // Somebody else would have to sign too: this is not theirs to do.
     if (simulation.result?.auth.some((a) => a.credentials.type !== "sorobanCredentialsSourceAccount")) {
       throw new ExchangeError("declined");
     }
 
+    if (counted) reserve(simulation.transactionData, contract, counted);
     const done = await submit(who, rpc.assembleTransaction(tx, simulation).build());
     if (done?.status === "SUCCESS") return done.returnValue && scValToNative(done.returnValue);
     // Its time ran out before a ledger took it: nothing happened.
     if (done?.status === "NOT_FOUND") throw new ExchangeError("unknown", { cause: done });
     // Give the earlier one the time of a ledger to land.
     if (!done) await new Promise((go) => setTimeout(go, 6000));
-    // Else it passed when simulated, so somebody else got in first: order and market numbers are
-    // shared by all, and the footprint names the next one. Nothing happened, so try afresh, which
-    // also says what stands in the way if something now does.
-    // shortcut: a wallet asks its owner again; name a few numbers ahead in the footprint if that annoys.
-    if (again > 0) return send(who, contract, method, args, refusals, again - 1);
+    // Else it passed when simulated, so somebody else got in first: beyond the numbers `counted`
+    // keeps free, or a market number. Nothing happened, so try afresh, which also says what stands
+    // in the way if something now does. A wallet asks its owner again.
+    if (again > 0) return send(who, contract, method, args, refusals, counted, again - 1);
     throw new ExchangeError("unknown", { cause: done });
   }
 
@@ -192,9 +234,9 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
         const value = simulation.result?.retval;
         return value && scValToNative(value);
       }),
-    invoke: (who, contract, method, args, refusals = {}) => {
+    invoke: (who, contract, method, args, refusals = {}, counted) => {
       const run = Promise.allSettled([turns.get(who.address)]).then(() =>
-        send(who, contract, method, args, refusals),
+        send(who, contract, method, args, refusals, counted),
       );
       turns.set(who.address, run);
       return run;
