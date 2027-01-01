@@ -28,7 +28,7 @@ export function Picture() {
       {DEPOSITORS.map((name, i) => (
         <g key={name}>
           <path className={styles.path} d={`M76 ${at(i)} C104 ${at(i)} 100 100 136 100`} />
-          <text x="8" y={at(i)}>
+          <text x="2" y={at(i)}>
             {name}
           </text>
           <Note x={60} y={at(i)} />
@@ -42,10 +42,10 @@ export function Picture() {
         all alike
       </text>
       <Note x={300} y={100} />
-      <text className={styles.out} x="300" y="134">
+      <text className={styles.out} x="294" y="134">
         new account
       </text>
-      <text className={styles.out} x="400" y="134">
+      <text className={styles.out} x="406" y="134">
         anywhere
       </text>
       {BADGES.map((x, i) => (

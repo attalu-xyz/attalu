@@ -34,6 +34,10 @@
   }
 }
 @media (max-width: 40rem) {
+  /* Every pixel of width makes the drawing's words larger. */
+  .stage {
+    padding-inline: var(--s1);
+  }
   .steps {
     grid-template-columns: minmax(0, 1fr);
   }
