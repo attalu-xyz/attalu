@@ -87,11 +87,7 @@ It opens an account only for a note that is good and pays only for accounts it o
 
 `scripts/local.sh relayer` runs one on port 8787. It pays at most `RELAYER_DAILY_XLM` a day, 100 if unset, reserves included. Put no more XLM into its key than you can lose, and keep the key: it pays only for the accounts it opened itself.
 
-To host one, bundle it into a single file, which needs Node 22.12 or newer and nothing else. Give it the `VITE_` settings of the app and its key in `RELAYER_SECRET`. Run one process only, as the daily sum and the queue are kept in memory:
-
-```
-cd web && npx rolldown src/relayer/main.ts --platform node --format cjs --no-code-splitting --file app.cjs
-```
+To host one, bundle it into a single file with `npx rolldown src/relayer/main.ts --platform node --format cjs --no-code-splitting --file app.cjs` in `web`. The file needs Node 22.12 or newer and nothing else. Give it the `VITE_` settings of the app and its key in `RELAYER_SECRET`. Run one process only, as the daily sum and the queue are kept in memory.
 
 ## The proof
 
