@@ -107,6 +107,11 @@ scripts/local.sh test                                     # the app's network co
 - **The portfolio slows down with every market.** It asks the node twice per market: 1.8 seconds with 81 markets on
   a local node, and more on a distant one.
 - **A small crowd hides little.** With few deposits, guessing who paid is easy.
+- **A copied leaf stops a deposit.** Whoever sees a deposit on its way can deposit one of its leaves first, for $10
+  that its owner can then spend, and the whole batch fails with `LeafUsed`.
+- **Shared numbers.** Orders and deposits take the next number of a counter everybody shares, and a transaction has
+  to name beforehand the entries it writes. When two people act in the same moment, one of them can fail and has to
+  try again. The app names the next few order numbers in advance, so this is left to deposits.
 
 ## Credits and licence
 

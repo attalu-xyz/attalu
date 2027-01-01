@@ -85,7 +85,7 @@ It uses only hash functions and needs no trusted setup. It is about 41 KB, takes
 
 > **Everything in this section is true only before mainnet.**
 
-The contracts run on Stellar's public test network. The money is test money, the code is not audited, and an admin resolves every market. The project opened the first markets and placed the first orders itself.
+The contracts run on Stellar's public test network. The money is test money, the code is not audited, and an admin resolves every market. The project opened the first markets and placed the first orders itself. The project's key that issued the test dollar can still issue more of it without the faucet, and set the flags of anybody's trustline for it.
 
 | Contract | Address |
 |---|---|
