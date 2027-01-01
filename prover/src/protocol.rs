@@ -228,7 +228,7 @@ fn product(a: &[E], b: &[E]) -> Vec<E> {
 /// coefficients of tail t.
 struct OuterMask<'a> {
     m: Vec<&'a [E]>,
-    /// Σ_{t≤j} α_t…α_{j−1}·m[t].
+    /// `Σ_{t≤j} α_t…α_{j−1}·m[t]`.
     started: [E; 5],
     /// Σ_{i<j} α_i^d.
     sums: [E; 5],

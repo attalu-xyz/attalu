@@ -1,4 +1,4 @@
-//! KoalaBear from Plonky3, and its extension F[X]/(X⁶ + X³ + 1), which Plonky3 lacks.
+//! KoalaBear from Plonky3, and its extension `F[X]/(X⁶ + X³ + 1)`, which Plonky3 lacks.
 //! Plonky3's `F::new` and `Sum` reduce with `%`, here also on secret words: how long that takes may depend on them.
 use p3_field::{PrimeCharacteristicRing, PrimeField32};
 use std::iter::Sum;

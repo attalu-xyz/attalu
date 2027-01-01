@@ -73,6 +73,8 @@ A hidden account must not get XLM from a known wallet. The relayer in `web/src/r
 
 It opens an account only for a note that is good and pays only for accounts it opened. Two notes with a new account cost about 0.06 XLM in fees on a local network, and a bet about as much. Without a relayer the app asks friendbot, which exists on test networks only.
 
+`scripts/local.sh relayer` runs one on port 8787. It pays at most `RELAYER_DAILY_XLM` a day, 100 if unset, reserves included. Put no more XLM into its key than you can lose, and keep the key: it pays only for the accounts it opened itself.
+
 ## The proof
 
 The proof says: I know the secret of a leaf under this root, and this is its nullifier. It is bound to one network, one vault and one receiver, so a copied proof is useless to anybody else.
@@ -90,6 +92,14 @@ It uses only hash functions and needs no trusted setup. It is about 41 KB, takes
 | Waiting orders | 50 per person in a market, and 50 of one kind at one price. |
 | One deposit in the app | 90 notes. |
 | Notes in the vault | The tree has 32 levels. |
+
+Known weaknesses:
+
+- **Small orders can get in the way.** Ten tiny orders in front of a large one use up the ten matches of an order, so the buyer has to place the rest again and pay another fee. Fifty small orders fill a price and turn others away there.
+- **A copied leaf stops a deposit.** Somebody who sees a deposit on its way can deposit one of its leaves first, for $10 that its owner can then spend. The whole deposit then fails with `LeafUsed`.
+- **Two deposits at the same moment** can take the same number. One of them fails and has to be sent again.
+- **Whoever runs a relayer pays for everybody.** Strangers with enough notes can use up its daily sum, and then it pays for nobody until midnight UTC. It also moves one note at a time, so people wait for each other.
+- **The portfolio slows down with every market**, because it asks the node twice per market: 1.8 seconds with 81 markets on a local node.
 
 ## The test network today
 
