@@ -1,46 +1,3 @@
-.row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 14rem 19rem;
-  align-items: center;
-  gap: var(--s4) var(--s6);
-  padding-block: var(--s6);
-  border-bottom: 1px solid var(--line);
-}
-.about {
-  display: grid;
-  gap: var(--s2);
-  overflow-wrap: anywhere;
-}
-.prices {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s2);
-}
-.prices a {
-  padding-inline: var(--s2);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-.question {
-  text-wrap: pretty;
-}
-.question a {
-  text-decoration: none;
-}
-.question a:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
-.when {
-  color: var(--ink-soft);
-  font-size: var(--text-s);
-  font-weight: 600;
-}
-.state,
-.answer {
-  grid-column: 2 / -1;
-  justify-self: end;
-}
 .state {
   color: var(--ink-soft);
   font-weight: 600;
@@ -54,15 +11,4 @@
 }
 .no {
   color: var(--no);
-}
-@media (max-width: 56rem) {
-  .row {
-    grid-template-columns: minmax(0, 1fr);
-    padding-block: var(--s5);
-  }
-  .state,
-  .answer {
-    grid-column: auto;
-    justify-self: start;
-  }
 }

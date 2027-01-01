@@ -41,8 +41,26 @@
   border-color: var(--line);
   color: var(--ink-soft);
 }
+/* In lists: a tint, solid only under the pointer. */
+.yes-soft {
+  background: var(--yes-wash);
+  color: var(--yes);
+}
+.no-soft {
+  background: var(--no-wash);
+  color: var(--no);
+}
+.yes-soft:hover {
+  background: var(--yes);
+  color: var(--on-side);
+}
+.no-soft:hover {
+  background: var(--no);
+  color: var(--on-side);
+}
 .button[aria-busy] {
   cursor: progress;
+  opacity: 0.75;
 }
 .spinner {
   width: 1em;

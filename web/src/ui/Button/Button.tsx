@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "react";
 import styles from "./Button.module.css";
 
-export type Variant = "primary" | "quiet" | "yes" | "no";
+export type Variant = "primary" | "quiet" | "yes" | "no" | "yes-soft" | "no-soft";
 
 /** For links that look like buttons. */
 export const buttonClass = (variant: Variant = "primary") => `${styles.button} ${styles[variant]}`;
