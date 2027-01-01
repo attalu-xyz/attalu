@@ -7,15 +7,38 @@
   display: grid;
   gap: var(--s5);
 }
-.columns {
+.crowd {
   display: grid;
-  grid-template-columns: 3fr 2fr;
+  grid-template-columns: 1fr 1.25fr 1.25fr;
   align-items: start;
   gap: var(--s6);
+  padding: var(--s5);
+  border-radius: var(--radius-l);
+  background: color-mix(in srgb, var(--raised) 55%, var(--ground));
 }
-.column {
+.cards {
   display: grid;
-  gap: var(--s7);
+  grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+  gap: var(--s5);
+  margin-top: calc(var(--s5) - var(--s7));
+}
+.cards > * {
+  min-width: 0;
+  padding: var(--s5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+}
+.stack {
+  display: grid;
+  align-content: start;
+  gap: var(--s6);
+}
+.crowd h2,
+.cards h2 {
+  font-size: var(--text-l);
+}
+.crowd h3 {
+  font-size: var(--text-m);
 }
 .block {
   display: grid;
@@ -26,12 +49,6 @@
 /* Fields and progress take the column, buttons only their words. */
 .block > :not(button, h2) {
   justify-self: stretch;
-}
-.figure {
-  font-size: var(--text-xxl);
-  font-weight: 800;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
 }
 .soft {
   color: var(--ink-soft);
@@ -79,8 +96,14 @@
   font-weight: 600;
   cursor: pointer;
 }
+@media (max-width: 60rem) {
+  .crowd {
+    grid-template-columns: 1fr;
+    gap: var(--s4);
+  }
+}
 @media (max-width: 48rem) {
-  .columns {
+  .how {
     grid-template-columns: 1fr;
   }
 }
