@@ -1,6 +1,6 @@
 #!/bin/sh
 # The fast checks of the web app, about 6 seconds, and of the relayer, when a commit touches what they cover.
-# `npm ci` in web/ turns this hook on.
+# `npm ci` turns this hook on.
 checks() { (cd "$1" && npm run --silent check && npm test --silent); }
-git diff --cached --quiet -- web docs/guide || checks web || exit 1
-git diff --cached --quiet -- relayer || checks relayer
+git diff --cached --quiet -- web docs/guide relayer-api package-lock.json || checks web || exit 1
+git diff --cached --quiet -- relayer relayer-api package-lock.json || checks relayer

@@ -9,10 +9,11 @@
   "scripts": {
     "start": "node src/main.ts",
     "bundle": "rolldown src/main.ts --platform node --format cjs --no-code-splitting --file dist/app.cjs",
-    "check": "biome check . && tsc",
+    "check": "biome check . ../relayer-api && tsc",
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
+    "@attalu/relayer-api": "*",
     "@stellar/stellar-sdk": "^17.5.0"
   },
   "devDependencies": {

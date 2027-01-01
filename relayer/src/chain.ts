@@ -1,4 +1,6 @@
 /** The relayer's calls over Stellar RPC. The app has a client of its own, which asks wallets to sign. */
+
+import type { Refusal } from "@attalu/relayer-api";
 import {
   Account,
   BASE_FEE,
@@ -14,22 +16,6 @@ export interface Network {
   rpcUrl: string;
   passphrase: string;
 }
-
-/** Why it did not do what it was asked. The app puts these into words in `web/src/session/refusals.ts`. */
-export type Refusal =
-  | "bad-input"
-  | "wrong-signer"
-  /** The sequence number in the request was used meanwhile: sign again. */
-  | "busy"
-  /** The account did not come out of this relayer, so it pays for itself. */
-  | "yourself"
-  | "no-fees"
-  | "offline"
-  /** Sent, and the node never said whether it went through: it may still. */
-  | "unconfirmed"
-  /** Others changed the same thing first, each time it was tried. */
-  | "outrun"
-  | "unknown";
 
 export class Denied extends Error {
   readonly refusal: Refusal;

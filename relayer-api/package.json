@@ -1,0 +1,11 @@
+{
+  "name": "@attalu/relayer-api",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "exports": "./index.ts",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}

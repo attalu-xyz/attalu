@@ -62,7 +62,5 @@ function guide(): Plugin {
 export default defineConfig({
   plugins: [react(), guide()],
   worker: { format: "es" },
-  // The guide lies beside the app, not inside it.
-  server: { fs: { allow: [".", GUIDE] } },
   test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"] },
 });

@@ -4,7 +4,6 @@
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "prepare": "git config core.hooksPath .githooks || true",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "check": "biome check . && tsc --noEmit",
@@ -13,6 +12,7 @@
   },
   "dependencies": {
     "@albedo-link/intent": "^0.13.0",
+    "@attalu/relayer-api": "*",
     "@fontsource/be-vietnam-pro": "^6.0.2",
     "@noble/hashes": "^2.5.1",
     "@noble/post-quantum": "^0.8.2",

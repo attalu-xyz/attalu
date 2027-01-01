@@ -4,19 +4,19 @@
  * It cannot touch anybody's money: a proof works only for the account it names, and accounts sign their calls.
  * It writes down nothing about who asks.
  */
+
+import { type Answer, openingOf, type SpendRequest } from "@attalu/relayer-api";
 import {
-  Account,
   Address,
   BASE_FEE,
   Keypair,
   nativeToScVal,
-  Operation,
   StrKey,
   Transaction,
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
-import { ask, chainClient, Denied, deny, type Network, type Refusal } from "./chain.ts";
+import { ask, chainClient, Denied, deny, type Network } from "./chain.ts";
 
 export interface RelayerOptions extends Network {
   key: Keypair;
@@ -33,33 +33,6 @@ const CALLS = ["bid", "cancel", "merge", "claim", "withdraw"];
 const MOST = 30_000_000n;
 /** Two base reserves, 1 XLM, held for every account. */
 const RESERVE = 10_000_000n;
-
-/** The body of `/spend`. The app has the same type and `openingOf` in `web/src/vault/relayer.ts`. */
-interface SpendRequest {
-  to: string;
-  payer: string;
-  /** Both in hex. */
-  publics: string;
-  proof: string;
-  /** `openingOf` signed by `payer`, when it has no account yet. */
-  opening?: string;
-}
-
-/**
- * Creates the account of `to` with no XLM, its reserve held by the relayer (CAP-33), which gets it back
- * if the account is ever merged. Both sides build it themselves, so neither signs what the other made up.
- */
-function openingOf(relayer: string, sequence: string, to: string, maxTime: string, passphrase: string) {
-  return new TransactionBuilder(new Account(relayer, sequence), {
-    fee: BASE_FEE,
-    networkPassphrase: passphrase,
-    timebounds: { minTime: 0, maxTime },
-  })
-    .addOperation(Operation.beginSponsoringFutureReserves({ sponsoredId: to }))
-    .addOperation(Operation.createAccount({ destination: to, startingBalance: "0" }))
-    .addOperation(Operation.endSponsoringFutureReserves({ source: to }))
-    .build();
-}
 
 function bytes(hex: string) {
   if (!/^([0-9a-f]{2})*$/i.test(hex)) deny("bad-input");
@@ -182,7 +155,7 @@ export function relayer({ key, vaultId, marketId, accountsId, daily, ...network 
   }
 
   /** Answers a request. Never rejects. */
-  return async (path: string, body: string): Promise<{ address?: string; refusal?: Refusal }> => {
+  return async (path: string, body: string): Promise<Answer> => {
     try {
       if (path === "/spend") await inTurn(() => spend(JSON.parse(body)));
       else if (path === "/pay") await pay(body);

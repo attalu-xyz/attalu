@@ -1,0 +1,9 @@
+{
+  "name": "attalu",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "workspaces": ["web", "relayer", "relayer-api"],
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true"
+  }
+}

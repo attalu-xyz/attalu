@@ -1,7 +1,8 @@
 /** The app's side of the relayer in `relayer/`, which pays the network for hidden accounts. */
+
+import { type Answer, openingOf, type SpendRequest } from "@attalu/relayer-api";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { Account, BASE_FEE, Operation, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
-import { ExchangeError, type Refusal, type Signer } from "../exchange/exchange";
+import { ExchangeError, type Signer } from "../exchange/exchange";
 import type { Proof } from "./prover/client";
 
 export interface Relayer {
@@ -9,40 +10,6 @@ export interface Relayer {
   spend(to: string, payer: Signer, proof: Proof): Promise<void>;
   /** As `Signer.relay`. */
   pay(transactionXdr: string): Promise<"sent" | "busy" | "yourself">;
-}
-
-/** What the relayer answers when it does not do what it was asked. */
-export type Denial = { refusal: Refusal | "busy" | "yourself" };
-export interface SpendRequest {
-  to: string;
-  payer: string;
-  /** Both in hex. */
-  publics: string;
-  proof: string;
-  /** `openingOf` signed by `payer`, when it has no account yet. */
-  opening?: string;
-}
-
-/**
- * Creates the account of `to` with no XLM, its reserve held by the relayer (CAP-33), which gets it back
- * if the account is ever merged. Both sides build it themselves, so neither signs what the other made up.
- */
-export function openingOf(
-  relayer: string,
-  sequence: string,
-  to: string,
-  maxTime: number | string,
-  networkPassphrase: string,
-): Transaction {
-  return new TransactionBuilder(new Account(relayer, sequence), {
-    fee: BASE_FEE,
-    networkPassphrase,
-    timebounds: { minTime: 0, maxTime },
-  })
-    .addOperation(Operation.beginSponsoringFutureReserves({ sponsoredId: to }))
-    .addOperation(Operation.createAccount({ destination: to, startingBalance: "0" }))
-    .addOperation(Operation.endSponsoringFutureReserves({ source: to }))
-    .build();
 }
 
 export function relayerClient(
@@ -62,7 +29,7 @@ export function relayerClient(
       .catch((cause) => {
         throw new ExchangeError("offline", { cause });
       });
-    return answer as { address?: string } & Partial<Denial>;
+    return answer as Answer;
   }
 
   return {
@@ -101,7 +68,7 @@ export function relayerClient(
       // counts once however often it is sent.
       for (let lost = 0; lost < 4; lost++) {
         if (lost) await new Promise((go) => setTimeout(go, 1000));
-        const { refusal } = await ask("/pay", transactionXdr).catch(() => ({ refusal: "offline" }) as Denial);
+        const { refusal } = await ask("/pay", transactionXdr).catch(() => ({ refusal: "offline" }) as Answer);
         if (refusal === "offline") continue;
         // After a lost answer it may be this very transaction that used the sequence number.
         if (!refusal || (refusal === "busy" && lost)) return "sent";

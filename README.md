@@ -39,7 +39,7 @@ Open **https://attalu.xyz**, where everything works, or run it yourself. You nee
 configure.
 
 ```
-cd web && npm ci && npm run dev -- --mode testnet
+npm ci && cd web && npm run dev -- --mode testnet
 ```
 
 Then open http://localhost:5173, with the real contracts and real proofs. Set Varial (formerly Freighter) to the test
@@ -111,7 +111,8 @@ independent audit is done, and post-quantum signers for the rest as Stellar's ow
 | `contracts` | Market with order book, oracle, vault, hidden account, proof verifier, test-dollar faucet |
 | [`prover`](prover/README.md) | Makes the proof, in Rust and WebAssembly |
 | `web` | The app. It talks straight to a Stellar RPC node, and to the relayer |
-| `relayer` | A small server that pays the network fees of private bets. It runs on its own and shares no code with the app |
+| `relayer` | A small server that pays the network fees of private bets |
+| `relayer-api` | What the app and the relayer have to agree on: the requests, the answers and how a fee account is opened |
 | [`docs`](docs/guide/developers.md) | How it works, the contract functions, and why it was built this way |
 
 Tests:
@@ -120,7 +121,7 @@ Tests:
 cargo test                                                # contracts
 cargo test --release --manifest-path prover/Cargo.toml    # prover
 cd web && npm run check && npm test                       # app
-cd relayer && npm ci && npm run check && npm test         # relayer
+cd relayer && npm run check && npm test                   # relayer
 ```
 
 To run everything on your own machine you also need Docker, Rust and Stellar CLI 30:
