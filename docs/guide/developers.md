@@ -111,6 +111,7 @@ Known weaknesses:
 - **A copied leaf stops a deposit.** Somebody who sees a deposit on its way can deposit one of its leaves first, for $10 that its owner can then spend. The whole deposit then fails with `LeafUsed`.
 - **Two deposits at the same moment** can take the same number. One of them fails and has to be sent again.
 - **Whoever runs a relayer pays for everybody.** Strangers with enough notes can use up its daily sum, and then it pays for nobody until midnight UTC. It also moves one note at a time, so people wait for each other.
+- **Somebody pays the rent of the code of hidden accounts.** All of them share it. The first call after it has less than 30 days left pays for 60: 4 XLM for the very first one on the test network, where opening an account costs 0.04 XLM otherwise. If nobody bets privately for weeks, that can pass the 3 XLM a relayer pays for one account in a day, and somebody has to call `open` with their own XLM once.
 - **The portfolio slows down with every market**, because it asks the node twice per market: 1.8 seconds with 81 markets on a local node.
 
 ## The test network today
@@ -123,6 +124,7 @@ The contracts run on Stellar's public test network. The money is test money, the
 |---|---|
 | Market | `CDFIH42MFNQTXR4XB7HJ2A7KIEH4J7AB4R2HKTSZEQH7G2VEXYFICQJZ` |
 | Vault | `CDSLRKORWQAONNBWKU476GCPGHXB45I4N6AT5YXPIWPUG7V7PAROZK3Z` |
+| Account | `CDQTOQWGFTUITBHBI4VSRKM3QZ27GFZLXMHJIITYTEPMISDYLWSLAW5P` |
 | Test dollar | `CDJRGBV6JFJHFNWWLGWMUZWEFYFRM4LJXI3P5KIAXQZ7DOLOLNIY6II7` |
 | Faucet | `CB4NCVFSQXKMSTERQCNRSEV6BVP6XAKRWD5MVMSHN64LWPSVCJVURU4T` |
 
