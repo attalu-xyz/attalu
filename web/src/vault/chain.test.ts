@@ -35,11 +35,7 @@ let steps: string[];
 let items: Map<string, string>;
 
 const chain = {
-  server: {
-    getAccount: async (who: string) => {
-      if (!accounts.has(who)) throw new Error("Account not found: x");
-    },
-  },
+  sequenceOf: async (who: string) => (accounts.has(who) ? "1" : null),
   async view(_: string, method: string, args: xdr.ScVal[] = []) {
     const [a, b] = args.map(scValToNative);
     if (method === "count") return leaves.length;

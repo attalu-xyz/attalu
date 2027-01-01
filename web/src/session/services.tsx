@@ -103,7 +103,7 @@ function chainServices(): Services | null {
   const faucetId = import.meta.env.VITE_FAUCET_ID;
   const testDollars = async (who: Signer) => {
     // A new wallet has nothing to pay the fee with.
-    await chain.server.getAccount(who.address).catch(() => payFees(who.address));
+    if ((await chain.sequenceOf(who.address)) === null) await payFees(who.address);
     return chain.invoke(who, faucetId, "drip", [new Address(who.address).toScVal()]);
   };
   const wallets = walletsFor(passphrase);

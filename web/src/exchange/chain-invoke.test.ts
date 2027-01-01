@@ -1,6 +1,6 @@
 // @vitest-environment node
 /** What `chainClient` sends and how it reads the answers, against a pretend RPC node. */
-import { Account, Keypair, SorobanDataBuilder, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Keypair, SorobanDataBuilder, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { chainClient } from "./chain-invoke";
 import type { Signer } from "./exchange";
@@ -19,12 +19,17 @@ const who: Signer = {
 
 /** Each answer of `getTransaction` in turn: a status, or `null` for a request that never got one. */
 let answers: (string | null)[];
+/** Whether the signer's account exists; null when the node cannot be reached. */
+let funded: boolean | null;
 let sent: number;
 let chain: ReturnType<typeof chainClient>;
 
 function pretend(data = new SorobanDataBuilder().setResourceFee(100_000)) {
   const server = chain.server as unknown as Record<string, unknown>;
-  server.getAccount = async (address: string) => new Account(address, "1");
+  server.getLedgerEntries = async () => {
+    if (funded === null) throw new TypeError("fetch failed");
+    return { latestLedger: 1, entries: funded ? [{ val: { type: "account", value: { seqNum: 1n } } }] : [] };
+  };
   server.simulateTransaction = async () => ({
     _parsed: true,
     id: "1",
@@ -50,7 +55,7 @@ function pretend(data = new SorobanDataBuilder().setResourceFee(100_000)) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  [answers, sent] = [[], 0];
+  [answers, sent, funded] = [[], 0, true];
   chain = chainClient({ rpcUrl: "https://rpc.invalid", passphrase });
   pretend();
 });
@@ -89,5 +94,12 @@ describe("chain client", () => {
   it("says nothing happened once no ledger can take the transaction any more", async () => {
     const result = await settle(invoke());
     expect(result).toMatchObject({ status: "rejected", reason: { refusal: "unknown" } });
+  });
+
+  it("tells an account that does not exist from a network that cannot be reached", async () => {
+    funded = false;
+    await expect(invoke()).rejects.toMatchObject({ refusal: "not-enough-money" });
+    funded = null;
+    await expect(invoke()).rejects.toMatchObject({ refusal: "offline" });
   });
 });

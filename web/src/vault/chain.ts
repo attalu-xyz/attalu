@@ -155,15 +155,7 @@ export function chainVault({
     return new Map(left.filter((note) => note !== null));
   }
 
-  async function exists(who: string) {
-    try {
-      await chain.server.getAccount(who);
-      return true;
-    } catch (cause) {
-      if (cause instanceof Error && cause.message.startsWith("Account not found")) return false;
-      throw new ExchangeError("offline", { cause });
-    }
-  }
+  const exists = async (who: string) => (await chain.sequenceOf(who)) !== null;
 
   const hiddenKey = (keys: Keys, marketId: number) => {
     whole(marketId, 0);

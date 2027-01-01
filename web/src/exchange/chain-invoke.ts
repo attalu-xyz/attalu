@@ -9,7 +9,7 @@ import {
   scValToNative,
   type Transaction,
   TransactionBuilder,
-  type xdr,
+  xdr,
 } from "@stellar/stellar-sdk";
 import { ExchangeError, type Refusal, type Signer } from "./exchange";
 
@@ -22,6 +22,8 @@ export type Refusals = Record<number, Refusal>;
 
 export interface Chain {
   server: rpc.Server;
+  /** The account's sequence number, null if it was never funded. Rejects "offline" if the node cannot say. */
+  sequenceOf(address: string): Promise<string | null>;
   /** Reads by simulation; at most eight at a time. Resolves to the value as plain JavaScript. */
   view(contract: string, method: string, args?: xdr.ScVal[], refusals?: Refusals): Promise<unknown>;
   /**
@@ -89,14 +91,18 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
     return simulation;
   }
 
+  // Not `server.getAccount`: it says "Account not found" for a network that cannot be reached, too.
+  async function sequenceOf(address: string) {
+    const accountId = Keypair.fromPublicKey(address).xdrPublicKey();
+    const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId }));
+    const entry = (await ask(server.getLedgerEntries(key))).entries[0]?.val;
+    return entry?.type === "account" ? entry.value.seqNum.toString() : null;
+  }
   async function sequence(address: string): Promise<string> {
-    try {
-      return (await server.getAccount(address)).sequenceNumber();
-    } catch (cause) {
-      // An account that was never funded cannot pay a fee.
-      const missing = cause instanceof Error && cause.message.startsWith("Account not found");
-      throw new ExchangeError(missing ? "not-enough-money" : "offline", { cause });
-    }
+    const seq = await sequenceOf(address);
+    // An account that was never funded cannot pay a fee.
+    if (seq === null) throw new ExchangeError("not-enough-money");
+    return seq;
   }
 
   /**
@@ -179,6 +185,7 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
 
   return {
     server,
+    sequenceOf,
     view: (contract, method, args = [], refusals = {}) =>
       reading(async () => {
         const simulation = await simulate(call(new Account(NOBODY, "0"), contract, method, args), refusals);
