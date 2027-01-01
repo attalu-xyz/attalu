@@ -16,7 +16,7 @@ export function Preview({ draft }: { draft: Draft }) {
         heading="h3"
         question={question || "Your question"}
         when={Number.isNaN(at) ? "No closing time yet" : `Closes ${relativeDate(at)}`}
-        odds={{ chance: null, yes: null, no: null }}
+        placeholder
       />
       <h3 className={styles.part}>Rules</h3>
       <p className={styles.rules}>{draft.win.trim() ? rules : "Say above what makes YES win."}</p>
