@@ -314,7 +314,11 @@ export function chainVault({
             const elsewhere = Object.entries(read(keys).moves).some(
               ([id, numbers]) => id !== String(marketId) && numbers.includes(number),
             );
-            if (elsewhere || !(await spent(keys, number))) throw error;
+            if (elsewhere || !(await spent(keys, number))) {
+              // It may still land, and yet trying again is safe: a note moves once however often it is sent.
+              const open = error instanceof ExchangeError && error.refusal === "unconfirmed";
+              throw open ? new ExchangeError("offline", { cause: error }) : error;
+            }
           }
         }
         write(keys, (r) => {

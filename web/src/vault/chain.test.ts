@@ -37,7 +37,7 @@ let opened: string[];
  * Each entry breaks one spend: before it lands, after, with the answer lost, or because an earlier spend of
  * the note landed just before.
  */
-let breaks: (undefined | "before" | "after" | "taken")[];
+let breaks: (undefined | "before" | "unheard" | "after" | "taken")[];
 /** The next questions whether a note is spent that get no answer, once a spend has broken. */
 let deaf: number;
 /** The answers to the next `count` questions whether a note is spent wait for `until`. */
@@ -82,6 +82,8 @@ const chain = {
     const nullifier = bytesToHex(new Uint8Array(second as Uint8Array));
     const broken = breaks.shift();
     if (broken === "before") throw new ExchangeError("offline");
+    // It may still land.
+    if (broken === "unheard") throw new ExchangeError("unconfirmed");
     if (broken === "taken") spent.add(nullifier);
     if (spent.has(nullifier)) throw new ExchangeError("unknown");
     spent.add(nullifier);
@@ -207,7 +209,7 @@ describe("chain vault", () => {
     expect([leaves.length, await first.vault.notes()]).toEqual([4, 4]);
   });
 
-  it.each(["before", "after"] as const)("resumes a spend that broke %s landing", async (when) => {
+  it.each(["before", "unheard", "after"] as const)("resumes a spend that broke %s landing", async (when) => {
     const { vault } = device();
     await vault.deposit(wallet, 4);
     await vault.fund(1, 1, onStep);
