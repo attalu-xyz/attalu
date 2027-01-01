@@ -51,7 +51,8 @@ before the first move, and by whom.
 - The relayer sees your IP address and everything your hidden accounts send: moves from the vault, bets, claims and
   withdrawals. So it can tie your hidden accounts to each other. It is not told about your wallet or your deposits, but
   a withdrawal names the address it goes to, as it does on the chain. It cannot take your money or change a bet,
-  but it can refuse to send one. Ours keeps no record of who asks; you have to trust whoever runs it on that.
+  but it can refuse to send one. Ours writes down nothing itself, but it runs on rented web hosting, whose
+  server may log your IP address and the time of each request. You have to trust us and the host on that.
 
 **Paying out**
 

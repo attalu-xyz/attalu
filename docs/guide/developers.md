@@ -87,6 +87,12 @@ It opens an account only for a note that is good and pays only for accounts it o
 
 `scripts/local.sh relayer` runs one on port 8787. It pays at most `RELAYER_DAILY_XLM` a day, 100 if unset, reserves included. Put no more XLM into its key than you can lose, and keep the key: it pays only for the accounts it opened itself.
 
+To host one, bundle it into a single file, which needs Node 22.12 or newer and nothing else. Give it the `VITE_` settings of the app and its key in `RELAYER_SECRET`. Run one process only, as the daily sum and the queue are kept in memory:
+
+```
+cd web && npx rolldown src/relayer/main.ts --platform node --format cjs --no-code-splitting --file app.cjs
+```
+
 ## The proof
 
 The proof says: I know the secret of a leaf under this root, and this is its nullifier. It is bound to one network, one vault and one receiver, so a copied proof is useless to anybody else.
@@ -132,7 +138,7 @@ To try it:
 2. Press **Connect**, then press your address at the top.
 3. Press **Get $1,000 of test dollars**. It also funds a new wallet with test XLM.
 
-A fee account needs a little XLM, which comes from Stellar's test faucet (friendbot). Friendbot sees your IP address and the address of the fee account. The relayer has carried [a bet on the test network](https://stellar.expert/explorer/testnet/tx/a9dc22c30e2be959c4dc4001ccdf962f1fd648199d14b21facf2a2a0c3919c67), by a hidden account that still signed with Ed25519. With ML-DSA it is tried on a local network only.
+A new wallet gets its XLM from Stellar's test faucet (friendbot). The fees of hidden accounts are paid by our relayer, `https://relayer.attalu.xyz`, on rented web hosting. It pays up to 100 XLM a day, and the count starts over when the host restarts it. While it is down, nobody can place a private bet, move notes or take money out. [What it sees](../privacy.md) is in the privacy notes.
 
 ## Run it yourself
 

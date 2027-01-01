@@ -32,7 +32,7 @@ Built for Stellar Hacks: Full Orbit. It runs on testnet, with test money.
 
 ## How to run
 
-You need Node 22.22 or newer. There is nothing to configure.
+Open **https://attalu.xyz**, or run it yourself. You need Node 22.22 or newer. There is nothing to configure.
 
 ```
 cd web && npm ci && npm run dev -- --mode testnet
@@ -77,10 +77,9 @@ The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructi
 - **An admin sets every result.** You have to trust that person. There is no appeal.
 - **Privacy depends on the crowd.** You hide among the depositors, and there are few today. The size, price and time of a
   bet stay public. [What else leaks](docs/privacy.md).
-- **Nobody hosts a relayer yet.** On testnet, friendbot gives fee accounts the XLM that private bets cost. Where there
-  is no friendbot, [our relayer](docs/adr/0004-a-relayer-pays-for-hidden-accounts.md) pays, with Stellar's sponsored
-  reserves and fee-bumps. It has carried [a bet on testnet](https://stellar.expert/explorer/testnet/tx/a9dc22c30e2be959c4dc4001ccdf962f1fd648199d14b21facf2a2a0c3919c67)
-  from before hidden accounts signed with ML-DSA, and since then bets on a local network.
+- **We host the only relayer.** [It](docs/adr/0004-a-relayer-pays-for-hidden-accounts.md) pays the network for private
+  bets, with Stellar's sponsored reserves and fee-bumps. It cannot touch your money, but it
+  [sees your IP address and your hidden accounts](docs/privacy.md), and while it is down nobody can place a private bet.
 - **Wallets:** Varial was tried by hand on a local network only, xBull only against a stand-in, Albedo not at all.
 - We opened the first markets and placed the first orders ourselves.
 
@@ -92,7 +91,7 @@ The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructi
 |---|---|
 | `contracts` | Market with order book, vault, hidden account, proof verifier, test-dollar faucet |
 | [`prover`](prover/README.md) | Makes the proof, in Rust and WebAssembly |
-| `web` | The app. It talks straight to a Stellar RPC node, and to the optional relayer in `web/src/relayer` |
+| `web` | The app. It talks straight to a Stellar RPC node, and to the relayer in `web/src/relayer`, which runs on its own |
 | [`docs`](docs/guide/developers.md) | How it works, the contract functions, and why it was built this way |
 
 Tests:
