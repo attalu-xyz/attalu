@@ -184,13 +184,13 @@ for (const width of [320, 360, 390]) {
 
 test("the tab is named after the screen, on a direct load and after a click", async ({ page }) => {
   await page.goto("/markets?demo");
-  await expect(page).toHaveTitle("Markets · Totality");
+  await expect(page).toHaveTitle("Markets · Attalu");
   const link = page.getByRole("main").getByRole("heading", { level: 2 }).first().getByRole("link");
   const question = await link.innerText();
   await link.click();
-  await expect(page).toHaveTitle(`${question} · Totality`);
+  await expect(page).toHaveTitle(`${question} · Attalu`);
   await page.reload();
-  await expect(page).toHaveTitle(`${question} · Totality`);
+  await expect(page).toHaveTitle(`${question} · Attalu`);
 });
 
 test("the second click of a double click does not close the dialog it opened", async ({ page }) => {

@@ -85,9 +85,9 @@ test("links lead to the markets, a market and the vault, and the brand back", as
   await page.getByRole("link", { name: "See the markets" }).click();
   await expect(page).toHaveURL(/\/markets$/);
   await expect(page.getByRole("heading", { level: 1, name: "Markets" })).toBeFocused();
-  await page.getByRole("link", { name: "Totality" }).click();
+  await page.getByRole("link", { name: "Attalu" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page).toHaveTitle("Totality");
+  await expect(page).toHaveTitle("Attalu");
   await page.getByRole("link", { name: "See all markets" }).click();
   await expect(page).toHaveURL(/\/markets$/);
   await page.goBack();

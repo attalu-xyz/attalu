@@ -1,6 +1,6 @@
 # Start here
 
-Totality is a yes-or-no prediction market on Stellar. Each market asks one question with written rules. You buy tickets for YES or NO, and each ticket of the winning side pays $1.
+Attalu is a yes-or-no prediction market on Stellar. Each market asks one question with written rules. You buy tickets for YES or NO, and each ticket of the winning side pays $1.
 
 You can bet in two modes:
 

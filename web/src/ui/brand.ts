@@ -1,2 +1,2 @@
-/** Provisional name: the moment the moon covers the sun. Change it here and in index.html. */
-export const BRAND = "Totality";
+/** From attalû, Akkadian for "eclipse". Also written in index.html and public/icon.svg. */
+export const BRAND = "Attalu";

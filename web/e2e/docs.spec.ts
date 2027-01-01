@@ -37,7 +37,7 @@ test("the footer leads in, and the list, the text and previous/next move through
   await page.evaluate(() => Object.assign(window, { kept: true }));
   await list(page).getByRole("link", { name: "Markets" }).click();
   await expect(h1(page, "Markets")).toBeFocused();
-  await expect(page).toHaveTitle("Markets · Totality");
+  await expect(page).toHaveTitle("Markets · Attalu");
   const turn = page.getByRole("navigation", { name: "Previous and next page" });
   await turn.getByRole("link", { name: "Next Private mode" }).click();
   await expect(h1(page, "Private mode")).toBeVisible();
