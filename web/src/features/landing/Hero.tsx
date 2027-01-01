@@ -13,7 +13,8 @@ export function Hero() {
             The market sees every future. <Either day="It sees you too." night="It doesn't see you." />
           </h1>
           <p className={styles.what}>
-            Yes-or-no bets on anything people ask, on Stellar, and a winning ticket pays $1.
+            Yes-or-no bets on anything people ask, on Stellar, and a winning ticket pays $1. A private bet is
+            paid from a shared vault, unlocked by a post-quantum zero-knowledge proof made in your browser.
           </p>
           <Link to="/markets" className={buttonClass()}>
             See the markets

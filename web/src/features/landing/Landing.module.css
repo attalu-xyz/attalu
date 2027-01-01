@@ -175,6 +175,56 @@
   gap: var(--s3);
 }
 
+/* What is post-quantum: two cards on the raised band, then the footnote for the rest. */
+.hood {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hood > li {
+  display: grid;
+  align-content: start;
+  gap: var(--s3);
+  padding: var(--s5);
+  border-radius: var(--radius-l);
+  background: var(--ground);
+}
+.hood h3 {
+  font-size: var(--text-xl);
+}
+.hood p:not(.eyebrow) {
+  max-width: 36rem;
+  color: var(--ink-soft);
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: var(--s2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.facts li {
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: var(--text-s);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.footnote {
+  max-width: 48rem;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+}
+.footnote a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
 @media (min-width: 64rem) {
   /* The count stands beside its heading. */
   section[aria-labelledby="know"] {
@@ -189,6 +239,7 @@
   }
 }
 @media (max-width: 40rem) {
+  .hood,
   .receipts {
     grid-template-columns: minmax(0, 1fr);
   }
