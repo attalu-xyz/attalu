@@ -24,6 +24,8 @@ const WORDS: Record<Refusal, string> = {
   offline: "Could not reach the network. Check your connection and try again.",
   unconfirmed:
     "Sent, but the network has not said whether it went through, and it may still. Check your money and orders before you try again.",
+  outrun:
+    "Others were faster at the same moment, so nothing happened. Your money is where it was. Try again.",
   unknown: "Something went wrong. Try again.",
 };
 

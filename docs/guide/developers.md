@@ -129,7 +129,7 @@ Known weaknesses:
 
 - **Small orders can get in the way.** Ten tiny orders in front of a large one use up the ten matches of an order, so the buyer has to place the rest again and pay another fee. Fifty small orders fill a price and turn others away there.
 - **A copied leaf stops a deposit.** Somebody who sees a deposit on its way can deposit one of its leaves first, for $10 that its owner can then spend. The whole deposit then fails with `LeafUsed`.
-- **Two deposits at the same moment** can take the same number. One of them fails and has to be sent again.
+- **Two deposits at the same moment** get in each other's way, because each changes the root of the tree. One of them fails without moving money. The app asks the wallet again up to twice, and after that the person has to press **Try again**.
 - **Whoever runs a relayer pays for everybody.** Strangers with enough notes can use up its daily sum, and then it pays for nobody until midnight UTC. It also moves one note at a time, so people wait for each other.
 - **Somebody pays the rent of the code of hidden accounts.** All of them share it. The first call after it has less than 30 days left pays for 60: 4 XLM for the very first one on the test network, where opening an account costs 0.04 XLM otherwise. If nobody bets privately for weeks, that can pass the 3 XLM a relayer pays for one account in a day, and somebody has to call `open` with their own XLM once.
 - **A busy day can outrun the price oracles.** RedStone keeps 10 prices. If it writes more than that between the closing time and the settling, the price is gone and people have to answer.

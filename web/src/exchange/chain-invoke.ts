@@ -299,7 +299,7 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
       const holds = approval && approval.until > (await ask(server.getLatestLedger())).sequence;
       return send(who, contract, method, args, refusals, counted, again - 1, holds ? approval : undefined);
     }
-    throw new ExchangeError("unknown", { cause: done });
+    throw new ExchangeError(done ? "outrun" : "unknown", { cause: done });
   }
 
   return {

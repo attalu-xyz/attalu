@@ -146,6 +146,13 @@ describe("chain client", () => {
     expect(result).toMatchObject({ status: "rejected", reason: { refusal: "unknown" } });
   });
 
+  it("says that others were faster when each try lost to somebody else's", async () => {
+    answers = ["FAILED", "FAILED", "FAILED"];
+    const result = await settle(invoke());
+    expect(result).toMatchObject({ status: "rejected", reason: { refusal: "outrun" } });
+    expect(sent).toBe(3);
+  });
+
   it("tells an account that does not exist from a network that cannot be reached", async () => {
     funded = false;
     await expect(invoke()).rejects.toMatchObject({ refusal: "not-enough-money" });

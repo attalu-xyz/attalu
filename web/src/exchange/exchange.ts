@@ -142,6 +142,8 @@ export type Refusal =
   | "offline"
   /** Sent, and the network never said whether it went through: it may still. */
   | "unconfirmed"
+  /** Others changed the same thing first, each time it was tried. Nothing happened. */
+  | "outrun"
   | "unknown";
 export class ExchangeError extends Error {
   constructor(
