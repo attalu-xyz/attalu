@@ -2,7 +2,7 @@
   position: fixed;
   z-index: 3;
   right: var(--gutter);
-  bottom: calc(var(--nav-height, 0px) + var(--s4));
+  bottom: calc(var(--nav-height, 0px) + var(--buy-bar, 0px) + var(--s4));
   left: var(--gutter);
   display: grid;
   justify-items: end;

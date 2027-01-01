@@ -126,6 +126,12 @@ test("phone: the bar opens the ticket in a sheet", async ({ page }) => {
   expect(await problems(page)).toEqual([]);
   await sheet.getByRole("button", { name: /^Buy \d+ NO for/ }).click();
   await expect(sheet).toBeHidden();
+  // The toast stays clear of the buy buttons.
+  const toast = page.getByText(/^Bought \d+ NO$/).locator("..");
+  await toast.evaluate((x) => Promise.all(x.getAnimations().map((a) => a.finished)));
+  const button = await page.getByRole("button", { name: /^Buy No \d+¢$/ }).boundingBox();
+  const said = await toast.boundingBox();
+  expect((said?.y ?? 0) + (said?.height ?? 0)).toBeLessThanOrEqual(button?.y ?? 0);
 });
 
 test("the admin types the result to confirm it", async ({ page }) => {

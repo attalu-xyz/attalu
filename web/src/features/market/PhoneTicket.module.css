@@ -8,6 +8,10 @@
   border-top: 1px solid var(--line);
   background: var(--ground);
 }
+/* Tells the toasts how high the bar reaches: a button, its padding and the border. */
+:root:has(.bar) {
+  --buy-bar: calc(var(--target) + 2 * var(--s3) + 1px);
+}
 .bar > * {
   flex: 1;
 }
