@@ -107,8 +107,8 @@
   text-decoration: none;
 }
 .nav a:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
+  /* A faint bar where the current page has a solid one: an underline would sit on top of that. */
+  border-bottom-color: color-mix(in srgb, currentColor 35%, transparent);
 }
 .nav a[aria-current="page"] {
   border-bottom-color: currentColor;
