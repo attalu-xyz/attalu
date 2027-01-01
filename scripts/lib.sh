@@ -65,10 +65,11 @@ VITE_VAULT_ID=$vault
 VITE_ACCOUNTS_ID=$accounts
 VITE_FAUCET_ID=$faucet
 VITE_FRIENDBOT_URL=$FRIENDBOT
+VITE_RELAYER_URL=http://127.0.0.1:8787
 END
 }
 
-# Pays the network for hidden accounts until stopped. The app uses it with VITE_RELAYER_URL.
+# Pays the network for hidden accounts until stopped, at the VITE_RELAYER_URL that deploy writes.
 # Its key is kept: it holds the reserves of the accounts it opened and pays for no others.
 relayer() {
   [[ -f $ENV_FILE ]] || die "no contracts on this network yet"

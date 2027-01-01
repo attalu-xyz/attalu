@@ -34,10 +34,8 @@ export interface ChainVaultOptions {
   prover: Prover;
   recovery: Recovery;
   storage: Storage;
-  /** Gets the account that pays for a new hidden one its money. Never from a known wallet. */
-  payFees(address: string): Promise<void>;
-  /** Pays the fees instead, and then no account needs money of its own. */
-  relayer?: Relayer;
+  /** Pays the network for hidden accounts, which have no XLM: some from a known wallet would name it. */
+  relayer: Relayer;
   /** The balance of `who` in market `marketId`, as the node has it now. */
   balance(who: string, marketId: number): Promise<Usd>;
 }
@@ -78,7 +76,6 @@ export function chainVault({
   prover,
   recovery,
   storage,
-  payFees,
   relayer,
   balance,
 }: ChainVaultOptions): Vault {
@@ -183,7 +180,7 @@ export function chainVault({
 
   // The SDK's types ask for a Buffer; any 32 bytes do.
   const ed25519 = (seed: Uint8Array) =>
-    keySigner(Keypair.fromRawEd25519Seed(seed as Buffer), passphrase, relayer?.pay);
+    keySigner(Keypair.fromRawEd25519Seed(seed as Buffer), passphrase, relayer.pay);
 
   /** The hidden account of a market, and who sends its notes and pays. */
   async function makeHidden(keys: Keys, marketId: number): Promise<{ hidden: Signer; payer: Signer }> {
@@ -286,12 +283,6 @@ export function chainVault({
           const step = Math.max(1, i + 1 - Math.max(0, numbers.length - count));
           return at === undefined ? [] : [{ number, at, step }];
         });
-        if (!relayer && todo.length && !(await exists(payer.address))) {
-          await payFees(payer.address).catch(async (error) => {
-            // Another tab may have been first.
-            if (!(await exists(payer.address))) throw error;
-          });
-        }
         const context = new Uint8Array(await view<Uint8Array>("context", [address(hidden.address)]));
         for (const { number, at, step } of todo) {
           onStep("proving", step);
@@ -301,13 +292,8 @@ export function chainVault({
           const { publics, proof } = await prover.prove(keys.noteSecret(number), at, siblings, context);
           onStep("sending", step);
           try {
-            if (relayer) {
-              await relayer.spend(hidden.address, payer, { publics, proof });
-              await landed(keys, number, payer.address);
-            } else {
-              const args = [address(hidden.address), bytes(publics), bytes(proof)];
-              await chain.invoke(payer, vaultId, "spend", args);
-            }
+            await relayer.spend(hidden.address, payer, { publics, proof });
+            await landed(keys, number, payer.address);
           } catch (error) {
             // Spent after all: the answer got lost, or another tab moved it here; not if that tab was
             // moving it to another market.

@@ -1,7 +1,7 @@
 /**
  * A private bet paid by a running relayer: `scripts/local.sh relayer`, then with its address in
  * VITE_RELAYER_URL `npx playwright test relayer`. With `scripts/testnet.sh relayer` and NETWORK=testnet on
- * the test network. `private-bet.spec.ts` plays the rest, without one.
+ * the test network. `private-bet.spec.ts` plays the rest.
  */
 import { expect, test } from "@playwright/test";
 import { Address, Keypair, rpc } from "@stellar/stellar-sdk";

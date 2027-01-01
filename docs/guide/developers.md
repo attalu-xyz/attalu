@@ -77,15 +77,15 @@ Notes taken out without a bet go the same way into the hidden account of market 
 
 ## Who pays the fees
 
-A hidden account is a contract, so it cannot send or pay. Its fee account does, with an Ed25519 key that has no say over the money. That account must not get XLM from a known wallet. The relayer in `web/src/relayer` pays in its place, when the app is built with its address in `VITE_RELAYER_URL`:
+A hidden account is a contract, so it cannot send or pay. Its fee account does, with an Ed25519 key that has no say over the money. That account must not get XLM from a known wallet. The relayer in `web/src/relayer` pays in its place. The app finds it at `VITE_RELAYER_URL`:
 
 1. It opens the fee account with 0 XLM and holds its reserve, 1 XLM, as a sponsor. The account signs that too.
 2. It sends `spend` with the proof, which works for that hidden account only.
 3. The fee account signs the transactions that open the hidden account and call the market, and the relayer wraps each in a fee-bump transaction.
 
-It opens an account only for a note that is good and pays only for accounts it opened. Two notes with a new account cost about 0.06 XLM in fees on a local network, and the first bet, which also opens the hidden account, about 0.18 XLM. Without a relayer the app asks friendbot, which exists on test networks only.
+It opens an account only for a note that is good and pays only for accounts it opened. Two notes with a new account cost about 0.06 XLM in fees on a local network, and the first bet, which also opens the hidden account, about 0.18 XLM. Without a relayer there are no private bets.
 
-`scripts/testnet.sh relayer` runs one for the test network on port 8787, and `scripts/local.sh relayer` one for a local network. Each makes its own key and gets test XLM from friendbot. Start the app with `VITE_RELAYER_URL=http://127.0.0.1:8787` to use it. It pays at most `RELAYER_DAILY_XLM` a day, 100 if unset, reserves included. Put no more XLM into its key than you can lose, and keep the key: it pays only for the accounts it opened itself.
+`scripts/testnet.sh relayer` runs one for the test network on port 8787, and `scripts/local.sh relayer` one for a local network. Each makes its own key and gets test XLM from friendbot, Stellar's test faucet. An app you run yourself looks for it there. It pays at most `RELAYER_DAILY_XLM` a day, 100 if unset, reserves included. Put no more XLM into its key than you can lose, and keep the key: it pays only for the accounts it opened itself.
 
 To host one, bundle it into a single file with `npx rolldown src/relayer/main.ts --platform node --format cjs --no-code-splitting --file app.cjs` in `web`. The file needs Node 22.12 or newer and nothing else. Give it the `VITE_` settings of the app and its key in `RELAYER_SECRET`. `RELAYER_ORIGIN` is the one site whose pages may use it; unset, any may. Programs other than browsers can claim to be any site, so the daily sum stays the real limit. Run one process only, as the daily sum and the queue are kept in memory.
 
@@ -138,7 +138,7 @@ To try it:
 2. Press **Connect**, then press your address at the top.
 3. Press **Get $1,000 of test dollars**. It also funds a new wallet with test XLM.
 
-A new wallet gets its XLM from Stellar's test faucet (friendbot). On https://attalu.xyz the fees of hidden accounts are paid by our relayer, `https://relayer.attalu.xyz`, on rented web hosting. It refuses requests from the pages of any other site, so an app you run yourself asks friendbot for them, or [your own relayer](#who-pays-the-fees). It pays up to 100 XLM a day, and the count starts over whenever the host restarts it. While it is down, nobody can use the site to place a private bet, move notes or take money out. [What it sees](../privacy.md) is in the privacy notes.
+A new wallet gets its XLM from Stellar's test faucet (friendbot). On https://attalu.xyz the fees of hidden accounts are paid by our relayer, `https://relayer.attalu.xyz`, on rented web hosting. It refuses requests from the pages of any other site, so an app you run yourself needs [your own relayer](#who-pays-the-fees). It pays up to 100 XLM a day, and the count starts over whenever the host restarts it. While it is down, nobody can use the site to place a private bet, move notes or take money out. [What it sees](../privacy.md) is in the privacy notes.
 
 ## Run it yourself
 

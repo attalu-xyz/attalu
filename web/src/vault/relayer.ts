@@ -75,7 +75,10 @@ export function relayerClient(
       };
       for (let left = 5; ; left--) {
         if ((await sequenceOf(payer.address)) === null) {
-          const { address = "" } = await ask("/");
+          // Nothing was sent yet, and the node answered just now: it is the relayer that is down.
+          const { address = "" } = await ask("/").catch((cause) => {
+            throw new ExchangeError("no-fees", { cause });
+          });
           const sequence = await sequenceOf(address);
           if (sequence === null) throw new ExchangeError("no-fees");
           const until = Math.floor(Date.now() / 1000) + 120;

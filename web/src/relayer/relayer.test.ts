@@ -150,7 +150,6 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
         : web(url, request),
     );
 
-    const payFees = vi.fn();
     const client = relayerClient("http://relayer/", passphrase, chain.sequenceOf);
     const memory = () => {
       const items = new Map<string, string>();
@@ -169,7 +168,6 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
         prover,
         recovery,
         storage,
-        payFees,
         relayer: client,
         balance: async (who, id) => (await exchange.account(who, id)).balance,
       });
@@ -199,7 +197,7 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
     const dollars = (await exchange.account(wallet.address)).wallet;
     expect(await exchange.withdraw(hidden, wallet.address)).toBe(20n * DOLLAR);
     expect((await exchange.account(wallet.address)).wallet).toBe(dollars + 20n * DOLLAR);
-    expect([hidden.address[0], await xlm(payer), payFees.mock.calls]).toEqual(["C", 0n, []]);
+    expect([hidden.address[0], await xlm(payer)]).toEqual(["C", 0n]);
     const fee = (from: bigint, to: bigint) => `${Number(from - to) / 1e7} XLM`;
     console.log(`two notes and the account ${fee(before, funded)}, the bet ${fee(funded, bet)}`);
 

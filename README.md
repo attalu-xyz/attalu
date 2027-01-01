@@ -33,7 +33,8 @@ Built for Stellar Hacks: Full Orbit. It runs on testnet, with test money.
 
 ## How to run
 
-Open **https://attalu.xyz**, or run it yourself. You need Node 22.22 or newer. There is nothing to configure.
+Open **https://attalu.xyz**, where everything works, or run it yourself. You need Node 22.22 or newer. There is nothing to
+configure.
 
 ```
 cd web && npm ci && npm run dev -- --mode testnet
@@ -47,20 +48,12 @@ Then open either one, each in its own tab:
 
 The sun at the top right switches between public and private mode.
 
-### Your own relayer
-
-A relayer pays the network fees of private bets, so that no wallet of yours is linked to them. The one on attalu.xyz
-serves only that site. An app you run asks friendbot, Stellar's test faucet, unless you run a relayer too. That needs
-[Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
+**Private bets on your own copy need your own relayer**, which pays their network fees so that no wallet of yours is
+linked to them. Ours serves only attalu.xyz. With [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30
+installed, start one in a second terminal and keep it running:
 
 ```
-scripts/testnet.sh relayer    # after npm ci. It makes its own key, gets test XLM and listens on port 8787
-```
-
-Keep it running, and start the app in a second terminal:
-
-```
-cd web && VITE_RELAYER_URL=http://127.0.0.1:8787 npm run dev -- --mode testnet
+scripts/testnet.sh relayer    # makes its own key, gets test XLM and listens on port 8787
 ```
 
 [Hosting one for others](docs/guide/developers.md#who-pays-the-fees) is in the docs.
@@ -98,7 +91,7 @@ The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructi
 - **We host the only relayer**, for https://attalu.xyz. [It](docs/adr/0004-a-relayer-pays-for-hidden-accounts.md) pays
   the network for private bets, with Stellar's sponsored reserves and fee-bumps. It cannot touch your money, but it
   [sees your IP address and your hidden accounts](docs/privacy.md), and while it is down nobody can place a private bet
-  there. You can [run your own](#your-own-relayer).
+  there. Your own copy of the app needs [your own](#how-to-run).
 - **Wallets:** Varial was tried by hand on a local network only, xBull only against a stand-in, Albedo not at all.
 - We opened the first markets and placed the first orders ourselves.
 
@@ -131,10 +124,8 @@ To run everything on your own machine you also need Docker, Rust and Stellar CLI
 
 ```
 scripts/local.sh up && scripts/local.sh seed    # a local network with markets and trades, 3 minutes
-cd web && npm run dev                           # set Varial to a custom network: http://127.0.0.1:8000
-
-scripts/local.sh relayer                        # optional: pays for hidden accounts in place of friendbot
-cd web && VITE_RELAYER_URL=http://127.0.0.1:8787 npm run dev
+scripts/local.sh relayer                        # pays for private bets, keep it running
+cd web && npm run dev                           # in a second terminal. Set Varial to a custom network: http://127.0.0.1:8000
 ```
 
 ## Credits and licence

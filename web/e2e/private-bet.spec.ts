@@ -1,8 +1,9 @@
 /**
  * One private bet from deposit to payout, in the real app: on the local network of `scripts/local.sh`,
- * or with NETWORK=testnet on the test network. Needs CHAIN_ADMIN_SECRET and CHAIN_ISSUER_SECRET of it.
+ * or with NETWORK=testnet on the test network. Needs CHAIN_ADMIN_SECRET and CHAIN_ISSUER_SECRET of it, and
+ * its relayer: `scripts/local.sh relayer` or `scripts/testnet.sh relayer`.
  */
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, type Request, test } from "@playwright/test";
 import {
   Address,
   Asset,
@@ -12,7 +13,7 @@ import {
   rpc,
   StrKey,
   TransactionBuilder,
-  xdr,
+  type xdr,
 } from "@stellar/stellar-sdk";
 import { chainExchange } from "../src/exchange/chain";
 import { DOLLAR } from "../src/exchange/exchange";
@@ -23,7 +24,7 @@ import { EXIT } from "../src/vault/vault";
 import { network, shortOf, standInWallet } from "./network";
 import { firstDeposit, showBalance } from "./vault-key";
 
-const { passphrase: NET, rpcUrl, friendbot, vaultId, accountsId, marketId, tokenId } = network;
+const { passphrase: NET, rpcUrl, relayerUrl, friendbot, vaultId, accountsId, marketId, tokenId } = network;
 /** How long the market stays open, long enough for three bets. */
 const OPEN_SECONDS = network.testnet ? 480 : 150;
 
@@ -118,18 +119,27 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   });
   function watch(target: Page) {
     target.on("request", (request) => {
-      if (!request.url().startsWith(new URL(rpcUrl).origin)) return;
-      const body = request.postDataJSON() ?? null;
-      requests.push({ url: request.url(), body });
-      calls.push(kind(body));
+      if (![rpcUrl, relayerUrl].some((url) => request.url().startsWith(new URL(url).origin))) return;
+      const body = request.postData() ?? "";
+      requests.push({ url: request.url(), body: body.startsWith("{") ? JSON.parse(body) : body });
+      calls.push(kind(request));
     });
     target.on("console", (m) => said.push(m.text()));
     target.on("pageerror", (e) => said.push(String(e)));
   }
-  /** "spend", "deposit", "bid", … for a transaction sent, else the RPC method. */
-  function kind(body: { method?: string; params?: { transaction?: string } } | null) {
-    if (body?.method !== "sendTransaction") return body?.method ?? "friendbot";
-    const tx = TransactionBuilder.fromXDR(body.params?.transaction as string, NET);
+  /** "spend", "deposit", "bid", … for what is sent to the node or the relayer, else the RPC method. */
+  function kind(request: Request) {
+    const body = request.postData() ?? "";
+    let sent = body;
+    if (request.url().startsWith(relayerUrl)) {
+      const path = new URL(request.url()).pathname;
+      if (path !== "/pay") return path.slice(1);
+    } else {
+      const { method, params } = JSON.parse(body || "{}");
+      if (method !== "sendTransaction") return method ?? "friendbot";
+      sent = params.transaction;
+    }
+    const tx = TransactionBuilder.fromXDR(sent, NET);
     const [op] = "operations" in tx ? tx.operations : [];
     return op?.type === "invokeHostFunction" && op.func.type === "hostFunctionTypeInvokeContract"
       ? op.func.invokeContract.functionName.toString()
@@ -212,17 +222,14 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   expect([await tickets(hidden), await tickets(wallet.publicKey())]).toEqual([8, 0]);
   expect((await of(hidden)).balance).toBe((DOLLAR * 52n) / 10n);
 
-  // Two notes, and the second never arrives, however often the app sends it: "Try again" moves only that one.
+  // Two notes, and the second does not arrive: "Try again" moves only that one.
   await deposit(40, 5);
   await order(20);
   await expect(go()).toHaveText("Move $20.00 and buy 33 YES for $19.80");
   let spends = 0;
   await page.route(
-    (url) => url.href.startsWith(rpcUrl),
-    (route) =>
-      kind(route.request().postDataJSON()) === "spend" && ++spends > 1 && spends < 6
-        ? route.abort()
-        : route.fallback(),
+    (url) => url.href.startsWith(relayerUrl),
+    (route) => (kind(route.request()) === "spend" && ++spends === 2 ? route.abort() : route.fallback()),
   );
   await go().click();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible({ timeout: 90_000 });
@@ -230,13 +237,13 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
   await page.getByRole("button", { name: "Try again" }).click();
   await bought(33);
   await page.unrouteAll();
-  expect(spends).toBe(6);
+  expect(spends).toBe(3);
   expect([await tickets(hidden), (await of(hidden)).balance]).toEqual([41, (DOLLAR * 54n) / 10n]);
 
-  // Reload as soon as the node has taken the first of two notes.
+  // Reload as soon as the relayer has sent the first of two notes.
   await order(20);
   const before = sentSpends();
-  const taken = page.waitForResponse((r) => kind(r.request().postDataJSON()) === "spend", {
+  const taken = page.waitForResponse((r) => kind(r.request()) === "spend", {
     timeout: 90_000,
   });
   await go().click();
@@ -338,6 +345,8 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
 
   const own = { hidden: 0, wallet: 0 };
   const sources: Record<string, number> = {};
+  const relayed: Record<string, number> = {};
+  const relayer = (await (await fetch(relayerUrl)).json()).address;
   for (const t of transactions) {
     const parts = bytesOf(t);
     const h = mentions(parts, hidden) || mentions(parts, payer);
@@ -346,11 +355,18 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
     own.hidden += h ? 1 : 0;
     own.wallet += w ? 1 : 0;
     if (!h) continue;
-    const envelope = xdr.TransactionEnvelope.fromXDR(t.envelopeXdr as string, "base64");
-    expect(envelope.type).toBe("envelopeTypeTx");
-    const tx = TransactionBuilder.fromXDR(t.envelopeXdr as string, NET);
-    if (!("source" in tx) || tx.source !== payer) continue;
-    // One account pays and signs, and only the hidden account authorizes what happens in the market.
+    const outer = TransactionBuilder.fromXDR(t.envelopeXdr as string, NET);
+    const bumped = "innerTransaction" in outer;
+    // The relayer pays for all of them, and sends the notes and the new account itself.
+    expect(bumped ? outer.feeSource : outer.source).toBe(relayer);
+    const tx = bumped ? outer.innerTransaction : outer;
+    expect(tx.source).toBe(bumped ? payer : relayer);
+    if (!bumped) {
+      if (t.status === "SUCCESS")
+        relayed[tx.operations[0]?.type ?? ""] = (relayed[tx.operations[0]?.type ?? ""] ?? 0) + 1;
+      continue;
+    }
+    // One account signs, and only the hidden account authorizes what happens in the market.
     const hint = Buffer.from(Keypair.fromPublicKey(payer).signatureHint()).toString("hex");
     expect(tx.signatures.map((s) => s.hint.toString())).toEqual([hint]);
     const [op] = tx.operations;
@@ -361,11 +377,13 @@ test("a private bet from deposit to payout", async ({ browser, page }) => {
         ? [Address.fromScAddress(credentials.value.address).toString(), credentials.value.signature.type]
         : credentials.type,
     );
-    // Anybody may send the other three.
+    // Anybody may send the other two.
     expect(approvals).toEqual(["bid", "withdraw"].includes(name) ? [[hidden, "scvBytes"]] : []);
     if (t.status === "SUCCESS") sources[name] = (sources[name] ?? 0) + 1;
   }
-  expect(sources).toEqual({ spend: 5, open: 1, bid: 3, claim: 1, withdraw: 1 });
+  expect(sources).toEqual({ open: 1, bid: 3, claim: 1, withdraw: 1 });
+  expect(relayed).toEqual({ beginSponsoringFutureReserves: 1, invokeHostFunction: 5 });
+  expect((await server.getAccountEntry(payer)).balance.toString()).toBe("0");
   console.log(timed.join("\n"));
   console.log(
     `transactions read ${transactions.length}, naming the hidden account ${own.hidden}, the wallet ${own.wallet}, both 0; requests checked ${requests.length}`,

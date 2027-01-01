@@ -42,12 +42,9 @@ never asked about hidden accounts.
 
 **Fees**
 
-Your wallet never pays for a hidden account. Either friendbot does, on local and test networks, with a little XLM for
-each new fee account, or a relayer, if the app is set up with one. The chain shows the fee account being created just
-before the first move, and by whom.
+Your wallet never pays for a hidden account: a relayer does. The chain shows the relayer creating the fee account just
+before the first move.
 
-- Friendbot sees your IP address and the address of the fee account, which the chain ties to one hidden account, once
-  for each.
 - The relayer sees your IP address and everything your hidden accounts send: moves from the vault, bets, claims and
   withdrawals. So it can tie your hidden accounts to each other. It is not told about your wallet or your deposits, but
   a withdrawal names the address it goes to, as it does on the chain. It cannot take your money or change a bet,

@@ -2,7 +2,7 @@
 /** The note bookkeeping against a pretend contract; `e2e/private-bet.spec.ts` runs the real one. */
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { Keypair, scValToNative, type xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, nativeToScVal, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Chain } from "../exchange/chain-invoke";
 import { DOLLAR, ExchangeError, type Signer } from "../exchange/exchange";
@@ -93,7 +93,16 @@ const chain = {
   },
 } as unknown as Chain;
 
-function device(kept = items, relayer?: Relayer) {
+/** Opens the account of whoever asks, and sends their notes. */
+const pays: Relayer = {
+  async spend(to, payer, { publics }) {
+    accounts.add(payer.address);
+    await chain.invoke(payer, VAULT, "spend", [new Address(to).toScVal(), nativeToScVal(publics)]);
+  },
+  pay: async () => "sent",
+};
+
+function device(kept = items, relayer = pays) {
   const storage = {
     getItem: (k: string) => kept.get(k) ?? null,
     setItem: (k: string, v: string) => void kept.set(k, v),
@@ -107,7 +116,6 @@ function device(kept = items, relayer?: Relayer) {
     prover,
     recovery,
     storage,
-    payFees: async (address) => void accounts.add(address),
     relayer,
     balance: async (who) => BigInt(balances.get(who) ?? 0) * DOLLAR,
   });
@@ -147,7 +155,7 @@ describe("chain vault", () => {
     expect([await second.vault.notes(), await first.vault.notes()]).toEqual([28, 28]);
   });
 
-  it("leaves the spends and the fees to a relayer, if there is one", async () => {
+  it("leaves the spends and the fees to the relayer", async () => {
     const paid: string[] = [];
     const relayer: Relayer = {
       async spend(_, { address }, { publics }) {

@@ -50,15 +50,13 @@ async function demoServices(query: URLSearchParams): Promise<Services> {
 }
 
 /**
- * Test money for fees. The request says nothing but the address. Friendbot answers before our node
- * has the account, so this waits until `find` does.
+ * XLM for a new wallet on a test network, as on mainnet people bring their own. The request says nothing
+ * but the address. Friendbot answers before our node has the account, so this waits until `find` does.
  */
 export function friendbot(url: string | undefined, find: (address: string) => Promise<unknown>) {
   return async (address: string) => {
     if (!url) {
-      throw new NotReady(
-        "A private bet needs free test money for its fees, and this app has no source of it. Nothing was sent.",
-      );
+      throw new NotReady("Your wallet needs a little XLM for the network fee. Add some, then try again.");
     }
     const quiet = { credentials: "omit", referrerPolicy: "no-referrer" } as const;
     const answer = await fetch(`${url}?addr=${address}`, quiet).catch((cause) => {
@@ -84,13 +82,13 @@ function chainServices(): Services | null {
   const marketId = import.meta.env.VITE_MARKET_ID;
   const vaultId = import.meta.env.VITE_VAULT_ID;
   const accountsId = import.meta.env.VITE_ACCOUNTS_ID;
-  if (!rpcUrl || !passphrase || !tokenId || !marketId || !vaultId || !accountsId) return null;
+  const relayerUrl = import.meta.env.VITE_RELAYER_URL;
+  if (!rpcUrl || !passphrase || !tokenId || !marketId || !vaultId || !accountsId || !relayerUrl) return null;
 
   const network = { rpcUrl, passphrase };
   const recovery = phraseRecovery(localStorage, `recovery:${JSON.stringify([passphrase, vaultId])}`);
   const chain = chainClient(network);
-  const payFees = friendbot(import.meta.env.VITE_FRIENDBOT_URL, (who) => chain.server.getAccount(who));
-  const relayerUrl = import.meta.env.VITE_RELAYER_URL;
+  const newWallet = friendbot(import.meta.env.VITE_FRIENDBOT_URL, (who) => chain.server.getAccount(who));
   const exchange = chainExchange({ ...network, marketId, tokenId });
   const vault = chainVault({
     chain,
@@ -100,14 +98,13 @@ function chainServices(): Services | null {
     prover: createProver(),
     recovery,
     storage: localStorage,
-    payFees,
-    relayer: relayerUrl ? relayerClient(relayerUrl, passphrase, chain.sequenceOf) : undefined,
+    relayer: relayerClient(relayerUrl, passphrase, chain.sequenceOf),
     balance: async (who, id) => (await exchange.account(who, id)).balance,
   });
   const faucetId = import.meta.env.VITE_FAUCET_ID;
   const testDollars = async (who: Signer) => {
     // A new wallet has nothing to pay the fee with.
-    if ((await chain.sequenceOf(who.address)) === null) await payFees(who.address);
+    if ((await chain.sequenceOf(who.address)) === null) await newWallet(who.address);
     return chain.invoke(who, faucetId, "drip", [new Address(who.address).toScVal()]);
   };
   return {
