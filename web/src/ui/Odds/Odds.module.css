@@ -44,6 +44,10 @@
   flex-basis: 0;
   background: var(--no);
 }
+.bar > .unsold:first-child,
+.bar > .unsold:last-child {
+  background: var(--line);
+}
 .none {
   color: var(--ink-soft);
   font-weight: 600;
