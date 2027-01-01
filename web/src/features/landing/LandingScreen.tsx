@@ -1,3 +1,4 @@
+import { Closing } from "./Closing";
 import { ExampleBet } from "./ExampleBet";
 import { Hero } from "./Hero";
 import { KnowFirst } from "./KnowFirst";
@@ -8,10 +9,11 @@ export function LandingScreen() {
   return (
     <>
       <Hero />
+      <OpenNow />
       <ExampleBet />
       <PrivateBet />
-      <OpenNow />
       <KnowFirst />
+      <Closing />
     </>
   );
 }

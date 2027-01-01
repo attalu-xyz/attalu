@@ -62,6 +62,12 @@ export function useAccounts() {
   });
 }
 
+/** Only the public count: no note of this browser is asked about, so any screen may show it. */
+export function useCrowd() {
+  const { vault } = useServices();
+  return useQuery({ queryKey: ["vault", "crowd"], queryFn: () => vault.crowd() });
+}
+
 /** `enabled` false asks nothing: each read asks the RPC node about every unspent note. */
 export function useVault(enabled = true) {
   const { vault, recovery } = useServices();
