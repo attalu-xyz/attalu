@@ -9,6 +9,7 @@ import { ExchangeError, type Signer } from "../exchange/exchange";
 import { chainVault } from "./chain";
 import type { Prover } from "./prover/client";
 import { phraseRecovery } from "./recovery";
+import { describeFund } from "./vault.test";
 
 const wallet: Signer = {
   address: "GDRXE2BQUC3AZNPVFSCEZ76NJ3WWL25FYFK6RGZGIEKWE4SOOHSUJUJ6",
@@ -158,25 +159,6 @@ describe("chain vault", () => {
     return tab;
   }
 
-  it("moves only the rest when the same request is tried again", async () => {
-    const { vault } = await stopped();
-    await vault.fund(1, 2, onStep, true);
-    expect(steps).toEqual(["proving 2", "sending 2"]);
-    expect([await hidden(vault), await vault.notes(), underWay()]).toEqual([20, 3, []]);
-  });
-
-  it("moves only what a changed order asks for, in the same page", async () => {
-    const { vault } = device();
-    await vault.deposit(wallet, 6);
-    breaks = [undefined, "before"];
-    await expect(vault.fund(1, 5, onStep)).rejects.toThrow();
-    // "Change the order": the balance holds one note now, and one more is needed.
-    await vault.fund(1, 1, onStep);
-    expect([await hidden(vault), await vault.notes()]).toEqual([20, 4]);
-    await vault.fund(1, 3, onStep);
-    expect([await hidden(vault), await vault.notes()]).toEqual([50, 1]);
-  });
-
   it("moves what the screen finds missing after a reload", async () => {
     await stopped();
     const { vault } = device();
@@ -243,4 +225,16 @@ describe("chain vault", () => {
     }
     expect([steps, accounts.size, await vault.notes()]).toEqual([[], 0, 1]);
   });
+});
+
+describeFund("chain vault", async () => {
+  const { vault } = device();
+  return {
+    vault,
+    deposit: (notes) => vault.deposit(wallet, notes),
+    moved: async () => (await hidden(vault)) / 10,
+    breakAfter: (k) => {
+      breaks = [...Array(k).fill(undefined), "before"];
+    },
+  };
 });

@@ -81,7 +81,7 @@ for (const width of [390, 1280]) {
       const file = await (await saved).path();
       expect((await saved).suggestedFilename()).toBe("vault-key.txt");
       const key = readFileSync(file, "utf8").trim().split("\n").at(-1) as string;
-      expect(key.split(" ")).toHaveLength(16);
+      expect(key.split(" ")).toHaveLength(12);
       // Nothing about the key reaches the address or the title.
       expect(`${page.url()} ${await page.title()}`).not.toContain(key.split(" ").slice(0, 3).join(" "));
 

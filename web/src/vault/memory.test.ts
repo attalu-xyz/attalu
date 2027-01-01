@@ -51,7 +51,7 @@ describe("memory vault", () => {
     await expect(failing).rejects.toMatchObject({ refusal: step === "proving" ? "unknown" : "offline" });
     expect([await vault.notes(), await hidden(1)]).toEqual([2, 2n * NOTE]);
     steps = [];
-    await vault.fund(1, 3, onStep);
+    await vault.fund(1, 3, onStep, true);
     expect(steps).toEqual(["proving 2", "sending 2", "proving 3", "sending 3"]);
     expect([await vault.notes(), await hidden(1)]).toEqual([0, 4n * NOTE]);
   });
@@ -84,9 +84,9 @@ describe("memory vault", () => {
 });
 
 describe("recovery", () => {
-  it("makes sixteen words once and remembers that they were saved", () => {
+  it("makes twelve words once and remembers that they were saved", () => {
     const phrase = recovery.phrase();
-    expect(phrase.split(" ")).toHaveLength(16);
+    expect(phrase.split(" ")).toHaveLength(12);
     expect([recovery.phrase(), recovery.isSaved()]).toEqual([phrase, false]);
     recovery.confirmSaved();
     expect(localRecovery(localStorage).isSaved()).toBe(true);

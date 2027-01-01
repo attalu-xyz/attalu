@@ -16,8 +16,8 @@ export interface MemoryVaultOptions {
 }
 
 export interface MemoryVault extends Vault {
-  /** The next time this step runs it fails, once. */
-  failNext(step: VaultStep): void;
+  /** This step fails once, the next time it runs after `after` more runs. */
+  failNext(step: VaultStep, after?: number): void;
 }
 
 export function memoryVault({
@@ -30,12 +30,15 @@ export function memoryVault({
   const notes = new Map<string, number>();
   /** Notes already moved by a `fund` that has not finished. */
   const moved = new Map<string, number>();
-  const failing = new Set<VaultStep>();
+  /** Runs left before each step fails. */
+  const failing = new Map<VaultStep, number>();
 
   const mine = () => (recovery.exists() ? (notes.get(recovery.phrase()) ?? 0) : 0);
   async function run(step: VaultStep) {
     await wait(step);
-    if (failing.delete(step)) throw new ExchangeError(step === "proving" ? "unknown" : "offline");
+    const after = failing.get(step);
+    if (after) failing.set(step, after - 1);
+    else if (failing.delete(step)) throw new ExchangeError(step === "proving" ? "unknown" : "offline");
   }
   const count = (n: number) => {
     if (!Number.isInteger(n) || n < 1) throw new ExchangeError("bad-input");
@@ -47,7 +50,7 @@ export function memoryVault({
   }
 
   return {
-    failNext: (step) => void failing.add(step),
+    failNext: (step, after = 0) => void failing.set(step, after),
     crowd: async () => crowd,
     notes: async () => mine(),
     account,
@@ -59,14 +62,17 @@ export function memoryVault({
       notes.set(phrase, (notes.get(phrase) ?? 0) + n);
       crowd += n;
     },
-    async fund(marketId, n, onStep) {
+    async fund(marketId, n, onStep, again = false) {
       count(n);
       const phrase = recovery.phrase();
       const to = (await account(marketId)).address;
       const key = `${phrase}/${marketId}`;
-      for (let note = (moved.get(key) ?? 0) + 1; note <= n; note++) {
+      // As on chain: only the request tried again counts what it moved before.
+      const done = again ? (moved.get(key) ?? 0) : 0;
+      moved.set(key, done);
+      if ((notes.get(phrase) ?? 0) < n - done) throw new ExchangeError("not-enough-money");
+      for (let note = done + 1; note <= n; note++) {
         const left = notes.get(phrase) ?? 0;
-        if (left < 1) throw new ExchangeError("not-enough-money");
         onStep("proving", note);
         await run("proving");
         onStep("sending", note);
@@ -80,8 +86,8 @@ export function memoryVault({
   };
 }
 
-/** Fifteen random bytes and one to check them, a word each. */
-const LENGTH = 16;
+/** Eleven random bytes and one to check them, a word each: twelve, like the real vault key. */
+const LENGTH = 12;
 const checksum = (bytes: Uint8Array) => sha256(bytes)[0] as number;
 
 export function localRecovery(storage: Storage, key = "recovery"): Recovery {
