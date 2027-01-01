@@ -1,5 +1,5 @@
 /** The adapters, chosen once when the app starts. Nothing else constructs them. */
-import { Address, Keypair } from "@stellar/stellar-sdk";
+import { Address } from "@stellar/stellar-sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { chainExchange } from "../exchange/chain";
@@ -7,7 +7,7 @@ import { chainClient } from "../exchange/chain-invoke";
 import { DOLLAR, type Exchange, ExchangeError, type Signer } from "../exchange/exchange";
 import { demoWorld } from "../exchange/seed";
 import { Notice } from "../ui/Notice/Notice";
-import { chainVault, keySigner } from "../vault/chain";
+import { chainVault } from "../vault/chain";
 import { localRecovery, memoryVault, type VaultStep } from "../vault/memory";
 import { createProver } from "../vault/prover/client";
 import { phraseRecovery } from "../vault/recovery";
@@ -48,9 +48,6 @@ async function demoServices(query: URLSearchParams): Promise<Services> {
   const testDollars = async (who: Signer) => exchange.mint(who.address, 1000n * DOLLAR);
   return { demo: true, exchange, vault, recovery, passphrase: "", wallets: [], wallet, testDollars };
 }
-
-/** The network of `scripts/local.sh`, the only one a key from the environment may sign for. */
-const LOCAL = "Standalone Network ; February 2017";
 
 /**
  * Test money for fees. The request says nothing but the address. Friendbot answers before our node
@@ -111,25 +108,13 @@ function chainServices(): Services | null {
     if ((await chain.sequenceOf(who.address)) === null) await payFees(who.address);
     return chain.invoke(who, faucetId, "drip", [new Address(who.address).toScVal()]);
   };
-  const wallets = walletsFor(passphrase);
-  // For trying the app without an extension. A production build drops this block, and the key with it.
-  if (import.meta.env.DEV && passphrase === LOCAL && import.meta.env.VITE_DEV_WALLET_SECRET) {
-    const person = keySigner(Keypair.fromSecret(import.meta.env.VITE_DEV_WALLET_SECRET), passphrase);
-    wallets.push({
-      id: "test-person",
-      name: "Test person",
-      about: "An account made for this local network. Nothing to install.",
-      connect: async () => person.address,
-      sign: person.sign,
-    });
-  }
   return {
     demo: false,
     exchange,
     vault,
     recovery,
     passphrase,
-    wallets,
+    wallets: walletsFor(passphrase),
     wallet: null,
     testDollars: faucetId ? testDollars : null,
   };

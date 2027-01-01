@@ -1,4 +1,3 @@
-import { Keypair } from "@stellar/stellar-sdk";
 import { renderHook, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
@@ -18,9 +17,8 @@ it("starts the demo from the address, with the admin and a step that fails", asy
   await expect(vault.deposit(wallet as never, 1)).rejects.toMatchObject({ refusal: "offline" });
 });
 
-it("signs with the key from the environment on the local network only", async () => {
+it("offers the wallets that can sign for the network", async () => {
   sessionStorage.clear();
-  const key = Keypair.random();
   const env = {
     VITE_DEMO: "",
     VITE_RPC_URL: "http://localhost:1/rpc",
@@ -28,17 +26,11 @@ it("signs with the key from the environment on the local network only", async ()
     VITE_TOKEN_ID: "token",
     VITE_MARKET_ID: "market",
     VITE_VAULT_ID: "vault",
-    VITE_DEV_WALLET_SECRET: key.secret(),
   };
   for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
   const names = async () => (await start("/")).wallets.map((w) => w.name);
   const local = await start("/");
-  expect([local.demo, local.wallet, await names()]).toEqual([
-    false,
-    null,
-    ["Varial", "xBull", "Test person"],
-  ]);
-  expect(await local.wallets.at(-1)?.connect()).toBe(key.publicKey());
+  expect([local.demo, local.wallet, await names()]).toEqual([false, null, ["Varial", "xBull"]]);
 
   vi.stubEnv("VITE_NETWORK_PASSPHRASE", "Test SDF Network ; September 2015");
   expect(await names()).toEqual(["Varial", "xBull", "Albedo"]);

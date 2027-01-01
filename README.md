@@ -99,7 +99,7 @@ To run everything on your own machine you also need Docker, Rust and Stellar CLI
 
 ```
 scripts/local.sh up && scripts/local.sh seed    # a local network with markets and trades, 3 minutes
-cd web && npm run dev                           # connect as "Test person", no wallet needed
+cd web && npm run dev                           # set Varial to a custom network: http://127.0.0.1:8000
 
 scripts/local.sh relayer                        # optional: pays for hidden accounts in place of friendbot
 cd web && VITE_RELAYER_URL=http://127.0.0.1:8787 npm run dev
