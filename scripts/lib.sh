@@ -66,6 +66,22 @@ VITE_FRIENDBOT_URL=$FRIENDBOT
 END
 }
 
+# Pays the network for hidden accounts until stopped. The app uses it with VITE_RELAYER_URL.
+# Its key is kept: it holds the reserves of the accounts it opened and pays for no others.
+relayer() {
+  [[ -f $ENV_FILE ]] || die "no contracts on this network yet"
+  guard
+  address relayer >/dev/null 2>&1 || "$STELLAR" keys generate pm-relayer >/dev/null 2>&1
+  # Friendbot refuses an account that is there already.
+  fund "$(address relayer)" 2>/dev/null || true
+  local name
+  for name in VITE_RPC_URL VITE_NETWORK_PASSPHRASE VITE_VAULT_ID VITE_MARKET_ID; do
+    export "$name=$(config $name)"
+  done
+  cd "$ROOT/web"
+  RELAYER_SECRET=$("$STELLAR" keys secret pm-relayer) exec npm run --silent relayer
+}
+
 # open <creator> <closes in seconds> <question> <rules> <source>
 open() {
   send "$1" "$MARKET" open --creator "$(address "$1")" --question "$3" --rules "$4" --source "$5" \

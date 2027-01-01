@@ -70,7 +70,7 @@ The wallet signs what you do in public. Hidden accounts sign inside the app, and
 | `contracts/verifier` | Checks the proof; a library compiled into the vault |
 | `contracts/faucet` | Hands out test dollars |
 | `prover` | Makes the proof that `verifier` checks, natively or as WebAssembly |
-| `web` | The app. No server of ours: it talks to a Stellar RPC node |
+| `web` | The app. It talks to a Stellar RPC node and, if set up with one, to our relayer in `web/src/relayer`, which pays the fees of hidden accounts |
 | `scripts` | The local network, and the deployment on the test network |
 | `sim` | Attack simulation of a parked design, settling disputes by staking |
 
@@ -78,6 +78,16 @@ The docs for users are in [docs/guide](docs/guide/start.md), and the app shows t
 updates them in the same commit.
 
 Words we use: [GLOSSARY.md](GLOSSARY.md). Why things are the way they are: [docs/adr](docs/adr).
+
+## The relayer
+
+```
+scripts/local.sh relayer                                  # or scripts/testnet.sh relayer; listens on port 8787
+cd web && VITE_RELAYER_URL=http://127.0.0.1:8787 npm run dev
+```
+
+It pays at most `RELAYER_DAILY_XLM` a day, 100 if unset. Put no more XLM into its key than you can lose, and keep the key:
+it pays only for the accounts it opened itself.
 
 ## Test
 
@@ -92,14 +102,16 @@ scripts/local.sh test                                     # the app's network co
 ```
 
 `web/e2e/private-bet.spec.ts` plays a whole private bet on the local network, from deposit to payout, and
+`web/e2e/relayer.spec.ts` a private bet paid by a running relayer, if `VITE_RELAYER_URL` names one,
 `web/e2e/wallet.spec.ts` the first minutes of somebody with an empty wallet. With `NETWORK=testnet` they and the app play on
 the test network; both passed there on 1 January 2027.
 
 ## Known limits
 
 - **The admin is trusted.** A wrong result cannot be undone, and a lost admin key freezes unsettled markets.
-- **Fees of hidden accounts** come from the test network's faucet. On mainnet somebody has to pay them without
-  learning who is asking; that is not built.
+- **Fees of hidden accounts** are paid by friendbot, or by a [relayer](docs/adr/0004-a-relayer-pays-for-hidden-accounts.md)
+  where there is none. Whoever runs the relayer pays out of their own pocket, 1 XLM of reserve for each account on top.
+  It sees the IP address of the person asking, serves one note at a time, and nobody hosts one yet.
 - **Order book spam.** One order meets at most ten others and gives the rest back. Tiny orders in front of a large
   one use up those ten, so whoever wants more gets part and places again, paying a fee each time, while the tiny
   orders trade. A price also holds at most 50 orders of one kind, so small orders can fill it and turn others away

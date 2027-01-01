@@ -9,6 +9,7 @@ import { ExchangeError, type Signer } from "../exchange/exchange";
 import { chainVault } from "./chain";
 import type { Prover } from "./prover/client";
 import { phraseRecovery } from "./recovery";
+import type { Relayer } from "./relayer";
 import { describeFund } from "./vault.test";
 
 const wallet: Signer = {
@@ -80,7 +81,7 @@ const chain = {
   },
 } as unknown as Chain;
 
-function device(kept = items) {
+function device(kept = items, relayer?: Relayer) {
   const storage = {
     getItem: (k: string) => kept.get(k) ?? null,
     setItem: (k: string, v: string) => void kept.set(k, v),
@@ -94,6 +95,7 @@ function device(kept = items) {
     recovery,
     storage,
     payFees: async (address) => void accounts.add(address),
+    relayer,
   });
   return { vault, recovery };
 }
@@ -129,6 +131,30 @@ describe("chain vault", () => {
     // The next deposit starts after them.
     await second.vault.deposit(wallet, 1);
     expect([await second.vault.notes(), await first.vault.notes()]).toEqual([28, 28]);
+  });
+
+  it("leaves the spends and the fees to a relayer, if there is one", async () => {
+    const paid: string[] = [];
+    const relayer: Relayer = {
+      async spend({ address }, { publics }) {
+        // Our node hears of the spend a little later.
+        setTimeout(() => {
+          spent.add(bytesToHex(publics));
+          accounts.add(address);
+        }, 50);
+      },
+      pay: async (transaction) => {
+        paid.push(transaction);
+        return "sent";
+      },
+    };
+    const { vault } = device(items, relayer);
+    await vault.deposit(wallet, 2);
+    await vault.fund(1, 1, onStep);
+    const hiddenAccount = await vault.account(1);
+    expect([await vault.notes(), [...accounts], underWay()]).toEqual([1, [hiddenAccount.address], []]);
+    await hiddenAccount.relay?.("a bid");
+    expect(paid).toEqual(["a bid"]);
   });
 
   it("takes later numbers when another device was first", async () => {

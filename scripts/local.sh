@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A Stellar network on this machine only, with the app's contracts on it.
 # up: start it and deploy. seed: people, markets, trades, deposits. down: remove it.
-# test: run the adapter against it.
+# relayer: pay the fees of hidden accounts. test: run the adapter and the relayer against it.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -122,16 +122,17 @@ run_tests() {
   cd "$ROOT/web"
   CHAIN_TEST=1 CHAIN_ADMIN_SECRET=$("$STELLAR" keys secret pm-admin) \
     CHAIN_ISSUER_SECRET=$("$STELLAR" keys secret pm-issuer) \
-    npx vitest run src/exchange/chain "$@"
+    npx vitest run src/exchange/chain src/relayer "$@"
 }
 
 case ${1:-} in
 up) up ;;
 seed) seed ;;
+relayer) relayer ;;
 down) down ;;
 test)
   shift
   run_tests "$@"
   ;;
-*) die "usage: local.sh up|seed|down|test" ;;
+*) die "usage: local.sh up|seed|relayer|down|test" ;;
 esac

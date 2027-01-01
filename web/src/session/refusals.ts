@@ -16,6 +16,8 @@ const WORDS: Record<Refusal, string> = {
   "not-found": "That market or order is no longer there. Refresh and try again.",
   "not-admin": "Only the admin can do this.",
   declined: "The signature was declined, so nothing changed.",
+  "no-fees":
+    "The network fee of this private step could not be paid right now. Your money is where it was. Try again later.",
   offline: "Could not reach the network. Check your connection and try again.",
   unconfirmed:
     "Sent, but the network has not said whether it went through, and it may still. Check your money and orders before you try again.",

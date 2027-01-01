@@ -20,7 +20,7 @@ Private mode hides which depositor paid for a bet. It hides nothing else. The co
 
 **The RPC node**
 
-The app has no server, but it asks an RPC node, and that node can learn much more than the chain shows.
+The app reads the chain through an RPC node, and that node can learn much more than the chain shows.
 
 - It sees your IP address. It gets your deposit, signed by your wallet, and the moves signed by your hidden
   accounts from the same place, so it can tie them together.
@@ -41,9 +41,15 @@ never asked about hidden accounts.
 
 **Fees**
 
-A new hidden account needs a little XLM. On local and test networks it comes from friendbot, never from your
-wallet. Friendbot sees your IP address and the hidden address, and the chain shows the account being created
-just before its first move. **Paying these fees on mainnet is not solved.**
+Your wallet never pays for a hidden account. Either friendbot does, on local and test networks, with a little XLM for
+each new account, or a relayer, if the app is set up with one. The chain shows the account being created just before
+its first move, and by whom.
+
+- Friendbot sees your IP address and the hidden address, once for each account.
+- The relayer sees your IP address and everything your hidden accounts send: moves from the vault, bets, claims and
+  withdrawals. So it can tie your hidden accounts to each other. It is not told about your wallet or your deposits, but
+  a withdrawal names the address it goes to, as it does on the chain. It cannot take your money or change a bet,
+  but it can refuse to send one. Ours keeps no record of who asks; you have to trust whoever runs it on that.
 
 **Paying out**
 

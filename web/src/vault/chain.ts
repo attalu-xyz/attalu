@@ -9,6 +9,7 @@ import { ExchangeError, type Signer } from "../exchange/exchange";
 import type { Prover } from "./prover/client";
 import { createTree } from "./prover/tree";
 import { type Keys, keysOf } from "./recovery";
+import type { Relayer } from "./relayer";
 import { MOST_NOTES, type Recovery, type Vault } from "./vault";
 
 /** Leaves in one answer of the contract. */
@@ -32,11 +33,14 @@ export interface ChainVaultOptions {
   storage: Storage;
   /** Gets a new hidden account the money for its fees. Never from a known wallet. */
   payFees(address: string): Promise<void>;
+  /** Pays the fees of hidden accounts instead, which then need no money of their own. */
+  relayer?: Relayer;
 }
 
 /** A key held by the app as a `Signer`. */
-export function keySigner(key: Keypair, passphrase: string): Signer {
+export function keySigner(key: Keypair, passphrase: string, relay?: Signer["relay"]): Signer {
   return {
+    relay,
     address: key.publicKey(),
     async sign(transactionXdr) {
       const transaction = TransactionBuilder.fromXDR(transactionXdr, passphrase);
@@ -69,6 +73,7 @@ export function chainVault({
   recovery,
   storage,
   payFees,
+  relayer,
 }: ChainVaultOptions): Vault {
   const view = async <T>(method: string, args: xdr.ScVal[] = []) =>
     (await chain.view(vaultId, method, args)) as T;
@@ -155,6 +160,14 @@ export function chainVault({
     return new Map(left.filter((note) => note !== null));
   }
 
+  /** The relayer may ask another node than ours: waits until ours has the spend and the account, too. */
+  async function landed(keys: Keys, number: number, who: string) {
+    for (let left = 30; !((await spent(keys, number)) && (await exists(who))); left--) {
+      if (!left) throw new ExchangeError("unconfirmed");
+      await new Promise((go) => setTimeout(go, 500));
+    }
+  }
+
   const exists = async (who: string) => (await chain.sequenceOf(who)) !== null;
 
   // shortcut: without Web Locks (plain HTTP off localhost) two tabs at once can count one note twice; serve HTTPS.
@@ -173,7 +186,7 @@ export function chainVault({
     // No phrase, no notes: asking must not make one.
     notes: async () => (recovery.exists() ? (await unspent(mine())).size : 0),
 
-    account: async (marketId) => keySigner(hiddenKey(mine(), marketId), passphrase),
+    account: async (marketId) => keySigner(hiddenKey(mine(), marketId), passphrase, relayer?.pay),
 
     async deposit(from, count) {
       whole(count, 1);
@@ -207,7 +220,7 @@ export function chainVault({
       // One at a time in all tabs, so that each sees which notes the others spent.
       return alone(recordKey(keys), async () => {
         const key = hiddenKey(keys, marketId);
-        const hidden = keySigner(key, passphrase);
+        const hidden = keySigner(key, passphrase, relayer?.pay);
 
         const left = await unspent(keys);
         const { moves } = read(keys);
@@ -234,7 +247,7 @@ export function chainVault({
           const step = Math.max(1, i + 1 - Math.max(0, numbers.length - count));
           return at === undefined ? [] : [{ number, at, step }];
         });
-        if (todo.length && !(await exists(hidden.address))) {
+        if (!relayer && todo.length && !(await exists(hidden.address))) {
           await payFees(hidden.address).catch(async (error) => {
             // Another tab may have been first.
             if (!(await exists(hidden.address))) throw error;
@@ -249,8 +262,13 @@ export function chainVault({
           const { publics, proof } = await prover.prove(keys.noteSecret(number), at, siblings, context);
           onStep("sending", step);
           try {
-            const args = [address(hidden.address), bytes(publics), bytes(proof)];
-            await chain.invoke(hidden, vaultId, "spend", args);
+            if (relayer) {
+              await relayer.spend(hidden, { publics, proof });
+              await landed(keys, number, hidden.address);
+            } else {
+              const args = [address(hidden.address), bytes(publics), bytes(proof)];
+              await chain.invoke(hidden, vaultId, "spend", args);
+            }
           } catch (error) {
             // Spent after all: the answer got lost, or another tab moved it here; not if that tab was
             // moving it to another market.

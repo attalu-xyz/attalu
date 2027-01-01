@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The app's contracts on Stellar's public test network. Everybody can see them and use them.
 # deploy: new keys, contracts, settings for the app. seed: a few markets with prices.
+# relayer: pay the fees of hidden accounts, from this machine.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -59,5 +60,6 @@ deploy)
   cat "$ENV_FILE"
   ;;
 seed) seed ;;
-*) die "usage: testnet.sh deploy|seed" ;;
+relayer) relayer ;;
+*) die "usage: testnet.sh deploy|seed|relayer" ;;
 esac

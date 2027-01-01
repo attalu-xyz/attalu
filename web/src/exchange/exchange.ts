@@ -81,6 +81,11 @@ export interface NewMarket {
 export interface Signer {
   address: string;
   sign(transactionXdr: string): Promise<string>;
+  /**
+   * Sends what `sign` gave through somebody who pays its fee. "busy" is for a sequence number already
+   * used, "yourself" for an account that has XLM of its own. Without it the signer sends and pays.
+   */
+  relay?(signedXdr: string): Promise<"sent" | "busy" | "yourself">;
 }
 
 /** Every refusal the app must be able to explain. Adapters map their own errors to these. */
@@ -98,6 +103,8 @@ export type Refusal =
   | "not-found"
   | "not-admin"
   | "declined"
+  /** Nobody pays the network fee of a hidden account right now. */
+  | "no-fees"
   | "offline"
   /** Sent, and the network never said whether it went through: it may still. */
   | "unconfirmed"

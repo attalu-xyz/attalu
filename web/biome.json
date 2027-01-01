@@ -7,7 +7,14 @@
     "root": ".."
   },
   "files": {
-    "includes": ["**", "!dist", "!test-results", "!playwright-report", "!src/vault/prover/pkg"]
+    "includes": [
+      "**",
+      "!dist",
+      "!dist-relayer",
+      "!test-results",
+      "!playwright-report",
+      "!src/vault/prover/pkg"
+    ]
   },
   "formatter": {
     "enabled": true,

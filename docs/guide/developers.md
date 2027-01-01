@@ -1,6 +1,6 @@
 # How it works
 
-There is no backend: the web app talks only to a Stellar RPC node. Prices, books and accounts come from contract views, trades from contract events, so the trade history reaches back only as far as the node keeps events, about a week.
+There is no backend: the web app talks to a Stellar RPC node, and for the fees of hidden accounts to [whoever pays them](#who-pays-the-fees). Prices, books and accounts come from contract views, trades from contract events, so the trade history reaches back only as far as the node keeps events, about a week.
 
 ## Contracts
 
@@ -63,6 +63,16 @@ Test networks only. `__constructor(token: Address)` runs at deployment. `drip(wh
 
 Notes taken out without a bet go the same way into the hidden account of market number 0, which does not exist, and that account sends `withdraw`.
 
+## Who pays the fees
+
+A hidden account must not get XLM from a known wallet. The relayer in `web/src/relayer` pays in its place, when the app is built with its address in `VITE_RELAYER_URL`:
+
+1. It opens the hidden account with 0 XLM and holds its reserve, 1 XLM, as a sponsor. The account signs that too.
+2. It sends `spend` with the proof, which works for that account only.
+3. The account signs its calls to the market, and the relayer wraps each in a fee-bump transaction.
+
+It opens an account only for a note that is good and pays only for accounts it opened. Two notes with a new account cost about 0.06 XLM in fees on a local network, and a bet about as much. Without a relayer the app asks friendbot, which exists on test networks only.
+
 ## The proof
 
 The proof says: I know the secret of a leaf under this root, and this is its nullifier. It is bound to one network, one vault and one receiver, so a copied proof is useless to anybody else.
@@ -100,7 +110,7 @@ To try it:
 2. Press **Connect**, then press your address at the top.
 3. Press **Get $1,000 of test dollars**. It also funds a new wallet with test XLM.
 
-A hidden account needs a little XLM for fees, which comes from Stellar's test faucet (friendbot). Friendbot sees your IP address and the hidden address. **Paying those fees on mainnet is not built yet.**
+A hidden account needs a little XLM for fees, which comes from Stellar's test faucet (friendbot). Friendbot sees your IP address and the hidden address. The relayer is built and tried on a local network, and not running on the test network.
 
 ## Run it yourself
 

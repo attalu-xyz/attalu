@@ -11,6 +11,7 @@ import { chainVault, keySigner } from "../vault/chain";
 import { localRecovery, memoryVault, type VaultStep } from "../vault/memory";
 import { createProver } from "../vault/prover/client";
 import { phraseRecovery } from "../vault/recovery";
+import { relayerClient } from "../vault/relayer";
 import type { Recovery, Vault } from "../vault/vault";
 import { NotReady } from "./refusals";
 import { type Wallet, walletsFor } from "./wallets";
@@ -91,6 +92,7 @@ function chainServices(): Services | null {
   const recovery = phraseRecovery(localStorage, `recovery:${JSON.stringify([passphrase, vaultId])}`);
   const chain = chainClient(network);
   const payFees = friendbot(import.meta.env.VITE_FRIENDBOT_URL, (who) => chain.server.getAccount(who));
+  const relayerUrl = import.meta.env.VITE_RELAYER_URL;
   const vault = chainVault({
     chain,
     passphrase,
@@ -99,6 +101,7 @@ function chainServices(): Services | null {
     recovery,
     storage: localStorage,
     payFees,
+    relayer: relayerUrl ? relayerClient(relayerUrl, passphrase, chain.sequenceOf) : undefined,
   });
   const faucetId = import.meta.env.VITE_FAUCET_ID;
   const testDollars = async (who: Signer) => {

@@ -1,0 +1,182 @@
+/**
+ * Pays the network for hidden accounts, so that no XLM leads from a known wallet to them: it sends their
+ * notes to the vault itself, holds the reserve of their accounts and pays their calls with fee-bumps.
+ * It cannot touch anybody's money: a proof works only for the account it names, and accounts sign their calls.
+ * It writes down nothing about who asks.
+ */
+import { hexToBytes } from "@noble/hashes/utils.js";
+import {
+  Address,
+  BASE_FEE,
+  Keypair,
+  nativeToScVal,
+  StrKey,
+  Transaction,
+  TransactionBuilder,
+  xdr,
+} from "@stellar/stellar-sdk";
+import { ask, chainClient, type Network } from "../exchange/chain-invoke";
+import { ExchangeError, type Signer } from "../exchange/exchange";
+import { keySigner } from "../vault/chain";
+import { type Denial, openingOf, type SpendRequest } from "../vault/relayer";
+
+export interface RelayerOptions extends Network {
+  key: Keypair;
+  vaultId: string;
+  marketId: string;
+  /** The most it pays out in a day, reserves included, in stroops. */
+  daily: bigint;
+}
+
+/** What a hidden account does in a market. Opening one and resolving it are done in public. */
+const CALLS = ["bid", "cancel", "merge", "claim", "withdraw"];
+/** The most the calls of one account may cost in a day, in stroops: 3 XLM, some fifty bets. */
+const MOST = 30_000_000n;
+/** Two base reserves, 1 XLM, held for every account. */
+const RESERVE = 10_000_000n;
+
+class Denied extends Error {
+  constructor(readonly refusal: Denial["refusal"]) {
+    super(refusal);
+  }
+}
+function deny(refusal: Denial["refusal"]): never {
+  throw new Denied(refusal);
+}
+
+export function relayer({ key, vaultId, marketId, daily, ...network }: RelayerOptions) {
+  const chain = chainClient(network);
+  const own = keySigner(key, network.passphrase);
+
+  // shortcut: counted in memory, so a restart starts the day over; the XLM in the key is the last limit.
+  let day = 0;
+  let paid = 0n;
+  const paidFor = new Map<string, bigint>();
+  function today() {
+    const now = Math.floor(Date.now() / 86_400_000);
+    if (now === day) return;
+    day = now;
+    paid = 0n;
+    paidFor.clear();
+  }
+  function charge(stroops: bigint) {
+    today();
+    if (paid + stroops > daily) throw new ExchangeError("no-fees");
+    paid += stroops;
+  }
+
+  /** `own`, for transactions of which the relayer is the source. */
+  const payer: Signer = {
+    address: own.address,
+    sign: async (transactionXdr) => {
+      charge(BigInt(TransactionBuilder.fromXDR(transactionXdr, network.passphrase).fee));
+      return own.sign(transactionXdr);
+    },
+  };
+
+  /** Creates the account of `to`, unless the sequence number in `signed` is no longer the next. */
+  async function open(to: string, signed: string | undefined) {
+    if (!signed) deny("busy");
+    const tx = TransactionBuilder.fromXDR(signed, network.passphrase);
+    const sequence = await chain.sequenceOf(own.address);
+    if (!(tx instanceof Transaction) || !tx.timeBounds || sequence === null) deny("bad-input");
+    const ours = openingOf(own.address, sequence, to, tx.timeBounds.maxTime, network.passphrase);
+    if (Buffer.compare(ours.hash(), tx.hash())) deny("busy");
+    charge(BigInt(tx.fee) + RESERVE);
+    tx.sign(key);
+    const sent = await ask(chain.server.sendTransaction(tx));
+    if (sent.status !== "PENDING") deny(sent.status === "ERROR" ? "no-fees" : "busy");
+    const done = await ask(chain.server.pollTransaction(sent.hash, { attempts: 30 }));
+    if (done.status !== "SUCCESS") deny("no-fees");
+  }
+
+  async function spend({ to, publics, proof, opening }: SpendRequest) {
+    if (!StrKey.isValidEd25519PublicKey(to) || to === own.address) deny("bad-input");
+    const bytes = (hex: string) => nativeToScVal(hexToBytes(hex), { type: "bytes" });
+    const args = [new Address(to).toScVal(), bytes(publics), bytes(proof)];
+    if ((await chain.sequenceOf(to)) === null) {
+      // Only for a note that is good now: every account it holds a reserve for has cost one.
+      await chain.view(vaultId, "spend", args);
+      await open(to, opening);
+    }
+    await chain.invoke(payer, vaultId, "spend", args);
+  }
+
+  /** Whether this relayer holds the reserve of `address`, which says that it came out of the vault. */
+  async function holds(address: string) {
+    const ledgerKey = xdr.LedgerKey.account(
+      new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(address).xdrPublicKey() }),
+    );
+    // The SDK leaves out `extXdr`, which has the sponsor.
+    const body = JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "getLedgerEntries",
+      params: { keys: [ledgerKey.toXDR("base64")] },
+    });
+    const request = { method: "POST", headers: { "content-type": "application/json" }, body };
+    const answer = await ask(fetch(network.rpcUrl, request).then((response) => response.json()));
+    const extension = answer.result.entries?.[0]?.extXdr;
+    const entry = extension && xdr.LedgerEntryExt.fromXDR(extension, "base64");
+    const sponsor = entry?.type === "v1" ? entry.value.sponsoringId : null;
+    return sponsor?.toXDR("base64") === key.xdrPublicKey().toXDR("base64");
+  }
+
+  async function pay(transactionXdr: string) {
+    const tx = TransactionBuilder.fromXDR(transactionXdr, network.passphrase);
+    if (!(tx instanceof Transaction) || tx.operations.length !== 1) deny("bad-input");
+    const [op] = tx.operations;
+    const call =
+      op?.type === "invokeHostFunction" && op.func.type === "hostFunctionTypeInvokeContract"
+        ? op.func.invokeContract
+        : null;
+    const ours =
+      call &&
+      Address.fromScAddress(call.contractAddress).toString() === marketId &&
+      CALLS.includes(call.functionName.toString());
+    // A call on entries that were archived has to bring them back first.
+    if (!ours && op?.type !== "restoreFootprint") deny("bad-input");
+    // Before anything is counted: nobody uses up the calls of somebody else's account.
+    const who = Keypair.fromPublicKey(tx.source);
+    if (!tx.signatures.some((s) => who.verify(tx.hash(), s.signature))) deny("wrong-signer");
+    if (!(await holds(tx.source))) deny("yourself");
+
+    const bump = TransactionBuilder.buildFeeBumpTransaction(key, BASE_FEE, tx, network.passphrase);
+    today();
+    const sum = (paidFor.get(tx.source) ?? 0n) + BigInt(bump.fee);
+    if (sum > MOST) deny("no-fees");
+    charge(BigInt(bump.fee));
+    paidFor.set(tx.source, sum);
+    bump.sign(key);
+    const sent = await ask(chain.server.sendTransaction(bump));
+    if (sent.status === "PENDING" || sent.status === "DUPLICATE") return;
+    const result = sent.errorResult?.result;
+    const inner = result?.type === "txFeeBumpInnerFailed" ? result.value.result.result.type : undefined;
+    if (sent.status === "TRY_AGAIN_LATER" || inner === "txBadSeq") deny("busy");
+    deny(result?.type === "txInsufficientBalance" ? "no-fees" : "unknown");
+  }
+
+  // shortcut: one note at a time, as all take this key's next sequence number; add channel accounts when
+  // people wait for each other.
+  let turn: Promise<unknown> = Promise.resolve();
+  function inTurn(task: () => Promise<void>) {
+    const done = turn.then(task);
+    turn = done.catch(() => {});
+    return done;
+  }
+
+  /** Answers a request. Never rejects. */
+  return async (path: string, body: string): Promise<{ address?: string } | Denial> => {
+    try {
+      if (path === "/spend") await inTurn(() => spend(JSON.parse(body)));
+      else if (path === "/pay") await pay(body);
+      else return { address: own.address };
+      return {};
+    } catch (error) {
+      if (error instanceof Denied) return { refusal: error.refusal };
+      if (!(error instanceof ExchangeError)) return { refusal: "bad-input" };
+      // It is the relayer that is out of XLM, not the person.
+      return { refusal: error.refusal === "not-enough-money" ? "no-fees" : error.refusal };
+    }
+  };
+}

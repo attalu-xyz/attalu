@@ -2,7 +2,7 @@
 
 ## What does it cost?
 
-The contracts take no fee. You pay Stellar's network fee on what you sign.
+The contracts take no fee. You pay Stellar's network fee on what your wallet signs. The fees of private bets are paid for you, because paying them from your wallet would show that the bet is yours.
 
 ## Can I get out before the result?
 

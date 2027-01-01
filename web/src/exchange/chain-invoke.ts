@@ -1,4 +1,5 @@
 /** Calls to contracts over Stellar RPC, for the market adapter and the vault adapter. */
+import { bytesToHex } from "@noble/hashes/utils.js";
 import {
   Account,
   Address,
@@ -29,8 +30,8 @@ export interface Chain {
   /** Reads by simulation; at most eight at a time. Resolves to the value as plain JavaScript. */
   view(contract: string, method: string, args?: xdr.ScVal[], refusals?: Refusals): Promise<unknown>;
   /**
-   * `who` pays the fee and is the only one who may be asked to sign. Resolves once the change
-   * can be read back. Calls of one signer wait for each other, as each needs the next sequence.
+   * `who` pays the fee, unless it has a `relay`, and is the only one who may be asked to sign. Resolves
+   * once the change can be read back. Calls of one signer wait for each other, as each needs the next sequence.
    * `counted` names a key `[name, n]` whose numbers all callers take from one counter.
    */
   invoke(
@@ -181,6 +182,10 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
       throw cause instanceof ExchangeError ? cause : new ExchangeError("declined", { cause });
     }
     const signed = TransactionBuilder.fromXDR(signedXdr, passphrase) as Transaction;
+    const relayed = (await who.relay?.(signedXdr)) ?? "yourself";
+    if (relayed === "busy") return null;
+    // A fee-bump is found by the hash of the transaction inside it, too.
+    if (relayed === "sent") return outcome(bytesToHex(signed.hash()), signed);
     const sent = await ask(server.sendTransaction(signed));
     if (sent.status !== "PENDING" && sent.status !== "DUPLICATE") {
       const why = sent.errorResult?.result.type;
