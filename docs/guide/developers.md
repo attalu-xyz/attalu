@@ -71,7 +71,7 @@ A hidden account must not get XLM from a known wallet. The relayer in `web/src/r
 2. It sends `spend` with the proof, which works for that account only.
 3. The account signs its calls to the market, and the relayer wraps each in a fee-bump transaction.
 
-It opens an account only for a note that is good and pays only for accounts it opened. Two notes with a new account cost about 0.06 XLM in fees on a local network, and a bet about as much. Without a relayer the app asks friendbot, which exists on test networks only.
+It opens an account only for a note that is good and pays only for accounts it opened. Moving a note costs it about 0.07 XLM in fees on the test network, and a bet between 0.06 and 0.13. Without a relayer the app asks friendbot, which exists on test networks only.
 
 `scripts/local.sh relayer` runs one on port 8787. It pays at most `RELAYER_DAILY_XLM` a day, 100 if unset, reserves included. Put no more XLM into its key than you can lose, and keep the key: it pays only for the accounts it opened itself.
 
@@ -120,7 +120,7 @@ To try it:
 2. Press **Connect**, then press your address at the top.
 3. Press **Get $1,000 of test dollars**. It also funds a new wallet with test XLM.
 
-A hidden account needs a little XLM for fees, which comes from Stellar's test faucet (friendbot). Friendbot sees your IP address and the hidden address. The relayer is built and tried on a local network, and not running on the test network.
+A hidden account needs a little XLM for fees, which comes from Stellar's test faucet (friendbot). Friendbot sees your IP address and the hidden address. The relayer is built, and [a bet went through it](https://stellar.expert/explorer/testnet/tx/a9dc22c30e2be959c4dc4001ccdf962f1fd648199d14b21facf2a2a0c3919c67) on the test network, but nobody keeps one running there.
 
 ## Run it yourself
 

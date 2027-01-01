@@ -72,7 +72,9 @@ The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructi
   bet stay public. [What else leaks](docs/privacy.md).
 - **Nobody hosts a relayer yet.** On testnet, friendbot gives hidden accounts the XLM for their fees. Where there is no
   friendbot, [our relayer](docs/adr/0004-a-relayer-pays-for-hidden-accounts.md) pays them, with Stellar's sponsored
-  reserves and fee-bumps. It is built and tried on a local network.
+  reserves and fee-bumps. It is built, and a
+  [bet on testnet](https://stellar.expert/explorer/testnet/tx/a9dc22c30e2be959c4dc4001ccdf962f1fd648199d14b21facf2a2a0c3919c67)
+  went through it.
 - **Wallets:** Varial was tried by hand on a local network only, xBull only against a stand-in, Albedo not at all.
 - We opened the first markets and placed the first orders ourselves.
 
