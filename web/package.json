@@ -9,8 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "check": "biome check . && tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test",
-    "relayer": "vite build --ssr src/relayer/main.ts --outDir dist-relayer --logLevel warn && node dist-relayer/main.js"
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@albedo-link/intent": "^0.13.0",

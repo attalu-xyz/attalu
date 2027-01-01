@@ -120,10 +120,11 @@ down() {
 
 run_tests() {
   guard
+  relayer_ready
   cd "$ROOT/web"
   CHAIN_TEST=1 CHAIN_ADMIN_SECRETS="$(for a in admin admin2 admin3; do "$STELLAR" keys secret pm-$a; done | xargs)" \
     CHAIN_ISSUER_SECRET=$("$STELLAR" keys secret pm-issuer) \
-    npx vitest run src/exchange/chain src/relayer "$@"
+    npx vitest run src/exchange/chain src/vault/relayer "$@"
 }
 
 case ${1:-} in

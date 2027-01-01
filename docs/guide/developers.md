@@ -93,7 +93,7 @@ Notes taken out without a bet go the same way into the hidden account of market 
 
 ## Who pays the fees
 
-A hidden account is a contract, so it cannot send or pay. Its fee account does, with an Ed25519 key that has no say over the money. That account must not get XLM from a known wallet. The relayer in `web/src/relayer` pays in its place. The app finds it at `VITE_RELAYER_URL`:
+A hidden account is a contract, so it cannot send or pay. Its fee account does, with an Ed25519 key that has no say over the money. That account must not get XLM from a known wallet. The relayer in `relayer/` pays in its place. The app finds it at `VITE_RELAYER_URL`:
 
 1. It opens the fee account with 0 XLM and holds its reserve, 1 XLM, as a sponsor. The account signs that too.
 2. It sends `spend` with the proof, which works for that hidden account only.
@@ -103,7 +103,7 @@ It opens an account only for a note that is good and pays only for accounts it o
 
 `scripts/testnet.sh relayer` runs one for the test network on port 8787, and `scripts/local.sh relayer` one for a local network. Each makes its own key and gets test XLM from friendbot, Stellar's test faucet. An app you run yourself looks for it there. It pays at most `RELAYER_DAILY_XLM` a day, 100 if unset, reserves included. Put no more XLM into its key than you can lose, and keep the key: it pays only for the accounts it opened itself.
 
-To host one, bundle it into a single file with `npx rolldown src/relayer/main.ts --platform node --format cjs --no-code-splitting --file app.cjs` in `web`. The file needs Node 22.12 or newer and nothing else. Give it the `VITE_` settings of the app and its key in `RELAYER_SECRET`. `RELAYER_ORIGIN` is the one site whose pages may use it; unset, any may. Programs other than browsers can claim to be any site, so the daily sum stays the real limit. Run one process only, as the daily sum and the queue are kept in memory.
+To host one, run `npm ci && npm run bundle` in `relayer`. That makes a single file, `dist/app.cjs`, which needs Node 22.12 or newer and nothing else. Give it the `VITE_` settings of the app and its key in `RELAYER_SECRET`. `RELAYER_ORIGIN` is the one site whose pages may use it; unset, any may. Programs other than browsers can claim to be any site, so the daily sum stays the real limit. Run one process only, as the daily sum and the queue are kept in memory.
 
 The app on https://attalu.xyz is built with `VITE_RELAYER_URL=https://relayer.attalu.xyz npm run build -- --mode testnet`.
 

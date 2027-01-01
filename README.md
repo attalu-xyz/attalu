@@ -110,7 +110,8 @@ independent audit is done, and post-quantum signers for the rest as Stellar's ow
 |---|---|
 | `contracts` | Market with order book, oracle, vault, hidden account, proof verifier, test-dollar faucet |
 | [`prover`](prover/README.md) | Makes the proof, in Rust and WebAssembly |
-| `web` | The app. It talks straight to a Stellar RPC node, and to the relayer in `web/src/relayer`, which runs on its own |
+| `web` | The app. It talks straight to a Stellar RPC node, and to the relayer |
+| `relayer` | A small server that pays the network fees of private bets. It runs on its own and shares no code with the app |
 | [`docs`](docs/guide/developers.md) | How it works, the contract functions, and why it was built this way |
 
 Tests:
@@ -119,6 +120,7 @@ Tests:
 cargo test                                                # contracts
 cargo test --release --manifest-path prover/Cargo.toml    # prover
 cd web && npm run check && npm test                       # app
+cd relayer && npm ci && npm run check && npm test         # relayer
 ```
 
 To run everything on your own machine you also need Docker, Rust and Stellar CLI 30:

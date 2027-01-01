@@ -4,7 +4,7 @@ _Since [0005](0005-hidden-accounts-sign-with-ml-dsa.md) the account it opens and
 account, and it pays for a sixth call, which puts the hidden account on chain._
 
 Stellar charges fees and a reserve in XLM, and XLM sent from a known wallet would tie it to the hidden account. So a
-relayer pays: a small server with a key of its own, `web/src/relayer`. It only uses what Stellar has: sponsored reserves
+relayer pays: a small server with a key of its own, `relayer`. It only uses what Stellar has: sponsored reserves
 (CAP-33) open a hidden account with 0 XLM, and fee-bumps (CAP-15) pay for its calls. It sends `spend` itself, which
 anybody may. No contract knows about it.
 

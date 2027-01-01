@@ -1,4 +1,4 @@
-/** The app's side of the relayer in `src/relayer`, which pays the network for hidden accounts. */
+/** The app's side of the relayer in `relayer/`, which pays the network for hidden accounts. */
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { Account, BASE_FEE, Operation, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { ExchangeError, type Refusal, type Signer } from "../exchange/exchange";

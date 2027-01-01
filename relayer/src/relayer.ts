@@ -4,21 +4,19 @@
  * It cannot touch anybody's money: a proof works only for the account it names, and accounts sign their calls.
  * It writes down nothing about who asks.
  */
-import { hexToBytes } from "@noble/hashes/utils.js";
 import {
+  Account,
   Address,
   BASE_FEE,
   Keypair,
   nativeToScVal,
+  Operation,
   StrKey,
   Transaction,
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
-import { ask, chainClient, type Network } from "../exchange/chain-invoke";
-import { ExchangeError, type Signer } from "../exchange/exchange";
-import { keySigner } from "../vault/chain";
-import { type Denial, openingOf, type SpendRequest } from "../vault/relayer";
+import { ask, chainClient, Denied, deny, type Network, type Refusal } from "./chain.ts";
 
 export interface RelayerOptions extends Network {
   key: Keypair;
@@ -36,18 +34,44 @@ const MOST = 30_000_000n;
 /** Two base reserves, 1 XLM, held for every account. */
 const RESERVE = 10_000_000n;
 
-class Denied extends Error {
-  constructor(readonly refusal: Denial["refusal"]) {
-    super(refusal);
-  }
+/** The body of `/spend`. The app has the same type and `openingOf` in `web/src/vault/relayer.ts`. */
+interface SpendRequest {
+  to: string;
+  payer: string;
+  /** Both in hex. */
+  publics: string;
+  proof: string;
+  /** `openingOf` signed by `payer`, when it has no account yet. */
+  opening?: string;
 }
-function deny(refusal: Denial["refusal"]): never {
-  throw new Denied(refusal);
+
+/**
+ * Creates the account of `to` with no XLM, its reserve held by the relayer (CAP-33), which gets it back
+ * if the account is ever merged. Both sides build it themselves, so neither signs what the other made up.
+ */
+function openingOf(relayer: string, sequence: string, to: string, maxTime: string, passphrase: string) {
+  return new TransactionBuilder(new Account(relayer, sequence), {
+    fee: BASE_FEE,
+    networkPassphrase: passphrase,
+    timebounds: { minTime: 0, maxTime },
+  })
+    .addOperation(Operation.beginSponsoringFutureReserves({ sponsoredId: to }))
+    .addOperation(Operation.createAccount({ destination: to, startingBalance: "0" }))
+    .addOperation(Operation.endSponsoringFutureReserves({ source: to }))
+    .build();
+}
+
+function bytes(hex: string) {
+  if (!/^([0-9a-f]{2})*$/i.test(hex)) deny("bad-input");
+  return nativeToScVal(Buffer.from(hex, "hex"), { type: "bytes" });
 }
 
 export function relayer({ key, vaultId, marketId, accountsId, daily, ...network }: RelayerOptions) {
-  const chain = chainClient(network);
-  const own = keySigner(key, network.passphrase);
+  const own = key.publicKey();
+  const chain = chainClient(network, own, (tx) => {
+    charge(BigInt(tx.fee));
+    tx.sign(key);
+  });
 
   // shortcut: counted in memory, so a restart starts the day over; the XLM in the key is the last limit.
   let day = 0;
@@ -62,26 +86,17 @@ export function relayer({ key, vaultId, marketId, accountsId, daily, ...network 
   }
   function charge(stroops: bigint) {
     today();
-    if (paid + stroops > daily) throw new ExchangeError("no-fees");
+    if (paid + stroops > daily) deny("no-fees");
     paid += stroops;
   }
-
-  /** `own`, for transactions of which the relayer is the source. */
-  const payer: Signer = {
-    address: own.address,
-    sign: async (transactionXdr) => {
-      charge(BigInt(TransactionBuilder.fromXDR(transactionXdr, network.passphrase).fee));
-      return own.sign(transactionXdr);
-    },
-  };
 
   /** Creates the account of `to`, unless the sequence number in `signed` is no longer the next. */
   async function open(to: string, signed: string | undefined) {
     if (!signed) deny("busy");
     const tx = TransactionBuilder.fromXDR(signed, network.passphrase);
-    const sequence = await chain.sequenceOf(own.address);
+    const sequence = await chain.sequenceOf(own);
     if (!(tx instanceof Transaction) || !tx.timeBounds || sequence === null) deny("bad-input");
-    const ours = openingOf(own.address, sequence, to, tx.timeBounds.maxTime, network.passphrase);
+    const ours = openingOf(own, sequence, to, tx.timeBounds.maxTime, network.passphrase);
     if (Buffer.compare(ours.hash(), tx.hash())) deny("busy");
     charge(BigInt(tx.fee) + RESERVE);
     tx.sign(key);
@@ -92,15 +107,14 @@ export function relayer({ key, vaultId, marketId, accountsId, daily, ...network 
   }
 
   async function spend({ to, payer: sender, publics, proof, opening }: SpendRequest) {
-    if (!StrKey.isValidEd25519PublicKey(sender) || sender === own.address) deny("bad-input");
-    const bytes = (hex: string) => nativeToScVal(hexToBytes(hex), { type: "bytes" });
+    if (!StrKey.isValidEd25519PublicKey(sender) || sender === own) deny("bad-input");
     const args = [new Address(to).toScVal(), bytes(publics), bytes(proof)];
     if ((await chain.sequenceOf(sender)) === null) {
       // Only for a note that is good now: every account it holds a reserve for has cost one.
-      await chain.view(vaultId, "spend", args);
+      await chain.simulate(vaultId, "spend", args);
       await open(sender, opening);
     }
-    await chain.invoke(payer, vaultId, "spend", args);
+    await chain.invoke(vaultId, "spend", args);
   }
 
   /** Whether this relayer holds the reserve of `address`, which says that it came out of the vault. */
@@ -117,8 +131,9 @@ export function relayer({ key, vaultId, marketId, accountsId, daily, ...network 
     });
     const request = { method: "POST", headers: { "content-type": "application/json" }, body };
     const answer = await ask(fetch(network.rpcUrl, request).then((response) => response.json()));
-    const extension = answer.result.entries?.[0]?.extXdr;
-    const entry = extension && xdr.LedgerEntryExt.fromXDR(extension, "base64");
+    const { result } = answer as { result: { entries?: { extXdr?: string }[] } };
+    const extension = result.entries?.[0]?.extXdr;
+    const entry = extension ? xdr.LedgerEntryExt.fromXDR(extension, "base64") : undefined;
     const sponsor = entry?.type === "v1" ? entry.value.sponsoringId : null;
     return sponsor?.toXDR("base64") === key.xdrPublicKey().toXDR("base64");
   }
@@ -167,17 +182,14 @@ export function relayer({ key, vaultId, marketId, accountsId, daily, ...network 
   }
 
   /** Answers a request. Never rejects. */
-  return async (path: string, body: string): Promise<{ address?: string } | Denial> => {
+  return async (path: string, body: string): Promise<{ address?: string; refusal?: Refusal }> => {
     try {
       if (path === "/spend") await inTurn(() => spend(JSON.parse(body)));
       else if (path === "/pay") await pay(body);
-      else return { address: own.address };
+      else return { address: own };
       return {};
     } catch (error) {
-      if (error instanceof Denied) return { refusal: error.refusal };
-      if (!(error instanceof ExchangeError)) return { refusal: "bad-input" };
-      // It is the relayer that is out of XLM, not the person.
-      return { refusal: error.refusal === "not-enough-money" ? "no-fees" : error.refusal };
+      return { refusal: error instanceof Denied ? error.refusal : "bad-input" };
     }
   };
 }

@@ -2,7 +2,6 @@ target/
 test_snapshots/
 node_modules/
 dist/
-dist-relayer/
 __pycache__/
 test-results/
 playwright-report/

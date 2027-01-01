@@ -98,6 +98,9 @@ VITE_RELAYER_URL=http://127.0.0.1:8787
 END
 }
 
+# Installs what the relayer needs, the first time.
+relayer_ready() { [[ -d $ROOT/relayer/node_modules ]] || (cd "$ROOT/relayer" && npm ci --silent); }
+
 # Pays the network for hidden accounts until stopped, at the VITE_RELAYER_URL that deploy writes.
 # Its key is kept: it holds the reserves of the accounts it opened and pays for no others.
 relayer() {
@@ -110,8 +113,9 @@ relayer() {
   for name in VITE_RPC_URL VITE_NETWORK_PASSPHRASE VITE_VAULT_ID VITE_MARKET_ID VITE_ACCOUNTS_ID; do
     export "$name=$(config $name)"
   done
-  cd "$ROOT/web"
-  RELAYER_SECRET=$("$STELLAR" keys secret pm-relayer) exec npm run --silent relayer
+  relayer_ready
+  cd "$ROOT/relayer"
+  RELAYER_SECRET=$("$STELLAR" keys secret pm-relayer) exec npm start --silent
 }
 
 # open <creator> <closes in seconds> <question> <rules> <source>

@@ -1,7 +1,7 @@
 /** `relayer.ts` over HTTP. Put it behind TLS, and keep that from logging addresses too. */
 import { createServer } from "node:http";
 import { Keypair } from "@stellar/stellar-sdk";
-import { relayer } from "./relayer";
+import { relayer } from "./relayer.ts";
 
 function setting(name: string, otherwise?: string): string {
   const value = process.env[name] || otherwise;

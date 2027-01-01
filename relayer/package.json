@@ -1,0 +1,24 @@
+{
+  "name": "relayer",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22.22"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "bundle": "rolldown src/main.ts --platform node --format cjs --no-code-splitting --file dist/app.cjs",
+    "check": "biome check . && tsc",
+    "test": "node --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "rolldown": "^1.6.0",
+    "typescript": "^7.1.2"
+  }
+}

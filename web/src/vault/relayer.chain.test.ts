@@ -1,5 +1,7 @@
 // @vitest-environment node
-/** The relayer: what it refuses, and with CHAIN_TEST=1 a private bet paid by it (`scripts/local.sh test`). */
+/** With CHAIN_TEST=1, private bets paid by a running relayer (`scripts/local.sh test`). */
+import { type ChildProcess, spawn } from "node:child_process";
+import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import {
   Account,
@@ -7,102 +9,48 @@ import {
   BASE_FEE,
   Contract,
   Keypair,
-  Operation,
   rpc,
   SorobanDataBuilder,
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { chainExchange } from "../exchange/chain";
 import { chainClient } from "../exchange/chain-invoke";
 import { DOLLAR } from "../exchange/exchange";
-import { chainVault, keySigner } from "../vault/chain";
-import type { Prover } from "../vault/prover/client";
-import init, * as wasm from "../vault/prover/pkg/prover";
-import { keysOf, phraseRecovery } from "../vault/recovery";
-import { relayerClient } from "../vault/relayer";
-import { NOTE } from "../vault/vault";
-import { relayer } from "./relayer";
+import { chainVault, keySigner } from "./chain";
+import type { Prover } from "./prover/client";
+import init, * as wasm from "./prover/pkg/prover";
+import { keysOf, phraseRecovery } from "./recovery";
+import { relayerClient } from "./relayer";
+import { NOTE } from "./vault";
 
 type Setting =
   `VITE_${"RPC_URL" | "NETWORK_PASSPHRASE" | "FRIENDBOT_URL" | "FAUCET_ID" | "VAULT_ID" | "ACCOUNTS_ID" | "MARKET_ID" | "TOKEN_ID"}`;
 
 const LOCAL = "Standalone Network ; February 2017";
-const MARKET = "CC6PSDGEJIM23JQGZKCMTPPWFUQGRYILRBUENC2SXGXTGXDILWPX5CT6";
-const ACCOUNTS = "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM";
+const PORT = "18786";
 const key = Keypair.random();
 const who = Keypair.random();
-const XLM = 10_000_000n;
-
-const call = (method: string, contract = MARKET, signer: Keypair | null = who) => {
-  const tx = new TransactionBuilder(new Account(who.publicKey(), "1"), {
-    fee: BASE_FEE,
-    networkPassphrase: LOCAL,
-  })
-    .addOperation(new Contract(contract).call(method))
-    .setTimeout(60)
-    .build();
-  if (signer) tx.sign(signer);
-  return tx.toXDR();
-};
-
-describe("relayer without a network", () => {
-  const answer = relayer({
-    key,
-    rpcUrl: "http://127.0.0.1:1",
-    passphrase: LOCAL,
-    vaultId: MARKET,
-    marketId: MARKET,
-    accountsId: ACCOUNTS,
-    daily: XLM,
-  });
-
-  it("says which account it is", async () => {
-    expect(await answer("/", "")).toEqual({ address: key.publicKey() });
-  });
-
-  it("pays only for what a hidden account does in the market, signed by it", async () => {
-    const other = new Address(Keypair.random().publicKey());
-    const payment = new TransactionBuilder(new Account(who.publicKey(), "1"), {
-      fee: BASE_FEE,
-      networkPassphrase: LOCAL,
-    })
-      .addOperation(Operation.createAccount({ destination: other.toString(), startingBalance: "1" }))
-      .setTimeout(60)
-      .build();
-    payment.sign(who);
-    const elsewhere = "CC2TFJQ2BPRVDLNZLUR2O7SYUKPKGKBAONMC3FZIOV54W27VIOMGPOQ3";
-    for (const bad of [
-      "",
-      "nonsense",
-      call("open"),
-      call("resolve"),
-      call("bid", elsewhere),
-      call("open", elsewhere),
-      call("bid", ACCOUNTS),
-      payment.toXDR(),
-    ]) {
-      expect(await answer("/pay", bad)).toEqual({ refusal: "bad-input" });
-    }
-    for (const good of [call("bid"), call("open", ACCOUNTS)]) {
-      expect(await answer("/pay", good)).toEqual({ refusal: "offline" });
-    }
-    for (const signer of [null, Keypair.random()]) {
-      expect(await answer("/pay", call("bid", MARKET, signer))).toEqual({ refusal: "wrong-signer" });
-    }
-    for (const bad of [
-      "",
-      "{}",
-      JSON.stringify({ to: MARKET, payer: key.publicKey(), publics: "", proof: "" }),
-    ]) {
-      expect(await answer("/spend", bad)).toEqual({ refusal: "bad-input" });
-    }
-  });
-});
 
 describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  let running: ChildProcess | undefined;
+  async function stop() {
+    if (running?.kill()) await once(running, "exit");
+    running = undefined;
+  }
+  /** Starts the relayer, or starts it again with another sum for the day. */
+  async function start(env: NodeJS.ProcessEnv, daily: string) {
+    await stop();
+    running = spawn(process.execPath, ["src/main.ts"], {
+      cwd: "../relayer",
+      env: { ...process.env, ...env, RELAYER_SECRET: key.secret(), RELAYER_DAILY_XLM: daily, PORT },
+      stdio: ["ignore", "pipe", "inherit"],
+    });
+    // It writes its address once it listens.
+    await once(running.stdout as NodeJS.ReadableStream, "data");
+  }
+  afterEach(stop);
 
   it("pays for a private bet of an account that never has XLM", { timeout: 300_000 }, async () => {
     const env: { [name in Setting]: string } = Object.fromEntries(
@@ -141,16 +89,8 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
     await Promise.all([key, who].map((k) => server.fundAddress(k.publicKey(), friendbot)));
     await chain.invoke(wallet, env.VITE_FAUCET_ID, "drip", [new Address(wallet.address).toScVal()]);
 
-    const options = { key, rpcUrl, passphrase, vaultId, marketId, accountsId };
-    let answer = relayer({ ...options, daily: 100n * XLM });
-    const web = fetch;
-    vi.stubGlobal("fetch", async (url: string | URL | Request, request?: RequestInit) =>
-      String(url).startsWith("http://relayer")
-        ? Response.json(await answer(new URL(String(url)).pathname, String(request?.body ?? "")))
-        : web(url, request),
-    );
-
-    const client = relayerClient("http://relayer/", passphrase, chain.sequenceOf);
+    await start(env, "100");
+    const client = relayerClient(`http://127.0.0.1:${PORT}/`, passphrase, chain.sequenceOf);
     const memory = () => {
       const items = new Map<string, string>();
       return {
@@ -178,7 +118,7 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
     const id = await exchange.open(wallet, {
       question: "Does the relayer pay?",
       rules: "YES if this test passes, else NO.",
-      source: "relayer.test.ts",
+      source: "relayer.chain.test.ts",
       closesAt: Math.floor(Date.now() / 1000) + 3600,
     });
     await vault.deposit(wallet, 3);
@@ -215,7 +155,15 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
     await expect(client.pay(greedy.toXDR())).rejects.toMatchObject({ refusal: "no-fees" });
 
     // An account that did not come out of the vault pays for itself.
-    expect(await client.pay(call("bid", marketId))).toBe("yourself");
+    const own = new TransactionBuilder(new Account(wallet.address, "1"), {
+      fee: BASE_FEE,
+      networkPassphrase: passphrase,
+    })
+      .addOperation(new Contract(marketId).call("bid"))
+      .setTimeout(60)
+      .build();
+    own.sign(who);
+    expect(await client.pay(own.toXDR())).toBe("yourself");
 
     // A proof opens an account only for the one it names, and a spent note opens none.
     const thief = keySigner(Keypair.random(), passphrase);
@@ -229,11 +177,11 @@ describe.skipIf(!process.env.CHAIN_TEST)("relayer on the local network", () => {
     expect(await xlm(thief.address)).toBeNull();
 
     // Past its day's limit it opens nothing, and the note stays.
-    answer = relayer({ ...options, daily: XLM });
+    await start(env, "1");
     await expect(vault.fund(id + 1, 1, () => {})).rejects.toMatchObject({ refusal: "no-fees" });
     const payerOf = async (v: typeof vault) => (await v.account(id + 1)).contract?.source as string;
     expect([await vault.notes(), await xlm(await payerOf(vault))]).toEqual([1, null]);
-    answer = relayer({ ...options, daily: 100n * XLM });
+    await start(env, "100");
 
     // Two people at once: both sign for the same place in its queue, and one signs again.
     const other = person();
