@@ -1,15 +1,34 @@
 # Attalu
 
-A yes-or-no prediction market on Stellar where you can bet without showing your wallet.
+**The prediction market that doesn't see you.** Trade YES and NO on any question, on Stellar, without tying the bet to
+your wallet.
 
-Anyone can open a question with written rules. People trade YES and NO tickets in an order book, and a winning ticket
-pays $1. Normally the chain shows which wallet placed each bet. In private mode a shared vault pays for the bet instead,
-and a zero-knowledge proof shows that you have money in the vault without saying which deposit is yours.
+<p align="center">
+  <img src="docs/images/public.png" width="49%" alt="Public mode, by day: The market sees every future. It sees you too.">
+  <img src="docs/images/private.png" width="49%" alt="Private mode, in the dark: The market sees every future. It doesn't see you.">
+</p>
 
-**Who it is for:** people who want to bet on politics, sport or their own industry without tying each bet to their
-wallet.
+<p align="center">
+  <a href="#how-to-run"><b>Run it</b></a> ·
+  <a href="#a-private-bet-on-testnet">See it on testnet</a> ·
+  <a href="docs/guide/start.md">User guide</a> ·
+  <a href="docs/guide/developers.md">How it works</a> ·
+  <a href="#what-is-not-finished">What is not finished</a>
+</p>
 
-Built for Stellar Hacks: Full Orbit.
+On a public chain, anybody can read which wallet placed which bet, for good. Attalu is for people who would rather not
+publish what they bet on politics, their own industry or their employer. Cover the sun, and the same market takes your bet
+without showing your wallet.
+
+- **Private bets.** A shared vault pays for your bet. A zero-knowledge proof shows that you own money in the vault, not
+  which deposit is yours.
+- **Checked by the contract itself.** The vault verifies each proof on chain, in one Stellar transaction. The app has
+  no backend.
+- **Hash-only proofs, made in your browser.** They need no trusted setup and no elliptic curves.
+- **A real order book.** Limit orders from 1¢ to 99¢, and you can sell before the result. A winning ticket pays $1.
+- **Anyone can open a market**, with written rules that never change. If the rules do not say YES, NO wins.
+
+Built for Stellar Hacks: Full Orbit. It runs on testnet, with test money.
 
 ## How to run
 
@@ -27,14 +46,9 @@ Then open either one, each in its own tab:
 
 The sun at the top right switches between public and private mode.
 
-## On testnet
+## A private bet on testnet
 
-| Contract | Address |
-|---|---|
-| Market | [`CDFIH42MFNQTXR4XB7HJ2A7KIEH4J7AB4R2HKTSZEQH7G2VEXYFICQJZ`](https://stellar.expert/explorer/testnet/contract/CDFIH42MFNQTXR4XB7HJ2A7KIEH4J7AB4R2HKTSZEQH7G2VEXYFICQJZ) |
-| Vault | [`CDSLRKORWQAONNBWKU476GCPGHXB45I4N6AT5YXPIWPUG7V7PAROZK3Z`](https://stellar.expert/explorer/testnet/contract/CDSLRKORWQAONNBWKU476GCPGHXB45I4N6AT5YXPIWPUG7V7PAROZK3Z) |
-
-One private bet, from our end-to-end test:
+Three transactions from our end-to-end test:
 
 1. A wallet [deposits](https://stellar.expert/explorer/testnet/tx/f8afa7f323fb7bce2888fe85d547582d1f46134ac3744630b42da315d59e4b22)
    into the vault, in notes of $10. Everybody can see this.
@@ -44,8 +58,12 @@ One private bet, from our end-to-end test:
 3. The hidden account [bets](https://stellar.expert/explorer/testnet/tx/c8f08bc13ff137c5836b400b0b0d6a6d40078215eee83b8f3823bbaa83c6e4ab).
    The wallet from step 1 appears nowhere in it.
 
-The proof uses only hash functions and needs no trusted setup. It is about 41 KB, and the vault checks it in one
-transaction, for about 169M of the 400M CPU instructions allowed.
+The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructions that a transaction may use.
+
+| Contract | Address |
+|---|---|
+| Market | [`CDFIH42MFNQTXR4XB7HJ2A7KIEH4J7AB4R2HKTSZEQH7G2VEXYFICQJZ`](https://stellar.expert/explorer/testnet/contract/CDFIH42MFNQTXR4XB7HJ2A7KIEH4J7AB4R2HKTSZEQH7G2VEXYFICQJZ) |
+| Vault | [`CDSLRKORWQAONNBWKU476GCPGHXB45I4N6AT5YXPIWPUG7V7PAROZK3Z`](https://stellar.expert/explorer/testnet/contract/CDSLRKORWQAONNBWKU476GCPGHXB45I4N6AT5YXPIWPUG7V7PAROZK3Z) |
 
 ## What is not finished
 
