@@ -48,20 +48,17 @@ The sun at the top right switches between public and private mode.
 
 ## A private bet on testnet
 
-Three transactions from our end-to-end test:
+Three transactions of one bet, placed on https://attalu.xyz:
 
-1. A wallet [deposits](https://stellar.expert/explorer/testnet/tx/f8afa7f323fb7bce2888fe85d547582d1f46134ac3744630b42da315d59e4b22)
+1. A wallet [deposits](https://stellar.expert/explorer/testnet/tx/f84841c98e3c1b677c6574f9d068cff1c3486afbc00f1c7d6ff088fa84e21ac1)
    into the vault, in notes of $10. Everybody can see this.
 2. The browser proves that it owns one unspent note. The vault
-   [checks the proof and pays $10](https://stellar.expert/explorer/testnet/tx/818ff0252885499a6e640b496aeb3d764c5eea4d37c8126dde002cb01dfcf15a)
-   to a hidden account, a fresh key made for this market.
-3. The hidden account [bets](https://stellar.expert/explorer/testnet/tx/c8f08bc13ff137c5836b400b0b0d6a6d40078215eee83b8f3823bbaa83c6e4ab).
-   The wallet from step 1 appears nowhere in it.
+   [checks the proof and pays $10](https://stellar.expert/explorer/testnet/tx/3df92ac6c14a849fae714206e8c1e3e8b15b264bafcace72ef972c431fd37915)
+   to a hidden account, a contract with a fresh key made for this market.
+3. The hidden account [bets](https://stellar.expert/explorer/testnet/tx/1b2298d84f97c7ab6ce48719589c94c50ed357e3abb60bad66bbc934f367f148),
+   approved by an ML-DSA-44 signature of 2,420 bytes. The wallet from step 1 appears nowhere in it.
 
-These were sent before hidden accounts had ML-DSA keys: the one in step 3 still signed with Ed25519. Now a contract
-account approves the bet with an ML-DSA-44 signature of 2,420 bytes, and a small account made for this market sends it
-and pays the fee. [This call to the market](https://stellar.expert/explorer/testnet/tx/b0896fb6cc3a1348ae48f8e52eea78385fa8e90dbb2143eaecb6e4f2628bf9b6), an
-empty withdrawal, was approved that way.
+Our relayer sent step 2. Step 3 came from a small account made for this market, and the relayer paid its fee.
 
 The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructions that a transaction may use.
 
