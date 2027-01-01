@@ -140,9 +140,7 @@ async function choose(): Promise<Services> {
   if (sessionStorage.getItem("demo") !== null || import.meta.env.VITE_DEMO) return demoServices(query);
   const services = chainServices();
   if (services) return services;
-  throw new Error(
-    "This app is not configured for a network yet. Add ?demo to the address to try it with pretend money.",
-  );
+  throw new Error("This app is not configured for a network yet.");
 }
 
 const Context = createContext<Services | null>(null);
@@ -179,7 +177,8 @@ export function ServicesProvider({ children, services }: { children: ReactNode; 
     return (
       <main className="wrap" style={{ paddingBlock: "var(--s7)" }}>
         <Notice kind="problem" title="Nothing to connect to">
-          {failure}
+          {failure} {/* A full load: the services are chosen once. */}
+          <a href="/?demo">Try it with pretend money</a>.
         </Notice>
       </main>
     );
