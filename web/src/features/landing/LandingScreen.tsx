@@ -4,6 +4,7 @@ import { Hero } from "./Hero";
 import { KnowFirst } from "./KnowFirst";
 import { OpenNow } from "./OpenNow";
 import { PrivateBet } from "./PrivateBet";
+import { Roadmap } from "./Roadmap";
 import { UnderTheHood } from "./UnderTheHood";
 
 export function LandingScreen() {
@@ -15,6 +16,7 @@ export function LandingScreen() {
       <PrivateBet />
       <UnderTheHood />
       <KnowFirst />
+      <Roadmap />
       <Closing />
     </>
   );

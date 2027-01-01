@@ -6,6 +6,8 @@ What a reviewer checks by judgement. Formatting, types and the direction of impo
 
 - **Every screen reads as the mainnet product.** What is true only before mainnet (test money, no audit) goes in the
   bar on top, `web/src/app/NetworkBar.tsx`, and in "The test network today" of `docs/guide/developers.md`.
+- **The roadmap may name mainnet as a milestone**, on the landing page and in `docs/guide/roadmap.md`: it is a plan,
+  not a fact of today.
 - **A privacy claim names what is hidden and what is not**: who paid for the bet is hidden, among the vault's depositors;
   the bet itself is public. The proof is post-quantum, because it rests on hash functions only, and so are the signatures
   of hidden accounts, which are ML-DSA. Wallets, fee accounts and Stellar itself are not, so say it of those two and

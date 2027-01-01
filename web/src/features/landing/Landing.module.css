@@ -225,6 +225,53 @@
   text-underline-offset: 0.2em;
 }
 
+/* Five steps in a row, the done one and the next one marked. */
+.road {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.road > li {
+  display: grid;
+  align-content: start;
+  gap: var(--s2);
+  padding-top: var(--s4);
+  border-top: 3px solid var(--line);
+}
+.road > li[data-status="Done"],
+.road > li[data-status="Next"] {
+  border-top-color: var(--ink);
+}
+.road h3 {
+  font-size: var(--text-l);
+}
+.road p {
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  color: var(--ink-soft);
+  font-weight: 800;
+}
+.status {
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+.road > li[data-status="Next"] .status {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+
 @media (min-width: 64rem) {
   /* The count stands beside its heading. */
   section[aria-labelledby="know"] {
@@ -234,6 +281,9 @@
   }
 }
 @media (max-width: 56rem) {
+  .road {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .markets {
     grid-template-columns: minmax(0, 1fr);
   }
