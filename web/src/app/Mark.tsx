@@ -1,10 +1,9 @@
-/** The wordmark's disc: the moon almost over the sun. public/icon.svg is the same, in the colours of day. */
+/** The wordmark's disc: the moon over the sun, as in public/icon.svg. The ring shows the sun on a field of its colour. */
 export function Mark() {
   return (
-    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-      <circle cx="14" cy="14" r="13" fill="var(--ground)" />
-      <circle cx="12" cy="16" r="11" fill="var(--moon)" />
-      <circle cx="14" cy="14" r="13" fill="none" stroke="var(--on-field)" strokeWidth="1.5" />
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <circle cx="16" cy="16" r="15" fill="var(--sun)" stroke="var(--on-field)" strokeWidth="1.5" />
+      <circle cx="13" cy="18" r="11" fill="var(--moon)" />
     </svg>
   );
 }
