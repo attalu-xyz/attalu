@@ -92,6 +92,8 @@ export type Refusal =
   | "not-admin"
   | "declined"
   | "offline"
+  /** Sent, and the network never said whether it went through: it may still. */
+  | "unconfirmed"
   | "unknown";
 export class ExchangeError extends Error {
   constructor(

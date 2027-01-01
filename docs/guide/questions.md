@@ -39,3 +39,7 @@ Yes, to deposit. Your private bets are then signed by hidden accounts, and your 
 ## Why did only part of my order trade?
 
 One order can meet at most 10 waiting orders. If more would still match it, the rest comes back: money to your balance, tickets to you. Place it again for the rest.
+
+## What does "Not confirmed yet" mean?
+
+The app sent it, but the network never said whether it went through, and it still may. Before you send it again, look at **Yours** on the market, or at your notes in **Vault** for a deposit. Otherwise it may happen twice.

@@ -18,8 +18,13 @@ const WORDS: Record<Refusal, string> = {
   "not-admin": "Only the admin can do this.",
   declined: "The signature was declined, so nothing changed.",
   offline: "Could not reach the network. Check your connection and try again.",
+  unconfirmed:
+    "Sent, but the network has not said whether it went through, and it may still. Check your money and orders before you try again.",
   unknown: "Something went wrong. Try again.",
 };
+
+/** What a failure says when it may still go through: trying again could do it twice. */
+export const UNCONFIRMED = WORDS.unconfirmed;
 
 /** A refusal of the app's own, already in words. */
 export class NotReady extends Error {}

@@ -99,15 +99,33 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
     }
   }
 
+  /**
+   * Asks until the transaction is in a ledger, or no ledger can take it any more: then the answer is
+   * NOT_FOUND. A lost answer says nothing, so only the time bound ends the asking.
+   */
+  async function outcome(hash: string, tx: Transaction) {
+    const until = Number(tx.timeBounds?.maxTime);
+    for (;;) {
+      try {
+        const answer = await server.getTransaction(hash);
+        if (answer.status !== "NOT_FOUND" || Number(answer.latestLedgerCloseTime) > until) return answer;
+      } catch {}
+      // Our clock may be ahead of the ledgers'; past this the node has stayed silent for long.
+      if (Date.now() / 1000 > until + 60) throw new ExchangeError("unconfirmed");
+      await new Promise((go) => setTimeout(go, 1000));
+    }
+  }
+
   /** Null when an earlier transaction of `who` is still on its way, from another tab or before a reload. */
   async function submit(who: Signer, tx: Transaction) {
-    let signed: string;
+    let signedXdr: string;
     try {
-      signed = await who.sign(tx.toXDR());
+      signedXdr = await who.sign(tx.toXDR());
     } catch (cause) {
       throw cause instanceof ExchangeError ? cause : new ExchangeError("declined", { cause });
     }
-    const sent = await ask(server.sendTransaction(TransactionBuilder.fromXDR(signed, passphrase)));
+    const signed = TransactionBuilder.fromXDR(signedXdr, passphrase) as Transaction;
+    const sent = await ask(server.sendTransaction(signed));
     if (sent.status !== "PENDING" && sent.status !== "DUPLICATE") {
       const why = sent.errorResult?.result.type;
       if (sent.status === "TRY_AGAIN_LATER" || why === "txBadSeq") return null;
@@ -115,7 +133,7 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
         cause: sent,
       });
     }
-    return ask(server.pollTransaction(sent.hash, { attempts: 120, sleepStrategy: () => 500 }));
+    return outcome(sent.hash, signed);
   }
 
   async function send(
@@ -147,7 +165,8 @@ export function chainClient({ rpcUrl, passphrase }: Network): Chain {
 
     const done = await submit(who, rpc.assembleTransaction(tx, simulation).build());
     if (done?.status === "SUCCESS") return done.returnValue && scValToNative(done.returnValue);
-    if (done?.status === "NOT_FOUND") throw new ExchangeError("offline");
+    // Its time ran out before a ledger took it: nothing happened.
+    if (done?.status === "NOT_FOUND") throw new ExchangeError("unknown", { cause: done });
     // Give the earlier one the time of a ledger to land.
     if (!done) await new Promise((go) => setTimeout(go, 6000));
     // Else it passed when simulated, so somebody else got in first: order and market numbers are

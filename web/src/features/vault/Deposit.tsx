@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { DOLLAR, type Usd } from "../../exchange/exchange";
 import { useAction } from "../../session/queries";
+import { UNCONFIRMED } from "../../session/refusals";
 import { TestDollars } from "../../session/TestDollars";
 import { Button } from "../../ui/Button/Button";
 import { dollars } from "../../ui/format";
@@ -99,7 +100,7 @@ export function Deposit({ wallet, saved, asking, onAsk }: Props) {
       )}
       {(deposit.busy || deposit.error) && (
         <Steps
-          onRetry={() => send(sent)}
+          onRetry={deposit.error === UNCONFIRMED ? undefined : () => send(sent)}
           steps={[
             {
               label: `Deposit $${sent}`,

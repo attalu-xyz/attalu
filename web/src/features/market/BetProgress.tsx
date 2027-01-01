@@ -9,21 +9,22 @@ import { orderWords } from "./words";
 
 /** What is happening with the order that was sent, or why it did not go through. */
 export function BetProgress({ bet, run, onSmaller }: { bet: Bet; run: Run; onSmaller: () => void }) {
+  const retry = run.tooMany || run.unsure ? undefined : bet.retry;
   return (
     <div className={styles.progress}>
       {run.notes > 0 ? (
         <Steps
           steps={noteSteps(run, `${orderWords(run.order)} at ${cents(run.order.price)}`)}
-          onRetry={run.tooMany ? undefined : bet.retry}
+          onRetry={retry}
         />
       ) : (
         run.error && (
           <Notice
-            kind="problem"
-            title="Not placed"
+            kind={run.unsure ? "warning" : "problem"}
+            title={run.unsure ? "Not confirmed yet" : "Not placed"}
             action={
-              run.tooMany ? undefined : (
-                <Button variant="quiet" onClick={bet.retry}>
+              retry && (
+                <Button variant="quiet" onClick={retry}>
                   Try again
                 </Button>
               )
