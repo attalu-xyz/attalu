@@ -258,6 +258,9 @@ fn merge_deposit_and_withdraw() {
     assert_eq!(t.usdc.balance(&t.p[0]), RICH - 6 * ONE - cents(30));
     // To somebody else, and only what is theirs.
     t.c.merge(&t.p[0], &t.id, &2);
+    // Not to this contract, where the money would belong to nobody.
+    fails!(t.c.try_withdraw(&t.p[0], &t.c.address), Error::BadInput);
+    fails!(t.c.try_deposit(&t.p[0], &t.c.address, &ONE), Error::BadInput);
     let before = t.usdc.balance(&t.p[1]);
     assert_eq!((t.c.withdraw(&t.p[0], &t.p[1]), t.cash(0)), (2 * ONE, 0));
     assert_eq!(t.usdc.balance(&t.p[1]), before + 2 * ONE);

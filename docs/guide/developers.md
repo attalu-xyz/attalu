@@ -19,8 +19,8 @@ Holds the markets, one order book each, and the balances.
 | `merge(who: Address, id: u32, qty: i128)` | `who` | Turns pairs back into dollars in the balance. |
 | `resolve(id: u32, result: Side)` | The admin, once, from the closing time on | Sets the result. |
 | `claim(who: Address, id: u32) -> i128` | Anyone, for anyone | Pays $1 per winning ticket of `who` into their balance. |
-| `deposit(from: Address, to: Address, amount: i128)` | `from` | Adds to the balance of `to` from the wallet of `from`. |
-| `withdraw(who: Address, to: Address) -> i128` | `who` | Sends the whole balance of `who` to `to`. |
+| `deposit(from: Address, to: Address, amount: i128)` | `from` | Adds to the balance of `to` from the wallet of `from`. `to` may not be the market itself. |
+| `withdraw(who: Address, to: Address) -> i128` | `who` | Sends the whole balance of `who` to `to`, which may not be the market itself. |
 | `admin() -> Address` | Anyone (read) | The admin. |
 | `get_market(id: u32) -> Market` | Anyone (read) | One market. |
 | `get_rules(id: u32) -> String` | Anyone (read) | Its rules. They never change. |

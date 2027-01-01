@@ -314,7 +314,8 @@ impl Contract {
     /// Adds to the balance of `to` here, from the wallet of `from`.
     pub fn deposit(env: Env, from: Address, to: Address, amount: i128) {
         from.require_auth();
-        ensure(&env, amount > 0, Error::BadInput);
+        // A balance of this contract's own could never be withdrawn.
+        ensure(&env, amount > 0 && to != env.current_contract_address(), Error::BadInput);
         usdc(&env).transfer(&from, env.current_contract_address(), &amount);
         credit(&env, &to, amount);
     }
@@ -323,6 +324,8 @@ impl Contract {
     /// hidden account needs no trustline of its own that way.
     pub fn withdraw(env: Env, who: Address, to: Address) -> i128 {
         who.require_auth();
+        // Sent here, the money would belong to nobody.
+        ensure(&env, to != env.current_contract_address(), Error::BadInput);
         let amount = cash(&env, &who);
         if amount > 0 {
             env.storage().persistent().remove(&Key::Cash(who));
