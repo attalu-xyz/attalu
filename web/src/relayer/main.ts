@@ -19,14 +19,18 @@ const answer = relayer({
   accountsId: setting("VITE_ACCOUNTS_ID"),
   daily: BigInt(setting("RELAYER_DAILY_XLM", "100")) * 10_000_000n,
 });
+/** The one site whose pages may ask, such as https://attalu.xyz. Unset, any may. Only browsers say where they come from. */
+const site = process.env.RELAYER_ORIGIN;
 /** A proof is about 41 KB, and hex doubles it. */
 const LONGEST = 200_000;
 
 const port = Number(setting("PORT", "8787"));
 createServer(async (request, response) => {
-  // Any page may ask: nothing here depends on who does, and there are no cookies.
-  response.setHeader("access-control-allow-origin", "*");
+  response.setHeader("access-control-allow-origin", site ?? "*");
   response.setHeader("content-type", "application/json");
+  // The header above only hides the answer from other sites: their requests would still be paid for.
+  const { origin } = request.headers;
+  if (site && origin && origin !== site) return void response.writeHead(403).end('{"refusal":"bad-input"}');
   let body = "";
   try {
     for await (const chunk of request.setEncoding("utf8")) {
