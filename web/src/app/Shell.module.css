@@ -18,6 +18,57 @@
 .skip:focus {
   transform: none;
 }
+.footer {
+  padding-block: var(--s6);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-s);
+  color: var(--ink-soft);
+}
+.columns {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--s5);
+}
+.sign {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--target);
+  color: var(--ink);
+  font-size: var(--text-l);
+  font-weight: 800;
+}
+.title {
+  min-height: var(--target);
+  align-content: center;
+  color: var(--ink);
+  font-weight: 800;
+}
+.footer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  font-weight: 600;
+  text-decoration: none;
+}
+.footer a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (max-width: 40rem) {
+  .columns {
+    grid-template-columns: 1fr 1fr;
+  }
+  .columns > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .header {
   background: var(--field);
   color: var(--on-field);
@@ -84,22 +135,6 @@
 .main:focus {
   outline: none;
 }
-.footer {
-  padding-block: var(--s5) var(--s6);
-  border-top: 1px solid var(--line);
-  font-size: var(--text-s);
-  color: var(--ink-soft);
-}
-.footer p {
-  max-width: 40rem;
-}
-.docs {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-  font-weight: 600;
-}
-
 /* Phones: the nav sits under the thumb. */
 @media (max-width: 56rem) {
   :root {
@@ -135,10 +170,6 @@
     border-top: 1px solid var(--line);
     background: var(--ground);
     color: var(--ink);
-  }
-  /* Three fit under the thumb; the footer has this one too. */
-  .nav a[href="/docs"] {
-    display: none;
   }
   .nav :focus-visible {
     outline-color: var(--focus);

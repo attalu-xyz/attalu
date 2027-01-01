@@ -30,7 +30,7 @@ for (const width of [390, 1280]) {
 
 test("the footer leads in, and the list, the text and previous/next move through", async ({ page }) => {
   await page.goto("/markets?demo");
-  await page.getByRole("contentinfo").getByRole("link", { name: "Docs" }).click();
+  await page.getByRole("contentinfo").getByRole("link", { name: "Start here" }).click();
   await expect(h1(page, "Start here")).toBeFocused();
   await expect(list(page).getByRole("link", { name: "Start here" })).toHaveAttribute("aria-current", "page");
   // A reload would lose this.
