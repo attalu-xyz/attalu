@@ -15,16 +15,20 @@
   <a href="#roadmap">Roadmap</a>
 </p>
 
-On a public chain, anyone can see **which wallet placed which bet** — forever. Attalu takes that away: **cover the
-sun**, and the same market takes your bet without showing your wallet. **Try it at https://attalu.xyz** — testnet, test
-money. Built for Stellar Hacks: Full Orbit.
+On a public chain, anyone can see which wallet placed which bet, forever. Attalu lets you bet without that: cover the
+sun, and the same market takes your bet without showing your wallet. **Try it at https://attalu.xyz** (testnet, test
+money). Built for Stellar Hacks: Full Orbit.
 
-| Privacy | Market |
-|---|---|
-| **Private bets** — a shared vault pays for your bet, so your wallet never appears next to it | **A real order book** — limit orders from 1¢ to 99¢, and you can sell before the result. A winning ticket pays $1 |
-| **Post-quantum ZK proofs** — you prove you own money in the vault, not which deposit is yours. Hash functions only: no elliptic curves, no trusted setup | **No single judge** — price markets settle on the mean of Reflector, RedStone and Chainlink. Others are answered with a bond that any challenger doubles; after five answers, two of three admins decide |
-| **Post-quantum signatures** — your private bet's hidden account obeys an ML-DSA-44 key (FIPS 204), checked on chain by a protocol 30 host function | **Anyone can open a market**, with written rules that never change. If the rules don't say YES, NO wins |
-| **Verified on chain** — your browser makes the proof, and the vault contract checks it in one transaction | |
+- **Private bets.** A shared vault pays for your bet, so your wallet never appears next to it.
+- **Post-quantum ZK proofs.** You prove you own money in the vault, not which deposit is yours. Hash functions only: no
+  elliptic curves, no trusted setup.
+- **Post-quantum signatures.** Your private bet's hidden account obeys an ML-DSA-44 key (FIPS 204), checked on chain by a
+  protocol 30 host function.
+- **Verified on chain.** Your browser makes the proof; the vault contract checks it in one transaction.
+- **A real order book.** Limit orders from 1¢ to 99¢, sell before the result. A winning ticket pays $1.
+- **No single judge.** Price markets settle on the mean of Reflector, RedStone and Chainlink. Others are answered with a
+  bond that any challenger doubles; after five answers, two of three admins decide.
+- **Anyone can open a market**, with written rules that never change. If the rules don't say YES, NO wins.
 
 ## How to run
 
