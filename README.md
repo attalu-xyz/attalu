@@ -42,8 +42,9 @@ configure.
 npm ci && cd web && npm run dev -- --mode testnet
 ```
 
-Then open http://localhost:5173, with the real contracts and real proofs. Set Varial (formerly Freighter) to the test
-network, connect it, press your address at the top, then **Get $1,000 of test dollars**.
+Then open the address it prints, http://localhost:5173 unless that port is taken, with the real contracts and real
+proofs. Set Varial (formerly Freighter) to the test network, connect it, press your address at the top, then
+**Get $1,000 of test dollars**.
 
 The sun at the top right switches between public and private mode.
 
@@ -127,10 +128,13 @@ cd relayer && npm run check && npm test                   # relayer
 To run everything on your own machine you also need Docker, Rust and Stellar CLI 30:
 
 ```
-scripts/local.sh up && scripts/local.sh seed    # a local network with markets and trades, 3 minutes
+scripts/local.sh up && scripts/local.sh seed    # a local network with markets and trades, about 4 minutes
 scripts/local.sh relayer                        # pays for private bets, keep it running
-cd web && npm run dev                           # in a second terminal. Set Varial to a custom network: http://127.0.0.1:8000
+cd web && npm run dev                           # in a second terminal
 ```
+
+In Varial, add a custom network with the RPC URL `http://127.0.0.1:8000/rpc` and the passphrase
+`Standalone Network ; February 2017`, connect, press your address at the top, then **Get $1,000 of test dollars**.
 
 ## Credits and licence
 
