@@ -33,6 +33,7 @@ limits_ok() {
 # A fresh network, without contracts.
 network() {
   command -v docker >/dev/null || die "docker is not installed"
+  [[ -x $STELLAR ]] || die "no stellar CLI, set STELLAR"
   docker rm -f "$NAME" >/dev/null 2>&1 || true
   docker run -d --name "$NAME" -p "127.0.0.1:$PORT:8000" stellar/quickstart:latest \
     --local --limits testnet --enable core,rpc >/dev/null
