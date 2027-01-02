@@ -60,44 +60,37 @@ scripts/local.sh network
 
 ### 2. Deploy the contracts
 
-On the local network, deploy them and add markets, trades and deposits to try, in about 4 minutes:
-
-```
-scripts/local.sh deploy && scripts/local.sh seed
-```
-
-On testnet our contracts are already there, with their addresses in `web/.env.testnet`, so you can skip this step. To
-deploy your own instead:
-
-```
-rm web/.env.testnet && scripts/testnet.sh deploy && scripts/testnet.sh seed
-```
+| Network | Command |
+|---|---|
+| **Local** | `scripts/local.sh deploy && scripts/local.sh seed`: deploys them and adds markets, trades and deposits to try, in about 4 minutes |
+| **Testnet** | Skip it: our contracts are already there, with their addresses in `web/.env.testnet`. To deploy your own instead: `rm web/.env.testnet && scripts/testnet.sh deploy && scripts/testnet.sh seed` |
 
 ### 3. Start the relayer
 
 **Private bets need a relayer**, which pays their network fees so that no wallet of yours is linked to them. Ours serves
 only attalu.xyz. Start your own and keep it running: it makes its own key, gets test XLM and listens on port 8787.
 
-```
-scripts/local.sh relayer      # local network
-scripts/testnet.sh relayer    # testnet
-```
+| Network | Command |
+|---|---|
+| **Local** | `scripts/local.sh relayer` |
+| **Testnet** | `scripts/testnet.sh relayer` |
 
 [Hosting one for others](docs/guide/developers.md#who-pays-the-fees) is in the docs.
 
 ### 4. Start the web app
 
-In a second terminal:
+In a second terminal, start the app, open the address it prints (http://localhost:5173 unless that port is taken) and
+set Varial (formerly Freighter) to the same network:
 
-```
-cd web && npm run dev                      # local network
-cd web && npm run dev -- --mode testnet    # testnet
-```
+| | Local network | Testnet |
+|---|---|---|
+| **Start the app** | `cd web && npm run dev` | `cd web && npm run dev -- --mode testnet` |
+| **Network in Varial** | Add a custom one | Pick the test network |
+| **RPC URL** | `http://127.0.0.1:8000/rpc` | — |
+| **Passphrase** | `Standalone Network ; February 2017` | — |
 
-Open the address it prints, http://localhost:5173 unless that port is taken. In Varial (formerly Freighter), pick the
-test network, or for the local network add a custom one with the RPC URL `http://127.0.0.1:8000/rpc` and the passphrase
-`Standalone Network ; February 2017`. Connect, press your address at the top, then **Get $1,000 of test dollars**. The
-sun at the top right switches between public and private mode.
+Then connect, press your address at the top and **Get $1,000 of test dollars**. The sun at the top right switches
+between public and private mode.
 
 ## A private bet on testnet
 
