@@ -39,12 +39,10 @@ These four steps run the whole stack yourself, from the network to the web app.
 
 ### Prerequisites
 
-| Tool | Needed for |
-|---|---|
-| **Node 22.22** or newer | Steps 3 and 4 |
-| **[Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30** | Steps 1 to 3 |
-| **Docker** | Step 1 |
-| **Rust** | Step 2 |
+- **Node 22.22** or newer
+- **[Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30**
+- **Docker**
+- **Rust**
 
 There is nothing to configure: the scripts write the app's settings. Install once, at the root:
 
