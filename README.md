@@ -125,7 +125,7 @@ public and private mode.
 
 ## Security and privacy limits
 
-Nothing here has been audited yet:
+**Nothing is audited yet**, and nobody has independently checked that the proofs hide the bettor. Also:
 
 - **A small crowd.** You hide among the depositors in the vault, and there are few on testnet today.
 - **Public trade details.** A bet's size, price and time stay visible on chain, and they can help an observer link
