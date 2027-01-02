@@ -16,26 +16,22 @@
   <a href="#roadmap">Roadmap</a>
 </p>
 
-On a public chain, anybody can read which wallet placed which bet, for good. Attalu is for people who would rather not
-publish what they bet on politics, their own industry or their employer. Cover the sun, and the same market takes your bet
-without showing your wallet.
+On a public chain, anyone can see which wallet placed which bet, forever. Attalu lets you bet without that: cover the
+sun, and the same market takes your bet without showing your wallet. **Try it at https://attalu.xyz** (testnet, test
+money). Built for Stellar Hacks: Full Orbit.
 
-- **Private bets.** A shared vault pays for your bet, so the chain never shows your wallet next to it.
-- **Post-quantum ZK proofs.** You prove that you own money in the vault, not which deposit is yours. The proof rests on
-  hash functions only: no elliptic curves for a quantum computer to break, and no trusted setup.
-- **Post-quantum signatures.** The hidden account that holds your private bet obeys an ML-DSA-44 key (FIPS 204), which
-  the chain checks with a host function of protocol 30.
-- **Verified on chain.** Your browser makes the proof, and the vault contract checks it in one Stellar transaction.
-- **A real order book.** Limit orders from 1¢ to 99¢, and you can sell before the result. A winning ticket pays $1.
-- **No single judge.** The mean of Reflector, RedStone and Chainlink settles markets on a price. In all others people
-  answer with a bond, whoever disagrees doubles it, and after five answers two of three admins decide.
-- **Anyone can open a market**, with written rules that never change. If the rules do not say YES, NO wins.
-
-Built for Stellar Hacks: Full Orbit. **Try it at https://attalu.xyz**, where everything works, on testnet with test money.
+- **Private bets.** A shared vault pays for your bet, so your wallet never appears next to it.
+- **Post-quantum ZK proofs.** You prove you own money in the vault, not which deposit is yours. Hash functions only: no
+  elliptic curves, no trusted setup.
+- **Post-quantum signatures.** Your private bet's hidden account obeys an ML-DSA-44 key (FIPS 204), checked on chain by a
+  protocol 30 host function.
+- **Verified on chain.** Your browser makes the proof; the vault contract checks it in one transaction.
+- **A real order book.** Limit orders from 1¢ to 99¢, sell before the result. A winning ticket pays $1.
+- **No single judge.** Price markets settle on the mean of Reflector, RedStone and Chainlink. Others are answered with a
+  bond that any challenger doubles; after five answers, two of three admins decide.
+- **Anyone can open a market**, with written rules that never change. If the rules don't say YES, NO wins.
 
 ## How to run
-
-These four steps run the whole stack yourself, from the network to the web app.
 
 ### Prerequisites
 
@@ -44,7 +40,7 @@ These four steps run the whole stack yourself, from the network to the web app.
 - **Docker**
 - **Rust**
 
-There is nothing to configure: the scripts write the app's settings. Install once, at the root:
+Nothing to configure: the scripts write the app's settings. Install once, at the root:
 
 ```
 npm ci
@@ -52,7 +48,7 @@ npm ci
 
 ### 1. Start a local network (optional)
 
-A Stellar network in Docker, on your machine only. Skip this step to use testnet.
+Skip this to use testnet.
 
 ```
 scripts/local.sh network
@@ -62,20 +58,19 @@ scripts/local.sh network
 
 | Network | Command |
 |---|---|
-| **Local** | `scripts/local.sh deploy && scripts/local.sh seed`: deploys them and adds markets, trades and deposits to try, in about 4 minutes |
-| **Testnet** | Skip it: our contracts are already there, with their addresses in `web/.env.testnet`. To deploy your own instead: `rm web/.env.testnet && scripts/testnet.sh deploy && scripts/testnet.sh seed` |
+| **Local** | `scripts/local.sh deploy && scripts/local.sh seed` (adds markets, trades and deposits; about 4 minutes) |
+| **Testnet** | Skip: ours are deployed, addresses in `web/.env.testnet`. Your own: `rm web/.env.testnet && scripts/testnet.sh deploy && scripts/testnet.sh seed` |
 
 ### 3. Start the relayer
 
-**Private bets need a relayer**, which pays their network fees so that no wallet of yours is linked to them. Ours serves
-only attalu.xyz. Start your own and keep it running: it makes its own key, gets test XLM and listens on port 8787.
+**Private bets need a relayer**: it pays their network fees, so no wallet of yours is linked to them. Ours serves only
+attalu.xyz. Run your own and keep it running; it makes its own key, gets test XLM and listens on port 8787.
+[Hosting one for others](docs/guide/developers.md#who-pays-the-fees).
 
 | Network | Command |
 |---|---|
 | **Local** | `scripts/local.sh relayer` |
 | **Testnet** | `scripts/testnet.sh relayer` |
-
-[Hosting one for others](docs/guide/developers.md#who-pays-the-fees) is in the docs.
 
 ### 4. Start the web app
 
@@ -88,24 +83,23 @@ In a second terminal, start the app and open http://localhost:5173. Set Varial (
 | **RPC URL** | `http://127.0.0.1:8000/rpc` | — |
 | **Passphrase** | `Standalone Network ; February 2017` | — |
 
-Then connect, press your address at the top and **Get $1,000 of test dollars**. The sun at the top right switches
-between public and private mode.
+Connect, press your address at the top, then **Get $1,000 of test dollars**. The sun at the top right switches between
+public and private mode.
 
 ## A private bet on testnet
 
-Three transactions of one bet, placed on https://attalu.xyz:
+One bet on https://attalu.xyz, in three transactions:
 
 1. A wallet [deposits](https://stellar.expert/explorer/testnet/tx/1786d043931ba0d81c2e7bbfdab38e3b27db8b5454ecdccc0692175d146c81bf)
-   into the vault, in notes of $10. Everybody can see this.
-2. The browser proves that it owns one unspent note. The vault
+   $10 notes into the vault. This is public.
+2. The browser proves it owns one unspent note, and the vault
    [checks the proof and pays $10](https://stellar.expert/explorer/testnet/tx/ee701bb5724517ba9ee87e284d152fbcb9e1877b023222a8414f12b0b718dbbf)
-   to a hidden account, a contract with a fresh key made for this market.
+   to a hidden account: a contract with a fresh key for this market. Our relayer sent it.
 3. The hidden account [bets](https://stellar.expert/explorer/testnet/tx/a28bfb28e630273db3701ab3b5bdd15f9c9ff973882b021ce6974a6a253715c1),
-   approved by an ML-DSA-44 signature of 2,420 bytes. The wallet from step 1 appears nowhere in it.
+   approved by a 2,420-byte ML-DSA-44 signature. It came from a small account made for this market, with its fee paid
+   by the relayer. The wallet from step 1 appears nowhere.
 
-Our relayer sent step 2. Step 3 came from a small account made for this market, and the relayer paid its fee.
-
-The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructions that a transaction may use.
+The proof is about 41 KB; checking it takes about 169M of a transaction's 400M CPU instructions.
 
 | Contract | Address |
 |---|---|
@@ -116,26 +110,25 @@ The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructi
 
 ## What is not finished
 
-- **Nothing is audited**, and nobody has independently reviewed that the proofs hide the bettor.
-- **Not everything is post-quantum.** The proof and the hidden accounts are. Your wallet, the accounts that pay the
-  fees and Stellar itself still sign with Ed25519.
-- **A wrong answer stands if nobody disputes it in time**, and after five answers you trust two of three admins, whose
-  keys are all ours today. [How markets are resolved](docs/guide/markets.md#who-resolves-a-market).
-- **Privacy depends on the crowd.** You hide among the depositors, and there are few today. The size, price and time of a
-  bet stay public. [What else leaks](docs/privacy.md).
+- **Nothing is audited**, and nobody has independently checked that the proofs hide the bettor.
+- **Not everything is post-quantum.** The proof and hidden accounts are; your wallet, the fee accounts and Stellar itself
+  still sign with Ed25519.
+- **A wrong answer stands if nobody disputes it in time**, and after five answers you trust two of three admins, all with
+  our keys today. [How markets are resolved](docs/guide/markets.md#who-resolves-a-market).
+- **Privacy depends on the crowd.** You hide among the depositors, and there are few today. A bet's size, price and time
+  stay public. [What else leaks](docs/privacy.md).
 - **We host the only relayer**, for https://attalu.xyz. [It](docs/adr/0004-a-relayer-pays-for-hidden-accounts.md) pays
-  the network for private bets, with Stellar's sponsored reserves and fee-bumps. It cannot touch your money, but it
-  [sees your IP address and your hidden accounts](docs/privacy.md), and while it is down nobody can place a private bet
-  there. Your own copy of the app needs [your own](#how-to-run).
+  for private bets with sponsored reserves and fee-bumps. It can't touch your money, but it
+  [sees your IP address and hidden accounts](docs/privacy.md), and while it is down nobody can bet privately there. Your
+  own copy needs [your own relayer](#3-start-the-relayer).
 - We opened the first markets and placed the first orders ourselves.
 
 [Technical limits](docs/guide/developers.md#limits) are in the docs.
 
 ## Roadmap
 
-Testnet is done, and no single admin sets the results any more. Next come multi-outcome markets, then mainnet once an
-independent audit is done, and post-quantum signers for the rest as Stellar's own plan reaches accounts.
-[The roadmap](docs/guide/roadmap.md) has the milestones and why they come in this order.
+Done: testnet, and results without a single admin. Next: multi-outcome markets, then mainnet after an independent audit,
+then post-quantum signers for the rest as Stellar's plan reaches accounts. [Milestones and why this order](docs/guide/roadmap.md).
 
 ## Code
 
@@ -143,10 +136,10 @@ independent audit is done, and post-quantum signers for the rest as Stellar's ow
 |---|---|
 | `contracts` | Market with order book, oracle, vault, hidden account, proof verifier, test-dollar faucet |
 | [`prover`](prover/README.md) | Makes the proof, in Rust and WebAssembly |
-| `web` | The app. It talks straight to a Stellar RPC node, and to the relayer |
-| `relayer` | A small server that pays the network fees of private bets |
-| `relayer-api` | What the app and the relayer have to agree on: the requests, the answers and how a fee account is opened |
-| [`docs`](docs/guide/developers.md) | How it works, the contract functions, and why it was built this way |
+| `web` | The app; talks straight to a Stellar RPC node and to the relayer |
+| `relayer` | Small server that pays the network fees of private bets |
+| `relayer-api` | What the app and the relayer agree on: requests, answers, how a fee account is opened |
+| [`docs`](docs/guide/developers.md) | How it works, the contract functions, and why it is built this way |
 
 Tests:
 
