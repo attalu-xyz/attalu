@@ -79,8 +79,7 @@ only attalu.xyz. Start your own and keep it running: it makes its own key, gets 
 
 ### 4. Start the web app
 
-In a second terminal, start the app, open the address it prints (http://localhost:5173 unless that port is taken) and
-set Varial (formerly Freighter) to the same network:
+In a second terminal, start the app and open http://localhost:5173. Set Varial (formerly Freighter) to the same network:
 
 | | Local network | Testnet |
 |---|---|---|
