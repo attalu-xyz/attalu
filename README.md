@@ -12,7 +12,7 @@
   <a href="#a-private-bet-on-testnet">See it on testnet</a> ·
   <a href="docs/guide/start.md">User guide</a> ·
   <a href="docs/guide/developers.md">How it works</a> ·
-  <a href="#roadmap">Roadmap</a>
+  <a href="#done-and-not-yet">Done and not yet</a>
 </p>
 
 On a public chain, anyone can see which wallet placed which bet, forever. Attalu lets you bet without that: cover the
@@ -107,13 +107,17 @@ The proof is **about 41 KB**; checking it takes **about 169M** of a transaction'
 | Vault | [`CCVV2A2GT7YD3OTJQ3I3342WN2MFEUG7JLZP7FX2CI5TKQPW3E2FEA23`](https://stellar.expert/explorer/testnet/contract/CCVV2A2GT7YD3OTJQ3I3342WN2MFEUG7JLZP7FX2CI5TKQPW3E2FEA23) |
 | Account | [`CDQTOQWGFTUITBHBI4VSRKM3QZ27GFZLXMHJIITYTEPMISDYLWSLAW5P`](https://stellar.expert/explorer/testnet/contract/CDQTOQWGFTUITBHBI4VSRKM3QZ27GFZLXMHJIITYTEPMISDYLWSLAW5P) |
 
-## Roadmap
+## Done and not yet
 
-Each open box is also a limit of today.
-
-- [x] **Testnet** — live at https://attalu.xyz. We opened the first markets and placed the first orders ourselves.
+- [x] **YES/NO markets** with an order book, and selling before the result
+- [x] **Private bets** through a shared vault
+- [x] **A post-quantum ZK proof**, made in the browser and checked on chain in one transaction
+- [x] **Post-quantum hidden accounts**, with ML-DSA-44 keys
+- [x] **A relayer** that pays the fees of private bets
+- [x] **Markets anyone can open**, with rules that never change
 - [x] **Results without a single admin** — but a wrong answer stands if nobody disputes it in time, and the three admin
   keys that decide after five answers are all ours today. [How markets are resolved](docs/guide/markets.md#who-resolves-a-market).
+- [x] **Live on testnet** at https://attalu.xyz. We opened the first markets and placed the first orders ourselves.
 - [ ] **Multi-outcome markets** — next.
 - [ ] **An independent audit** — nothing is audited yet, and nobody has independently checked that the proofs hide the
   bettor.
@@ -129,7 +133,7 @@ Each open box is also a limit of today.
   [Stellar's Quantum Preparedness Plan](https://stellar.org/blog/foundation-news/introducing-the-quantum-preparedness-plan)
   reaches accounts.
 
-[Milestones and why this order](docs/guide/roadmap.md) · [Technical limits](docs/guide/developers.md#limits)
+[The roadmap](docs/guide/roadmap.md) · [Technical limits](docs/guide/developers.md#limits)
 
 ## Code
 
