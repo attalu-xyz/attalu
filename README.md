@@ -31,32 +31,66 @@ without showing your wallet.
   answer with a bond, whoever disagrees doubles it, and after five answers two of three admins decide.
 - **Anyone can open a market**, with written rules that never change. If the rules do not say YES, NO wins.
 
-Built for Stellar Hacks: Full Orbit. It runs on testnet, with test money.
+Built for Stellar Hacks: Full Orbit. **Try it at https://attalu.xyz**, where everything works, on testnet with test money.
 
 ## How to run
 
-Open **https://attalu.xyz**, where everything works, or run it yourself. You need Node 22.22 or newer. There is nothing to
-configure.
+These four steps run the whole stack yourself, from the network to the web app. You need **Node 22.22** or newer, and
+for steps 1 to 3 also **Docker**, **Rust** and **[Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30**.
+There is nothing to configure: the scripts write the app's settings. Install once, at the root:
 
 ```
-npm ci && cd web && npm run dev -- --mode testnet
+npm ci
 ```
 
-Then open the address it prints, http://localhost:5173 unless that port is taken, with the real contracts and real
-proofs. Set Varial (formerly Freighter) to the test network, connect it, press your address at the top, then
-**Get $1,000 of test dollars**.
+### 1. Start a local network (optional)
 
-The sun at the top right switches between public and private mode.
-
-**Private bets on your own copy need your own relayer**, which pays their network fees so that no wallet of yours is
-linked to them. Ours serves only attalu.xyz. With [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30
-installed, start one in a second terminal and keep it running:
+A Stellar network in Docker, on your machine only. Skip this step to use testnet.
 
 ```
-scripts/testnet.sh relayer    # makes its own key, gets test XLM and listens on port 8787
+scripts/local.sh network
+```
+
+### 2. Deploy the contracts
+
+On the local network, deploy them and add markets, trades and deposits to try, in about 4 minutes:
+
+```
+scripts/local.sh deploy && scripts/local.sh seed
+```
+
+On testnet our contracts are already there, with their addresses in `web/.env.testnet`, so you can skip this step. To
+deploy your own instead:
+
+```
+rm web/.env.testnet && scripts/testnet.sh deploy && scripts/testnet.sh seed
+```
+
+### 3. Start the relayer
+
+**Private bets need a relayer**, which pays their network fees so that no wallet of yours is linked to them. Ours serves
+only attalu.xyz. Start your own and keep it running: it makes its own key, gets test XLM and listens on port 8787.
+
+```
+scripts/local.sh relayer      # local network
+scripts/testnet.sh relayer    # testnet
 ```
 
 [Hosting one for others](docs/guide/developers.md#who-pays-the-fees) is in the docs.
+
+### 4. Start the web app
+
+In a second terminal:
+
+```
+cd web && npm run dev                      # local network
+cd web && npm run dev -- --mode testnet    # testnet
+```
+
+Open the address it prints, http://localhost:5173 unless that port is taken. In Varial (formerly Freighter), pick the
+test network, or for the local network add a custom one with the RPC URL `http://127.0.0.1:8000/rpc` and the passphrase
+`Standalone Network ; February 2017`. Connect, press your address at the top, then **Get $1,000 of test dollars**. The
+sun at the top right switches between public and private mode.
 
 ## A private bet on testnet
 
@@ -94,7 +128,6 @@ The proof is about 41 KB. Checking it takes about 169M of the 400M CPU instructi
   the network for private bets, with Stellar's sponsored reserves and fee-bumps. It cannot touch your money, but it
   [sees your IP address and your hidden accounts](docs/privacy.md), and while it is down nobody can place a private bet
   there. Your own copy of the app needs [your own](#how-to-run).
-- **Wallets:** Varial was tried by hand on a local network only, xBull only against a stand-in, Albedo not at all.
 - We opened the first markets and placed the first orders ourselves.
 
 [Technical limits](docs/guide/developers.md#limits) are in the docs.
@@ -124,17 +157,6 @@ cargo test --release --manifest-path prover/Cargo.toml    # prover
 cd web && npm run check && npm test                       # app
 cd relayer && npm run check && npm test                   # relayer
 ```
-
-To run everything on your own machine you also need Docker, Rust and Stellar CLI 30:
-
-```
-scripts/local.sh up && scripts/local.sh seed    # a local network with markets and trades, about 4 minutes
-scripts/local.sh relayer                        # pays for private bets, keep it running
-cd web && npm run dev                           # in a second terminal
-```
-
-In Varial, add a custom network with the RPC URL `http://127.0.0.1:8000/rpc` and the passphrase
-`Standalone Network ; February 2017`, connect, press your address at the top, then **Get $1,000 of test dollars**.
 
 ## Credits and licence
 

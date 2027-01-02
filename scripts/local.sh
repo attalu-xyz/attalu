@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A Stellar network on this machine only, with the app's contracts on it.
-# up: start it and deploy. seed: people, markets, trades, deposits. down: remove it.
+# network: start it. deploy: the contracts on it. up: both. seed: people, markets, trades, deposits. down: remove it.
 # relayer: pay the fees of hidden accounts. test: run the adapter and the relayer against it.
 set -euo pipefail
 
@@ -30,20 +30,31 @@ limits_ok() {
   ((cpu >= 400000000 && cpu <= 1000000000 && tx >= 132096 && tx <= 1000000 && code >= 131072 && code <= 1000000))
 }
 
-up() {
+# A fresh network, without contracts.
+network() {
   command -v docker >/dev/null || die "docker is not installed"
-  [[ -x $STELLAR ]] || die "no stellar CLI, set STELLAR"
   docker rm -f "$NAME" >/dev/null 2>&1 || true
   docker run -d --name "$NAME" -p "127.0.0.1:$PORT:8000" stellar/quickstart:latest \
     --local --limits testnet --enable core,rpc >/dev/null
   wait_for 180 "the RPC" healthy
   guard
   wait_for 120 "testnet limits" limits_ok
+  echo "network: $RPC. Next: scripts/local.sh deploy"
+}
 
+# The contracts on the running network, and the app's settings for them.
+contracts() {
+  [[ -x $STELLAR ]] || die "no stellar CLI, set STELLAR"
+  guard
   deploy
   local market=$(config VITE_MARKET_ID) vault=$(config VITE_VAULT_ID)
-  echo "up: $HOST/rpc, market $market, vault $vault. Keys in $STELLAR_CONFIG_HOME."
+  echo "deployed: market $market, vault $vault. Keys in $STELLAR_CONFIG_HOME."
   echo "Next: scripts/local.sh seed. Stop: scripts/local.sh down"
+}
+
+up() {
+  network
+  contracts
 }
 
 # A note leaf nobody can spend, which is all the crowd needs: nine words below the field's prime.
@@ -127,6 +138,8 @@ run_tests() {
 }
 
 case ${1:-} in
+network) network ;;
+deploy) contracts ;;
 up) up ;;
 seed) seed ;;
 relayer) relayer ;;
@@ -135,5 +148,5 @@ test)
   shift
   run_tests "$@"
   ;;
-*) die "usage: local.sh up|seed|relayer|down|test" ;;
+*) die "usage: local.sh network|deploy|up|seed|relayer|down|test" ;;
 esac
