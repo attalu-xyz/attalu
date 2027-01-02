@@ -109,8 +109,8 @@ The proof is **about 41 KB**; checking it takes **about 169M** of a transaction'
 - **Nothing is audited**, and nobody has independently checked that the proofs hide the bettor.
 - **Not everything is post-quantum.** The proof and hidden accounts are; your wallet, the fee accounts and Stellar itself
   still sign with Ed25519.
-- **A wrong answer stands if nobody disputes it in time**, and the three admins who decide after five answers all hold
-  our keys today. [How markets are resolved](docs/guide/markets.md#who-resolves-a-market).
+- **A wrong answer stands if nobody disputes it in time**, and the three admin keys that decide after five answers
+  are all ours today. [How markets are resolved](docs/guide/markets.md#who-resolves-a-market).
 - **Privacy depends on the crowd.** You hide among the depositors, and there are few today. A bet's size, price and time
   stay public. [What else leaks](docs/privacy.md).
 - **We host the only relayer** for https://attalu.xyz — [it](docs/adr/0004-a-relayer-pays-for-hidden-accounts.md) pays
